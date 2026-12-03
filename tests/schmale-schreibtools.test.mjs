@@ -101,6 +101,21 @@ test("stammdatum_setzen: neue Kategorie landet vor KAT-012", () => {
   assert.equal(out.liste.at(-2).kategorie_id, out.aenderung.id);
 });
 
+test("stammdatum_setzen: versichertes Objekt setzen und wechseln, der Validator prueft den Verweis", () => {
+  const bestand = { personen: lies("personen.json"), konten: [], kategorien: [], transaktionen: [], transfers: [], immobilien: lies("immobilien.json"), vermoegenswerte: lies("vermoegenswerte.json") };
+  const basis = lies("vorsorge.json").map(({ immobilie_id, vermoegenswert_id, ...vs }) => vs);
+  const auto = stammdatumSetzen({ liste: basis, typ: "vorsorge", id: "VS-009", felder: { vermoegenswert_id: "VMW-001" } });
+  assert.deepEqual(auto.aenderung.felder, { vermoegenswert_id: { vorher: null, nachher: "VMW-001" } });
+  assert.deepEqual(validateMasterData({ ...bestand, vorsorge: auto.liste }).errors, []);
+  // Wechsel auf die Immobilie: das alte Feld mit null entfernen, sonst sind es zwei Objekte.
+  const beide = stammdatumSetzen({ liste: auto.liste, typ: "vorsorge", id: "VS-009", felder: { immobilie_id: "IMM-001" } });
+  assert.ok(validateMasterData({ ...bestand, vorsorge: beide.liste }).befunde.some((b) => b.code === "objekt-bezug"));
+  const haus = stammdatumSetzen({ liste: auto.liste, typ: "vorsorge", id: "VS-009", felder: { immobilie_id: "IMM-001", vermoegenswert_id: null } });
+  assert.deepEqual(validateMasterData({ ...bestand, vorsorge: haus.liste }).errors, []);
+  const fehlt = stammdatumSetzen({ liste: basis, typ: "vorsorge", id: "VS-009", felder: { immobilie_id: "IMM-999" } });
+  assert.ok(validateMasterData({ ...bestand, vorsorge: fehlt.liste }).errors.some((e) => e.includes("IMM-999")));
+});
+
 test("stammdatum_setzen: ID-Feld nicht aenderbar, unbekannter Typ und unbekannte ID sind Fehler", () => {
   const konten = lies("konten.json");
   assert.throws(() => stammdatumSetzen({ liste: konten, typ: "konto", id: "KTO-001", felder: { konto_id: "KTO-999" } }), /konto_id/);

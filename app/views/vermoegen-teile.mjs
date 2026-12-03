@@ -12,6 +12,7 @@ import { fristenZuObjekt } from "../fristen.mjs";
 import { heuteIso } from "../selektoren.mjs";
 import { betragJeMonatCents } from "../rhythmus.mjs";
 import { belegDateienStand, renderDokumenteAusschnitt } from "./belege.mjs";
+import { istBeendet } from "../vorsorge-rechnung.mjs";
 
 
 export function qualitaetChip(p) {
@@ -166,6 +167,20 @@ export function balkenSvg(teile, { klasse = "vermoegen-balken", laenge = 1 } = {
 
 // Dokumente eines Objekts als Ausschnitt der Dokumentenansicht (Ordnerbaum und
 // Tabelle), fuer Details in voller Breite. In schmalen Rails bleibt dokumenteHtml.
+// Vertraege, die zu einem Objekt gehoeren: es ist ihr versichertes Objekt oder ihre
+// Beitraege sind ihm zugeordnet. Laufende vor beendeten, sonst in Bestandsreihenfolge.
+// bezug: vorsorge_bezug aus GET /api/v1/vermoegen (je Vertrag die Liste aus vermoegensBezug).
+export function vertraegeZuObjekt(bezug, klasse, id) {
+  const passt = (vs) => (bezug?.[vs.vorsorge_id] ?? []).some((b) => b.klasse === klasse && b.id === id);
+  const liste = (data.vorsorge ?? []).filter(passt);
+  return [...liste.filter((vs) => !istBeendet(vs)), ...liste.filter(istBeendet)];
+}
+
+// Je Vertrag ein Link auf seine Detailansicht, beendete mit Hinweis.
+export function vertragLinksHtml(vertraege) {
+  return vertraege.map((vs) => `<a class="linkish" href="${escapeHtml(zielRoute("open-vorsorge", vs.vorsorge_id))}" data-action="open-vorsorge" data-vorsorge="${escapeHtml(vs.vorsorge_id)}">${escapeHtml(vs.name)}</a>${istBeendet(vs) ? ` <span class="muted">${escapeHtml(t(`status.${vs.status}`))}</span>` : ""}`).join("<br>");
+}
+
 export function dokumenteBrowserHtml(ids, ordner = []) {
   const { zustand, dateien } = belegDateienStand();
   const liste = dokumenteZuObjekt({ dateien, index: verweise(), ids, ordner });

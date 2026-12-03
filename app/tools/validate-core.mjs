@@ -250,6 +250,9 @@ const schemas = {
       beitrag_bis: { type: "string", format: "date" },
       entnahme_flexibel: { type: "boolean" },
       ersetzt_vorsorge_id: { type: "string", pattern: /^VS-\d{3,}$/ },
+      // Versichertes Objekt, hoechstens eines (wie der Objektbezug einer Frist).
+      immobilie_id: { type: "string", pattern: /^IMM-\d{3,}$/ },
+      vermoegenswert_id: { type: "string", pattern: /^VMW-\d{3,}$/ },
       aktiv_bis: { type: "string", format: "date" },
       quelle_hinweis: { type: "string" },
       quelle_standdatum: { type: "string", format: "date" },
@@ -850,6 +853,7 @@ function validateCrossFieldRules(data, errors) {
     if (vs.beitrag_bis && vs.leistung_beginn && vs.beitrag_bis > vs.leistung_beginn) {
       melde(errors, "konsistenz", `vorsorge.${vs.vorsorge_id}.beitrag_bis`, `liegt nach leistung_beginn`);
     }
+    pruefeVersichertesObjekt(vs, { immobilie: immobilien, vermoegenswert: vermoegenswerte }, errors);
     if (vs.dynamik !== undefined) pruefeDynamik(`vorsorge.${vs.vorsorge_id}.dynamik`, vs.dynamik, errors);
     if (vs.ersetzt_vorsorge_id) {
       if (vs.ersetzt_vorsorge_id === vs.vorsorge_id) {
@@ -900,6 +904,21 @@ function validateImportauftraege(auftraege, konten, errors) {
         if (!istObjekt(z) || !Number.isInteger(z.zeile) || typeof z.grund !== "string") melde(errors, "format", `${p}.abgewiesen[${i}]`, "braucht zeile (Ganzzahl) und grund");
       });
     }
+  }
+}
+
+// Ein Vertrag versichert hoechstens ein Objekt: eine Immobilie oder einen Vermoegenswert.
+export const VERSICHERTE_OBJEKTE = ["immobilie", "vermoegenswert"];
+
+function pruefeVersichertesObjekt(vs, objekte, errors) {
+  const prefix = `vorsorge.${vs.vorsorge_id}`;
+  const gesetzt = VERSICHERTE_OBJEKTE.filter((typ) => Object.hasOwn(vs, `${typ}_id`));
+  if (gesetzt.length > 1) {
+    melde(errors, "objekt-bezug", prefix, `hoechstens ein versichertes Objekt erlaubt (gesetzt: ${gesetzt.map((typ) => `${typ}_id`).join(", ")})`);
+  }
+  for (const typ of gesetzt) {
+    const id = vs[`${typ}_id`];
+    if (!objekte[typ].has(id)) melde(errors, "verweis", `${prefix}.${typ}_id`, `${id} existiert nicht`);
   }
 }
 

@@ -345,6 +345,35 @@ test("Versicherung mit Immobilienbezug verlinkt das Objekt auf Karte und im Deta
   });
 });
 
+test("versichertes Objekt: Karte und Vertragsdaten verlinken den Vermoegenswert, auch ohne Buchungen", async () => {
+  await mitFixture(async () => {
+    data.vermoegenswerte = [{ vermoegenswert_id: "VMW-001", typ: "sonstiges", bezeichnung: "Testauto", eigentumsanteile: [{ person_id: "PER-002", zaehler: 1, nenner: 1 }], status: "aktiv" }];
+    data.vorsorge = data.vorsorge.map((vs) => (vs.vorsorge_id === "VS-006" ? { ...vs, sparte: "kfz", vermoegenswert_id: "VMW-001" } : vs));
+    state.selectedVorsorgeId = "VS-006";
+    state.klappKacheln = { "vorsorge.vertragsdaten": true };
+    const html = await vorsorgeGezeichnet();
+    const start = html.indexOf('data-action="select-vorsorge" data-vorsorge="VS-006" aria-pressed');
+    const karte = html.slice(html.lastIndexOf("<div", start), html.indexOf("</div>", start));
+    assert.match(karte, /Gehört zu <a class="linkish" href="#\/vermoegen\/sonstige\/VMW-001" data-action="select-vermoegen-objekt" data-vermoegen="vermoegenswert:VMW-001"[^>]*>Testauto<\/a>/);
+    const detail = html.slice(html.indexOf("objekt-detail-titel"));
+    assert.match(detail, /Gehört zu[\s\S]*data-vermoegen="vermoegenswert:VMW-001"/);
+  });
+});
+
+test("versichertes Objekt: die Immobilie steht vor den Immobilien der gebuchten Beitraege, nicht doppelt", async () => {
+  await mitFixture(async () => {
+    data.immobilien = [{ immobilie_id: "IMM-001", bezeichnung: "Musterhaus", status: "aktiv" }, { immobilie_id: "IMM-002", bezeichnung: "Ferienhaus", status: "aktiv" }];
+    data.transaktionen = data.transaktionen.map((tx) => ({ ...tx, immobilie_id: "IMM-001" }));
+    data.vorsorge = data.vorsorge.map((vs) => (vs.vorsorge_id === "VS-005" ? { ...vs, immobilie_id: "IMM-002" } : vs));
+    state.selectedVorsorgeId = "VS-005";
+    const html = await vorsorgeGezeichnet();
+    const start = html.indexOf('data-action="select-vorsorge" data-vorsorge="VS-005" aria-pressed');
+    const karte = html.slice(html.lastIndexOf("<div", start), html.indexOf("</div>", start));
+    assert.match(karte, /Gehört zu <a[^>]*data-vermoegen="immobilie:IMM-002"[^>]*>Ferienhaus<\/a>, <a[^>]*data-vermoegen="immobilie:IMM-001"[^>]*>Musterhaus<\/a>/);
+    assert.equal(karte.match(/data-vermoegen="immobilie:IMM-002"/g).length, 1);
+  });
+});
+
 test("Beitragskachel verlinkt nur auf die gefilterten Buchungen, ohne Liste und Aenderungen", async () => {
   await mitFixture(async () => {
     state.selectedVorsorgeId = "VS-005";

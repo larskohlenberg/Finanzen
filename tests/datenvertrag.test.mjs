@@ -63,3 +63,12 @@ test("jedes Feld des Validators nennt einen Typ (sonst weist er jeden Wert ab)",
     }
   }
 });
+
+test("JSON-Schema vorsorge: versichertes Objekt ist Immobilie oder Vermoegenswert, nie beides", async () => {
+  const { VERSICHERTE_OBJEKTE } = await import("../app/tools/validate-core.mjs");
+  const json = eintrag(liesSchema("vorsorge"));
+  assert.deepEqual(VERSICHERTE_OBJEKTE, ["immobilie", "vermoegenswert"]);
+  assert.equal(json.properties.immobilie_id.pattern, "^IMM-\\d{3,}$");
+  assert.equal(json.properties.vermoegenswert_id.pattern, "^VMW-\\d{3,}$");
+  assert.deepEqual([...json.not.required].sort(), ["immobilie_id", "vermoegenswert_id"]);
+});

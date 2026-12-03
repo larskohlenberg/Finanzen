@@ -129,6 +129,10 @@ und Beitrags-Regelzahlungen in `DATENROOT/regelzahlungen.json`.
    `entnahme_flexibel: true`; die App nennt `leistung_beginn` dann „Ablauf“.
    Bei `schutzversicherung` zusaetzlich `sparte` (z. B. `kfz`, `hausrat`,
    `wohngebaeude`, `berufsunfaehigkeit`); sie steht als Etikett auf der Kachel.
+   Versichert der Vertrag ein Objekt (Fahrzeug, Haus, Photovoltaik-Anlage),
+   dieses als `immobilie_id` oder `vermoegenswert_id` eintragen, hoechstens
+   eines; nicht nur in der `bemerkung` nennen. Ist das Objekt nicht eindeutig
+   (mehrere Haeuser, unklarer Standort), den Nutzer fragen.
 4. **Zeitwerte vorschlagen:** nur belegte oder nachvollziehbar geschaetzte Werte
    aus dem Beleg uebernehmen. Jeder Wert wird einzeln mit Quelle, Standdatum und
    Qualitaet gezeigt.

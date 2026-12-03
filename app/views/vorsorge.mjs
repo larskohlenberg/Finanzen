@@ -18,7 +18,7 @@ import { renderAbsicherungKacheln } from "./absicherung.mjs";
 import {
   VORSORGE_TABS, beitragJeJahrVertrag, beitragJeMonatVertrag,
   gesetzlicherRentenbeginn, kapitalLeistungen, kapitalZumAblauf, istBeendet, laufendeBeitraege, leistungsZeitstrahl, monateBis, naechsterBeitrag,
-  rentenStufen, tabFuerVorsorge, vertragsFarben,
+  rentenStufen, tabFuerVorsorge, versichertesObjekt, vertragsFarben,
 } from "../vorsorge-rechnung.mjs";
 import { dynamikStand, widerspruchFuerFrist } from "../vorsorge-dynamik.mjs";
 import { fristenZuObjekt } from "../fristen.mjs";
@@ -91,10 +91,19 @@ function vorsorgeAntwort(heute) {
   return cache.hole(`./api/v1/vorsorge?${suche}`);
 }
 
-// Links auf die Vermoegensgegenstaende eines Vertrags (oeffnet das Objekt auf der Vermoegensseite).
+// Links auf die Vermoegensgegenstaende eines Vertrags (oeffnet das Objekt auf der
+// Vermoegensseite): zuerst das versicherte Objekt, dann die Immobilien seiner
+// gebuchten Beitraege. Das versicherte Objekt steht auch ohne Serverantwort da.
+const objektName = (b) => (b.klasse === "vermoegenswert"
+  ? (data.vermoegenswerte ?? []).find((v) => v.vermoegenswert_id === b.id)?.bezeichnung
+  : (data.immobilien ?? []).find((i) => i.immobilie_id === b.id)?.bezeichnung) || b.id;
+
 function bezugLinks(vs) {
-  return vertrag(vs).bezug.map((b) => {
-    const name = (data.immobilien ?? []).find((i) => i.immobilie_id === b.id)?.bezeichnung || b.id;
+  const objekt = versichertesObjekt(vs);
+  const bezug = vertrag(vs).bezug;
+  const liste = objekt && !bezug.some((b) => b.klasse === objekt.klasse && b.id === objekt.id) ? [objekt, ...bezug] : bezug;
+  return liste.map((b) => {
+    const name = objektName(b);
     return `<a class="linkish" href="${escapeHtml(zielRoute("select-vermoegen-objekt", `${b.klasse}:${b.id}`))}" data-action="select-vermoegen-objekt" data-vermoegen="${escapeHtml(`${b.klasse}:${b.id}`)}" title="${escapeHtml(t("vorsorge.bezugOeffnen"))}">${escapeHtml(name)}</a>`;
   });
 }

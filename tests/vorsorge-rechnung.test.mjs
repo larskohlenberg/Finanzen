@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   beitragJeJahrCents, beitragJeJahrVertrag, beitragJeMonatCents, beitragJeMonatVertrag, beitragVorjahr, erwarteteLeistungen,
   gebuchteBeitraegeAlle, kapitalLeistungen, kapitalZumAblauf, gesetzlicherRentenbeginn, leistungsZeitstrahl, monateBis, naechsterBeitrag,
-  rentenStufen, tabFuerVorsorge, vermoegensBezug, beitragsAenderungen, vertragsFarben, verfuegbarAb, versicherungsWerte,
+  rentenStufen, tabFuerVorsorge, vermoegensBezug, versichertesObjekt, beitragsAenderungen, vertragsFarben, verfuegbarAb, versicherungsWerte,
 } from "../app/vorsorge-rechnung.mjs";
 
 const HEUTE = "2026-10-16";
@@ -160,6 +160,21 @@ test("Vermoegensbezug aus den Immobilien der gebuchten Beitraege, haeufigste zue
     { klasse: "immobilie", id: "IMM-002", anzahl: 1 },
   ]);
   assert.deepEqual(vermoegensBezug(d, "VS-002"), []);
+});
+
+test("Vermoegensbezug: das versicherte Objekt steht vorn, gebuchte Immobilien danach", () => {
+  const d = daten();
+  d.transaktionen = [
+    { transaktion_id: "TXN-A", regelzahlung_id: "RZ-002", buchungsdatum: "2024-11-04", betrag: "-100.00", immobilie_id: "IMM-002" },
+    { transaktion_id: "TXN-B", regelzahlung_id: "RZ-002", buchungsdatum: "2025-11-03", betrag: "-120.00", immobilie_id: "IMM-001" },
+  ];
+  const mit = (feld) => ({ ...d, vorsorge: d.vorsorge.map((vs) => (vs.vorsorge_id === "VS-004" ? { ...vs, ...feld } : vs)) });
+  assert.deepEqual(vermoegensBezug(mit({ immobilie_id: "IMM-002" }), "VS-004"), [
+    { klasse: "immobilie", id: "IMM-002", anzahl: 1, versichert: true },
+    { klasse: "immobilie", id: "IMM-001", anzahl: 1 },
+  ]);
+  assert.deepEqual(vermoegensBezug(mit({ vermoegenswert_id: "VMW-001" }), "VS-004")[0], { klasse: "vermoegenswert", id: "VMW-001", anzahl: 0, versichert: true });
+  assert.deepEqual(versichertesObjekt({ vorsorge_id: "VS-009" }), null);
 });
 
 test("Beitragsaenderungen: Jahreszahler je Abweichung, Monatszahler nur bestaetigte Stufen", () => {

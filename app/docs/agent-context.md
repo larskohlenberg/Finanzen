@@ -840,7 +840,13 @@ Vorsorgeansprueche liegen in `DATENROOT/vorsorge.json` und folgen
 `gesetzliche-rente`, `betriebsrente`, `riester`, `rentenversicherung`,
 `lebensversicherung` oder `schutzversicherung`. Schutzversicherungen tragen
 zusaetzlich `sparte` (KFZ, Hausrat, Wohngebaeude, BU, Pflege ...), die auf der
-Versicherungskachel als Etikett erscheint. `kapitalbildend = true` bedeutet:
+Versicherungskachel als Etikett erscheint. Eine Sachversicherung nennt ihr
+versichertes Objekt in `immobilie_id` (IMM-...) oder `vermoegenswert_id`
+(VMW-...), hoechstens eines davon; der Validator weist eine unbekannte ID und
+beide zugleich hart ab. Die Kachel verlinkt das Objekt, die Immobilie bzw. der
+Vermoegenswert zeigt umgekehrt seine Versicherungen. Den Bezug nicht zusaetzlich
+in `bemerkung` schreiben. Setzen per `stammdatum_setzen` (`typ: "vorsorge"`,
+`felder: { "vermoegenswert_id": "VMW-001" }`; `null` entfernt). `kapitalbildend = true` bedeutet:
 der aktuelle `rueckkaufswert` fliesst als Aktivum ins Nettovermoegen. Riester ist nie
 kapitalbildend (Validator): das Kapital ist zweckgebunden, zu Rentenbeginn sind
 hoechstens 30 Prozent als Einmalzahlung moeglich, der Rest wird verrentet; der

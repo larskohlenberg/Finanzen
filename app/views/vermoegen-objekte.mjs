@@ -12,7 +12,7 @@ import { darlehenKennzahlen, darlehensKategorien, immobilienKennzahlen, investit
 import { belegOrdnerAusText } from "../belege.mjs";
 import {
   balkenSvg, dokumenteBrowserHtml, geld, kennzahl, laufzeitText, prozent, rateJeMonatCents,
-  fristenText, renderPositionWertstaende, rhythmusLabel, sondertilgungenRow,
+  fristenText, renderPositionWertstaende, rhythmusLabel, sondertilgungenRow, vertraegeZuObjekt, vertragLinksHtml,
 } from "./vermoegen-teile.mjs";
 
 const aktiveImmobilien = () => (data.immobilien ?? []).filter((i) => i.status !== "verkauft");
@@ -284,6 +284,7 @@ function renderImmobilieDetail(imm, today, modell) {
     </div>`;
   const anteile = imm.eigentumsanteile?.length ? anteileText(imm.eigentumsanteile) : "";
   const fristen = fristenText("immobilie", id);
+  const versicherungen = vertragLinksHtml(vertraegeZuObjekt(modell.vorsorge_bezug, "immobilie", id));
   const stammdaten = klappKachel({ id: "immobilie.stammdaten", titel: t("vermoegen.immobilie.stammdaten"), inhalt: `
       <div class="stammdaten-raster stammdaten-fest">
         ${feld(t("vermoegen.adresse"), imm.adresse ? `<span data-diffus="text">${escapeHtml(imm.adresse)}</span>` : "", imm.adresse)}
@@ -295,7 +296,8 @@ function renderImmobilieDetail(imm, today, modell) {
         ${feld(t("vermoegen.immobilie.wertaenderung"), k.wertaenderung_cents !== null ? geld(k.wertaenderung_cents, { negativ: true }) : "")}
         ${feld(t("vermoegen.immobilie.darlehen"), darlehenLinks.length ? `<span class="darlehen-links">${darlehenLinks.join('<span class="darlehen-trenner" aria-hidden="true">·</span>')}</span>` : "")}
       </div>
-      ${fristen ? detailRow(t("vermoegen.fristen"), fristen) : ""}` });
+      ${fristen ? detailRow(t("vermoegen.fristen"), fristen) : ""}
+      ${versicherungen ? detailRow(t("vermoegen.versicherungen"), versicherungen) : ""}` });
 
   const anhang = anhangPanel("immobilie", t("vermoegen.immobilie.wertstaendeDokumente"), {
     bemerkung: bemerkungHtml(imm.bemerkung, imm.immobilie_id),

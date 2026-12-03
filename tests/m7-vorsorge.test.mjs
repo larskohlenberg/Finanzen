@@ -116,6 +116,37 @@ test("ersetzt_vorsorge_id muss auf existierende Vorsorge zeigen", () => {
   assert.ok(validateMasterData(data).errors.some((e) => e.includes("ersetzt_vorsorge_id")));
 });
 
+// Versichertes Objekt: eine Immobilie oder ein Vermoegenswert, hoechstens eines.
+const ANTEIL = [{ person_id: "PER-001", zaehler: 1, nenner: 1 }];
+const objekte = {
+  immobilien: [{ immobilie_id: "IMM-001", bezeichnung: "Wohnung", eigentumsanteile: ANTEIL, status: "aktiv" }],
+  vermoegenswerte: [{ vermoegenswert_id: "VMW-001", typ: "sonstiges", bezeichnung: "Auto", eigentumsanteile: ANTEIL, status: "aktiv" }],
+};
+const versicherung = (extra) => ({ vorsorge_id: "VS-001", art: "schutzversicherung", name: "Versicherung", person_id: "PER-001", status: "aktiv", kapitalbildend: false, ...extra });
+
+test("versichertes Objekt: existierende Immobilie oder existierender Vermoegenswert ist gueltig", () => {
+  for (const feld of [{ immobilie_id: "IMM-001", sparte: "wohngebaeude" }, { vermoegenswert_id: "VMW-001", sparte: "kfz" }]) {
+    assert.deepEqual(validateMasterData(basis({ ...objekte, vorsorge: [versicherung(feld)] })).errors, []);
+  }
+});
+
+test("versichertes Objekt: fehlende ID ist ein harter Fehler", () => {
+  const imm = validateMasterData(basis({ ...objekte, vorsorge: [versicherung({ immobilie_id: "IMM-404" })] }));
+  assert.ok(imm.befunde.some((b) => b.code === "verweis" && b.objekt === "VS-001" && b.feld === "immobilie_id" && b.stufe === "fehler"), JSON.stringify(imm.befunde));
+  const vmw = validateMasterData(basis({ ...objekte, vorsorge: [versicherung({ vermoegenswert_id: "VMW-404" })] }));
+  assert.ok(vmw.errors.some((e) => e.includes("vermoegenswert_id") && e.includes("VMW-404")));
+});
+
+test("versichertes Objekt: Immobilie und Vermoegenswert zugleich ist ein Fehler", () => {
+  const r = validateMasterData(basis({ ...objekte, vorsorge: [versicherung({ immobilie_id: "IMM-001", vermoegenswert_id: "VMW-001" })] }));
+  assert.ok(r.befunde.some((b) => b.code === "objekt-bezug" && b.objekt === "VS-001"), JSON.stringify(r.befunde));
+});
+
+test("versichertes Objekt: falsches ID-Format ist ein Fehler", () => {
+  const r = validateMasterData(basis({ ...objekte, vorsorge: [versicherung({ immobilie_id: "VMW-001" })] }));
+  assert.ok(r.errors.some((e) => e.includes("immobilie_id")));
+});
+
 test("vorsorge-leistung-Annahme mit unbekannter vorsorge_id ist Fehler", () => {
   const data = basis({
     vorsorge: [],

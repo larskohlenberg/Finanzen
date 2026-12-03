@@ -77,16 +77,29 @@ export function gebuchteBeitraegeAlle(data, vorsorgeId) {
     .sort((a, b) => String(b.buchungsdatum).localeCompare(String(a.buchungsdatum)) || String(b.transaktion_id).localeCompare(String(a.transaktion_id)));
 }
 
-// Vermoegensgegenstaende, zu denen ein Vertrag gehoert: die Immobilien, denen seine
-// gebuchten Beitraege zugeordnet sind (immobilie_id), haeufigste zuerst.
+// Das versicherte Objekt eines Vertrags (Feld immobilie_id oder vermoegenswert_id),
+// sonst null. Der Validator laesst hoechstens eines zu.
+export function versichertesObjekt(vs) {
+  if (vs?.immobilie_id) return { klasse: "immobilie", id: vs.immobilie_id };
+  if (vs?.vermoegenswert_id) return { klasse: "vermoegenswert", id: vs.vermoegenswert_id };
+  return null;
+}
+
+// Vermoegensgegenstaende, zu denen ein Vertrag gehoert: zuerst das versicherte
+// Objekt (versichert: true), dann die Immobilien, denen seine gebuchten Beitraege
+// zugeordnet sind (immobilie_id), haeufigste zuerst.
 export function vermoegensBezug(data, vorsorgeId) {
   const anzahl = new Map();
   for (const tx of gebuchteBeitraegeAlle(data, vorsorgeId)) {
     if (tx.immobilie_id) anzahl.set(tx.immobilie_id, (anzahl.get(tx.immobilie_id) ?? 0) + 1);
   }
-  return [...anzahl]
+  const objekt = versichertesObjekt((data.vorsorge ?? []).find((vs) => vs.vorsorge_id === vorsorgeId));
+  const gebucht = [...anzahl]
+    .filter(([id]) => !(objekt?.klasse === "immobilie" && objekt.id === id))
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .map(([id, n]) => ({ klasse: "immobilie", id, anzahl: n }));
+  if (!objekt) return gebucht;
+  return [{ ...objekt, anzahl: objekt.klasse === "immobilie" ? (anzahl.get(objekt.id) ?? 0) : 0, versichert: true }, ...gebucht];
 }
 
 const istJaehrlich = (rz) => rz.rhythmus_einheit === "jahr" || (rz.rhythmus_einheit === "monat" && Number(rz.rhythmus_intervall) % 12 === 0);

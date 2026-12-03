@@ -1,12 +1,13 @@
 // app/views/vermoegen-objekte.mjs
-// Tabs Immobilien und Darlehen der Vermoegensseite: links eine Karte je Objekt,
+// Tabs Immobilien, Darlehen und Sonstige Werte der Vermoegensseite: links eine Karte je Objekt,
 // rechts daneben das gewaehlte Objekt: Kennzahlen und Stammdaten,
 // dann Diagramme und Tabelle, zuletzt Bemerkung, Wertstaende und Dokumente.
 // Rechnen in vermoegen-details.mjs, hier nur Darstellung.
 import { data, state, t, tf, fmt, escapeHtml, cents, personenById, kontenById } from "../runtime.mjs";
 import { detailsAttr } from "../lebenszyklus.mjs";
 import { zielRoute } from "../routing.mjs";
-import { formatMoney, formatDate, formatMonth, detailRow, categoryName, klappKachel, bemerkungInhalt, listeUndDetail } from "../komponenten.mjs";
+import { formatMoney, formatDate, formatMonth, detailRow, categoryName, klappKachel, bemerkungInhalt, listeUndDetail, quelleHtml } from "../komponenten.mjs";
+import { aktuellerZeitwert } from "../vermoegen.mjs";
 import { monatsBalken, jahresBalken, restschuldVerlauf } from "../charts.mjs";
 import { darlehenKennzahlen, darlehensKategorien, immobilienKennzahlen, investitionsKategorien } from "../vermoegen-details.mjs";
 import { belegOrdnerAusText } from "../belege.mjs";
@@ -107,7 +108,7 @@ export function renderImmobilienTab(today, modell) {
     });
   }).join("");
 
-  return listeUndDetail({ label: t("vermoegen.tabs.immobilien"), liste: `<div class="objekt-karten">${karten}</div>`, detail: renderImmobilieDetail(auswahl, today, modell) });
+  return listeUndDetail({ label: t("vermoegen.tabs.immobilien"), schluessel: "vermoegen.immobilien", liste: `<div class="objekt-karten">${karten}</div>`, detail: renderImmobilieDetail(auswahl, today, modell) });
 }
 
 // Dokumente einer Immobilie: ihre eigenen, die der zugeordneten Darlehen und die
@@ -316,6 +317,67 @@ function renderImmobilieDetail(imm, today, modell) {
     </div>`;
 }
 
+// ------------------------------------------------------------- Sonstige Werte
+
+// Gleicher Aufbau wie Immobilien: links eine Karte je Wert, rechts das Detail mit
+// Kennzahlen, Stammdaten, Dokumenten und (zu) Bemerkung und Wertstaenden.
+// r: Nettovermoegen (Positionen mit anteiligem Wert), modell: GET /api/v1/vermoegen.
+export function renderSonstigeTab(r, today, modell) {
+  const positionen = r.positionen.filter((p) => p.klasse === "vermoegenswert");
+  const liste = positionen.map((p) => ({ p, vmw: (data.vermoegenswerte ?? []).find((v) => v.vermoegenswert_id === p.id) })).filter((e) => e.vmw);
+  if (!liste.length) return `<section class="panel panel-pad"><p class="muted">${escapeHtml(t("vermoegen.standOhne"))}</p></section>`;
+  const [k, gewaehltId] = String(state.selectedVermoegenId ?? "").split(":");
+  const auswahl = (k === "vermoegenswert" && liste.find((e) => e.p.id === gewaehltId)) || liste[0];
+  const karten = liste.map(({ p, vmw }) => karte({
+    klasse: "vermoegenswert",
+    id: p.id,
+    aktiv: p.id === auswahl.p.id,
+    titel: vmw.bezeichnung,
+    chip: vmw.typ ? `<span class="chip neutral">${escapeHtml(t(`vermoegen.typ.${vmw.typ}`))}</span>` : "",
+    wertHtml: p.fehlt ? `<span class="chip review">${escapeHtml(t("vermoegen.qualityFehlend"))}</span>` : escapeHtml(formatMoney(p.wert_cents)),
+  })).join("");
+  return listeUndDetail({ label: t("vermoegen.tabs.sonstige"), schluessel: "vermoegen.sonstige", liste: `<div class="objekt-karten">${karten}</div>`, detail: renderVermoegenswertDetail(auswahl, today, modell) });
+}
+
+function renderVermoegenswertDetail({ p, vmw }, today, modell) {
+  const id = vmw.vermoegenswert_id;
+  const mw = aktuellerZeitwert(data.zeitwerte, "vermoegenswert", id, "marktwert", today);
+  const mwCents = mw ? cents(mw.wert) : null;
+  const fehlt = `<span class="chip review">${escapeHtml(t("vermoegen.qualityFehlend"))}</span>`;
+  const kennzahlen = `
+    <div class="kennzahl-raster">
+      ${kennzahl(t("vermoegen.anteiligerWert"), p.fehlt ? fehlt : geld(p.wert_cents), "", { stand: mw })}
+      ${kennzahl(t("vermoegen.marktwert"), mwCents === null ? fehlt : geld(mwCents), mw?.quelle_hinweis ? quelleHtml(mw.quelle_hinweis) : "")}
+    </div>`;
+  const vertraege = vertraegeZuObjekt(modell.vorsorge_bezug, "vermoegenswert", id);
+  const versicherungen = vertragLinksHtml(vertraege);
+  const fristen = fristenText("vermoegenswert", id);
+  const anteile = vmw.eigentumsanteile?.length ? anteileText(vmw.eigentumsanteile) : "";
+  const quelle = [vmw.quelle_hinweis ? quelleHtml(vmw.quelle_hinweis) : "", vmw.quelle_standdatum ? escapeHtml(formatDate(vmw.quelle_standdatum)) : ""].filter(Boolean).join(" · ");
+  const stammdaten = klappKachel({ id: "vermoegenswert.stammdaten", titel: t("vermoegen.immobilie.stammdaten"), inhalt: `
+      <div class="stammdaten-raster">
+        ${detailRow(t("labels.id"), escapeHtml(id))}
+        ${vmw.typ ? detailRow(t("labels.type"), escapeHtml(t(`vermoegen.typ.${vmw.typ}`))) : ""}
+        ${anteile ? detailRow(t("vermoegen.eigentumsanteile"), escapeHtml(anteile)) : ""}
+        ${versicherungen ? detailRow(t("vermoegen.versicherungen"), versicherungen) : ""}
+        ${fristen ? detailRow(t("vermoegen.fristen"), fristen) : ""}
+        ${quelle ? detailRow(t("vorsorge.vertragsquelle"), quelle) : ""}
+      </div>` });
+  const anhang = anhangPanel("vermoegenswert", t("vermoegen.immobilie.wertstaendeDokumente"), {
+    bemerkung: bemerkungHtml(vmw.bemerkung, id),
+    wertstaende: renderPositionWertstaende({ klasse: "vermoegenswert", id }),
+    // Wie bei der Immobilie: auch die Belege der Versicherungen des Werts.
+    dokumente: dokumenteBrowserHtml([id, ...vertraege.map((vs) => vs.vorsorge_id)]),
+  });
+  return `
+    ${detailTitel(vmw.bezeichnung)}
+    ${kennzahlen}
+    <div class="objekt-detail">
+      ${stammdaten}
+      ${anhang}
+    </div>`;
+}
+
 // ------------------------------------------------------------- Darlehen
 
 export function renderDarlehenTab(today) {
@@ -370,7 +432,7 @@ export function renderDarlehenTab(today) {
 
   return `
     ${kopf}
-    ${listeUndDetail({ label: t("vermoegen.tabs.darlehen"), liste: `<div class="objekt-karten">${karten}</div>`, detail: renderDarlehenDetail(auswahl, kennzahlenJe.get(auswahl.darlehen_id), today) })}`;
+    ${listeUndDetail({ label: t("vermoegen.tabs.darlehen"), schluessel: "vermoegen.darlehen", liste: `<div class="objekt-karten">${karten}</div>`, detail: renderDarlehenDetail(auswahl, kennzahlenJe.get(auswahl.darlehen_id), today) })}`;
 }
 
 function addJahre(iso, jahre) {

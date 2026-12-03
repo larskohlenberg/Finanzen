@@ -47,9 +47,12 @@ sind immer klappbare Kacheln, gebaut mit `klappKachel` aus `app/komponenten.mjs`
 Seiten mit Auswahlkarten und dem Detail des gewaehlten Objekts bauen beides mit
 `listeUndDetail` (`app/komponenten.mjs`): links die Liste, rechts das Detail. Das gilt
 fuer die Vertrags-Tabs der Vorsorge (Renten, Lebensversicherungen, Versicherungen) und
-die Tabs Immobilien und Darlehen der Vermoegensseite.
+die Tabs Immobilien, Darlehen und Sonstige Werte der Vermoegensseite. Nur Konten & Depots
+bleibt eine Tabelle mit Detail-Rail.
 
-- Ein Klick wechselt nur das Detail und zeigt es von oben.
+- Ein Klick wechselt nur das Detail und zeigt es von oben; die Karte bleibt stehen.
+- Jeder Tab merkt sich seine Auswahl und die Scrollposition von Liste und Detail
+  (`listeUndDetail({ schluessel })`): zurueck im Tab steht alles wie zuvor, bis zum Neuladen.
 - Liste und Detail fuellen das Fenster bis unten und scrollen je fuer sich, die Seite
   selbst scrollt nicht. Der Name des Objekts bleibt oben im Detail stehen.
 - Summen und Vergleiche ueber alle Objekte (Darlehen-Kennzahlen, Jahresbeitraege im
@@ -75,6 +78,7 @@ Reihenfolge und Standard je Detailansicht:
 | Vorsorgevertrag | Kennzahlen (vier, mit Beitragsdynamik fuenf), Vertragsdaten (zu), Dokumente, Gebuchte Beitraege, Bemerkung und Wertstaende (zu) |
 | Immobilie | Stammdaten, Monatstabelle (Investitionen als eigene Spalte), Investitionen (nur wenn vorhanden), Dokumente, Bemerkung und Wertstaende (zu) |
 | Darlehen | Kennzahlen, Restschuldverlauf, Stammdaten, Dokumente, Bemerkung/Wertstaende/Sondertilgungen (zu) |
+| Sonstiger Wert | Kennzahlen (anteiliger Wert, Marktwert), Stammdaten (mit Versicherungen), Dokumente, Bemerkung und Wertstaende (zu) |
 | Vermoegen, Uebersicht | Tabs direkt unter dem Seitenkopf; im Tab: Nettovermoegen (Verlauf je Monat) und Restschuld (je Jahresende bis zur Tilgung) nebeneinander, Konten und Depots, Immobilien und weitere Werte, offene Punkte, Wertstaende (zu; ein Sprung "Alle Wertstaende" oeffnet sie) |
 | Plan & Ist | Auswahl unter dem Seitenkopf (Jahr/Quartal/Monat, Zeitraum mit Gesamter Bestand und Letzte 12 Monate, Ø je Monat oder Summe); drei Kennzahlen (Einnahmen, Ausgaben, Sparquote) mit flachem Verlauf Ist gegen Plan; Verlauf als Tabelle (Zeile waehlt den Zeitraum), Einnahmen und Ausgaben je Kategorie (Zeile klappt Regelzahlungen und Einzelposten auf), Sparen, Regelzahlungen ohne Buchung (zu). Abweichungen gruen, wenn sie guenstig sind, sonst rot. Die Kacheln der Uebersicht tragen darunter die Planzeile mit Link hierher |
 | Liquiditaet | Liquiditaet heute (letzte 24 Monate, dazu gestrichelt der Trend aus gleitender Regression ueber sechs Monate) und Prognose (Horizont standardmaessig zwoelf Monate) nebeneinander; darunter Einnahmen und Ausgaben im Trend nebeneinander (gleitendes 12-Monats-Mittel, blass die Monatswerte, Pfeil im Vergleich mit den zwoelf Monaten davor, darunter Stand und beide Zeitraeume, die fuenf groessten Kategorien), Kategorien im Trend (zu, Stand im Titel, Spalten mit ihren Zeitraeumen, Minikurve je Kategorie), Bewegungen im laufenden Monat (zu), Prognose-Tabelle (zu). Die Kacheln der Uebersicht tragen denselben Pfeil an der Summe und, nur bei spuerbarer Veraenderung, an der Kategorie |

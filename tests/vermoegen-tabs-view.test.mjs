@@ -65,10 +65,21 @@ test("Tab-Leiste: vier Tabs, Vorsorge nur als Verweis, Sonstige nur mit aktiven 
   });
 });
 
-test("Sonstiger Vermoegenswert: Detail zeigt den Dokumentbereich", async () => {
-  const vmw = { vermoegenswert_id: "VMW-001", bezeichnung: "Gold", typ: "edelmetall", status: "aktiv", eigentumsanteile: [{ person_id: "PER-001", zaehler: 1, nenner: 1 }] };
-  await mitDaten({ vermoegenswerte: [vmw] }, { vermoegenTab: "sonstige", selectedVermoegenId: "vermoegenswert:VMW-001" }, (html) => {
-    assert.match(html, /<div class="detail-label">Dokumente<\/div>/);
+test("Sonstige Werte: Liste und Detail wie bei Immobilien, ohne Tabelle und Rail", async () => {
+  const anteil = [{ person_id: "PER-001", zaehler: 1, nenner: 1 }];
+  const werte = [
+    { vermoegenswert_id: "VMW-001", bezeichnung: "Gold", typ: "edelmetall", status: "aktiv", eigentumsanteile: anteil, bemerkung: "Im Schliessfach" },
+    { vermoegenswert_id: "VMW-002", bezeichnung: "Anteile", typ: "beteiligung", status: "aktiv", eigentumsanteile: anteil },
+  ];
+  await mitDaten({ vermoegenswerte: werte }, { vermoegenTab: "sonstige", selectedVermoegenId: "vermoegenswert:VMW-002" }, (html) => {
+    assert.match(html, /class="liste-detail"/);
+    assert.match(html, /data-scroll-schluessel="vermoegen\.sonstige\.liste"/);
+    assert.match(html, /class="objekt-karte active" data-action="select-vermoegen-objekt" data-vermoegen="vermoegenswert:VMW-002"/);
+    assert.match(html, /class="objekt-karte " data-action="select-vermoegen-objekt" data-vermoegen="vermoegenswert:VMW-001"/);
+    assert.match(html, /objekt-detail-titel[\s\S]*?<h2 class="section-title">Anteile<\/h2>/);
+    for (const kachel of ["vermoegenswert.stammdaten", "vermoegenswert.dokumente", "vermoegenswert.anhang"]) assert.match(html, new RegExp(`data-kachel="${kachel.replace(".", "\\.")}"`), kachel);
+    assert.match(html, /data-kachel="vermoegenswert\.anhang" data-standard="false" aria-expanded="false"/, "Anhang per Standard zu");
+    assert.doesNotMatch(html, /layout-with-rail|close-vermoegen-detail-rail/);
   });
 });
 

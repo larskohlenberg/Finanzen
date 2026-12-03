@@ -7,11 +7,18 @@ import { listeDetailAuswahlZeigen } from "../komponenten.mjs";
 import { resetVorsorgeFilters } from "../views/vorsorge.mjs";
 import { tabFuerVorsorge } from "../vorsorge-rechnung.mjs";
 
+// Gewaehlten Vertrag unter seinem Tab merken (Tabwechsel zeigt ihn wieder).
+function merkeAuswahl(id) {
+  const vs = (data.vorsorge ?? []).find((v) => v.vorsorge_id === id);
+  if (vs) state.vorsorgeAuswahl[tabFuerVorsorge(vs)] = id;
+}
+
 export const aktionen = {
   "open-vorsorge": (element) => {
     state.view = "vorsorge";
     resetVorsorgeFilters();
     state.selectedVorsorgeId = element.dataset.vorsorge || "";
+    merkeAuswahl(state.selectedVorsorgeId);
     commitNavigation();
   },
   "select-vorsorge": (element) => {
@@ -20,13 +27,14 @@ export const aktionen = {
     if (!vs || tabFuerVorsorge(vs) !== state.vorsorgeTab) resetVorsorgeFilters();
     state.view = "vorsorge";
     state.selectedVorsorgeId = element.dataset.vorsorge || "";
+    merkeAuswahl(state.selectedVorsorgeId);
     commitNavigation();
     listeDetailAuswahlZeigen();
   },
   "vorsorge-tab": (element) => {
     state.view = "vorsorge";
     state.vorsorgeTab = element.dataset.tab || "uebersicht";
-    state.selectedVorsorgeId = "";
+    state.selectedVorsorgeId = state.vorsorgeAuswahl[state.vorsorgeTab] ?? "";
     resetVorsorgeFilters();
     commitNavigation();
   },

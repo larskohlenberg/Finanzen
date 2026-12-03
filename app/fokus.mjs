@@ -8,7 +8,11 @@
 // data-Attribute des Elements. Keine Liste einzelner Attribute mehr, die bei
 // jedem neuen Bedienelement nachgezogen werden muss.
 
-const SCROLL_SELECTORS = [".nav", ".table-wrap", ".liste-detail-liste", ".liste-detail-detail"];
+const SCROLL_SELECTORS = [".nav", ".table-wrap"];
+// Bereiche mit eigenem Schluessel (data-scroll-schluessel, z. B. Liste und Detail
+// eines Tabs) behalten ihre Position je Schluessel bis zum Neuladen: wer den Tab
+// wechselt und zurueckkommt, steht wieder an derselben Stelle; ein neuer Tab beginnt oben.
+const gemerkteScrolls = new Map();
 
 // Wert fuer einen Attribut-Selektor in Anfuehrungszeichen maskieren.
 const maskiere = (wert) => String(wert).replace(/["\\]/g, "\\$&").replace(/\n/g, "\\a ");
@@ -57,6 +61,7 @@ export function captureScroll(app) {
   for (const sel of SCROLL_SELECTORS) {
     map[sel] = [...app.querySelectorAll(sel)].map((el) => ({ left: el.scrollLeft, top: el.scrollTop }));
   }
+  for (const el of app.querySelectorAll("[data-scroll-schluessel]")) gemerkteScrolls.set(el.dataset.scrollSchluessel, el.scrollTop);
   return { x: window.scrollX, y: window.scrollY, map };
 }
 
@@ -72,5 +77,6 @@ export function restoreScroll(app, snap) {
       }
     });
   }
+  for (const el of app.querySelectorAll("[data-scroll-schluessel]")) el.scrollTop = gemerkteScrolls.get(el.dataset.scrollSchluessel) ?? 0;
   window.scrollTo(snap.x, snap.y);
 }

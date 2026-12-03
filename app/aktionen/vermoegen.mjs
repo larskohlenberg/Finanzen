@@ -15,6 +15,7 @@ export const aktionen = {
   "select-vermoegen": (element) => {
     state.selectedVermoegenId = element.dataset.vermoegen;
     state.vermoegenTab = TAB_FUER_KLASSE[String(element.dataset.vermoegen).split(":")[0]] ?? state.vermoegenTab;
+    state.vermoegenAuswahl[state.vermoegenTab] = state.selectedVermoegenId;
     state.vermoegenDetailRailClosed = false;
     commitNavigation();
   },
@@ -41,7 +42,8 @@ export const aktionen = {
   "vermoegen-tab": (element) => {
     state.view = "vermoegen";
     state.vermoegenTab = element.dataset.tab || "uebersicht";
-    state.selectedVermoegenId = "";
+    state.selectedVermoegenId = state.vermoegenAuswahl[state.vermoegenTab] ?? "";
+    if (state.selectedVermoegenId.startsWith("konto:")) state.selectedKonto = state.selectedVermoegenId.slice("konto:".length);
     state.vermoegenDetailRailClosed = false;
     commitNavigation();
   },

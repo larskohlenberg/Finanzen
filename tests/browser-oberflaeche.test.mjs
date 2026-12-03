@@ -356,6 +356,31 @@ describe("Oberflaeche im Browser", { skip: fehlt ?? false, timeout: 120000 }, ()
     await seite.warteAuf(`/\\d,\\d{2}\\s?€/.test(document.body.innerText)`, { text: "Betraege wieder lesbar" });
   });
 
+  test("Liste und Detail: eine Karte in der gescrollten Liste bleibt beim Klick stehen", async () => {
+    // Niedriges Fenster, damit die Vertragsliste scrollt.
+    await seite.viewport(1300, 650);
+    try {
+      await oeffne("#/vorsorge/VS-001");
+      const karte = (id) => `.liste-detail-liste .objekt-karte[data-vorsorge="${id}"]`;
+      await seite.warteAuf(`document.querySelector('${karte("VS-001")}.active')`, { text: "Liste gezeichnet" });
+      // Liste so weit scrollen, dass VS-003 ganz sichtbar, aber nicht oben ist.
+      const vorher = await seite.werte(`(() => {
+        const liste = document.querySelector(".liste-detail-liste");
+        const k = document.querySelector('${karte("VS-003")}');
+        liste.scrollTop = k.offsetTop - liste.offsetTop - 60;
+        const r = k.getBoundingClientRect(), b = liste.getBoundingClientRect();
+        return { scroll: liste.scrollTop, oben: Math.round(r.top), sichtbar: r.top >= b.top && r.bottom <= b.bottom };
+      })()`);
+      assert.ok(vorher.scroll > 0 && vorher.sichtbar, `Ausgangslage: ${JSON.stringify(vorher)}`);
+      await seite.klicke(karte("VS-003"));
+      await seite.warteAuf(`document.querySelector('${karte("VS-003")}.active')`, { text: "Karte gewaehlt" });
+      const nachher = await seite.werte(`({ scroll: document.querySelector(".liste-detail-liste").scrollTop, oben: Math.round(document.querySelector('${karte("VS-003")}').getBoundingClientRect().top) })`);
+      assert.deepEqual(nachher, { scroll: vorher.scroll, oben: vorher.oben });
+    } finally {
+      await seite.viewport(1280, 900);
+    }
+  });
+
   test("keine Skriptfehler", () => {
     assert.deepEqual(seite.fehler, []);
   });

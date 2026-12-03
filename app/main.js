@@ -115,10 +115,12 @@ function render() {
     </main>
     ${renderTabbar()}
   `;
+  // Erst die Hoehe von Liste und Detail setzen: ohne sie scrollen beide nicht,
+  // die gemerkte Position fiele auf 0 zurueck und die gewaehlte Karte spraenge.
+  listeDetailEinpassen(app);
   restoreScroll(app, scrollSnap);
   anwendenBaumBreite(app);
   termineListenBegrenzen(app);
-  listeDetailEinpassen(app);
   tabellenkoepfeSetzen(app);
   kalenderAnbinden(app, { sprache: state.lang, beiWahl: setzeDatum }).catch(setUiError);
   restoreFocus(app, focusSnap);

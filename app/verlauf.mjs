@@ -22,6 +22,7 @@ export function oeffneVermoegenObjekt(schluessel) {
   state.view = "vermoegen";
   state.vermoegenTab = TAB_FUER_KLASSE[klasse] ?? "uebersicht";
   state.selectedVermoegenId = TAB_FUER_KLASSE[klasse] && id ? `${klasse}:${id}` : "";
+  if (state.selectedVermoegenId) state.vermoegenAuswahl[state.vermoegenTab] = state.selectedVermoegenId;
   if (klasse === "konto") state.selectedKonto = id || "";
   state.vermoegenDetailRailClosed = false;
   commitNavigation();

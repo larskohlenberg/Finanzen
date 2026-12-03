@@ -639,11 +639,13 @@ function renderAccountRows(accounts, kontenModell, { showId = false, rowAction =
 // Liste und Detail (Designregel, docs/ui-regeln.md): links die Auswahlkarten, rechts das
 // gewaehlte Objekt. Beide fuellen das Fenster bis unten und scrollen je fuer sich
 // (Hoehe setzt listeDetailEinpassen); bis 1100 px stehen sie untereinander.
-export function listeUndDetail({ liste, detail, label }) {
+// schluessel (z. B. "vorsorge.renten"): unter ihm merkt sich die App die Scrollposition
+// von Liste und Detail (fokus.mjs), damit jeder Tab seine eigene behaelt.
+export function listeUndDetail({ liste, detail, label, schluessel = label }) {
   return `
     <div class="liste-detail">
-      <nav class="liste-detail-liste" aria-label="${escapeHtml(label)}">${liste}</nav>
-      <div class="liste-detail-detail">${detail}</div>
+      <nav class="liste-detail-liste" aria-label="${escapeHtml(label)}" data-scroll-schluessel="${escapeHtml(`${schluessel}.liste`)}">${liste}</nav>
+      <div class="liste-detail-detail" data-scroll-schluessel="${escapeHtml(`${schluessel}.detail`)}">${detail}</div>
     </div>`;
 }
 

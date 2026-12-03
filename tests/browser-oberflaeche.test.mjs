@@ -381,6 +381,41 @@ describe("Oberflaeche im Browser", { skip: fehlt ?? false, timeout: 120000 }, ()
     }
   });
 
+  test("Liste und Detail: jeder Tab behaelt seine Auswahl und Scrollposition", async () => {
+    await seite.viewport(1300, 650);
+    try {
+      await oeffne("#/vorsorge/renten");
+      const karte = (id) => `.liste-detail-liste .objekt-karte[data-vorsorge="${id}"]`;
+      const tab = (name) => `.vermoegen-tab[data-action="vorsorge-tab"][data-tab="${name}"]`;
+      const stand = () => seite.werte(`({ aktiv: document.querySelector(".liste-detail-liste .objekt-karte.active")?.dataset.vorsorge, scroll: document.querySelector(".liste-detail-liste").scrollTop })`);
+      await seite.warteAuf(`document.querySelector(".liste-detail-liste .objekt-karte.active")`, { text: "Renten gezeichnet" });
+      // Renten: weit unten waehlen.
+      await seite.werte(`(() => { const l = document.querySelector(".liste-detail-liste"); l.scrollTop = l.scrollHeight; return true; })()`);
+      const letzte = await seite.werte(`[...document.querySelectorAll(".liste-detail-liste .objekt-karte")].at(-1).dataset.vorsorge`);
+      await seite.klicke(karte(letzte));
+      await seite.warteAuf(`document.querySelector('${karte(letzte)}.active')`, { text: "letzte Rente gewaehlt" });
+      const renten = await stand();
+      assert.ok(renten.scroll > 0, `Renten gescrollt: ${JSON.stringify(renten)}`);
+      // Versicherungen: neuer Tab beginnt oben, dort die zweite Karte waehlen.
+      await seite.klicke(tab("versicherungen"));
+      await seite.warteAuf(`document.querySelector('${tab("versicherungen")}.active')`, { text: "Versicherungen offen" });
+      assert.equal((await stand()).scroll, 0, "neuer Tab beginnt oben");
+      const zweite = await seite.werte(`document.querySelectorAll(".liste-detail-liste .objekt-karte")[1].dataset.vorsorge`);
+      await seite.klicke(karte(zweite));
+      await seite.warteAuf(`document.querySelector('${karte(zweite)}.active')`, { text: "Versicherung gewaehlt" });
+      const versicherungen = await stand();
+      // Zurueck: beide Tabs stehen wie verlassen.
+      await seite.klicke(tab("renten"));
+      await seite.warteAuf(`document.querySelector('${tab("renten")}.active')`, { text: "Renten wieder offen" });
+      assert.deepEqual(await stand(), renten);
+      await seite.klicke(tab("versicherungen"));
+      await seite.warteAuf(`document.querySelector('${tab("versicherungen")}.active')`, { text: "Versicherungen wieder offen" });
+      assert.deepEqual(await stand(), versicherungen);
+    } finally {
+      await seite.viewport(1280, 900);
+    }
+  });
+
   test("keine Skriptfehler", () => {
     assert.deepEqual(seite.fehler, []);
   });

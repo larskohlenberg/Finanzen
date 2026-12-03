@@ -2,17 +2,17 @@
 // Vermoegensseite: je Klasse ein Tab (Uebersicht, Konten & Depots, Immobilien,
 // Darlehen, Sonstige Werte); die Kennzahlen stehen im Uebersichtstab. Vorsorge hat nur einen Verweis-Reiter auf die Vorsorge-Seite, die die
 // Details traegt. Immobilien und Darlehen rendert vermoegen-objekte.mjs.
-import { data, state, t, tf, fmt, escapeHtml, cents, kontenById, personenById } from "../runtime.mjs";
+import { data, state, t, tf, fmt, escapeHtml, cents, kontenById } from "../runtime.mjs";
 import { zielRoute } from "../routing.mjs";
 import { iconSvg } from "../icons.js";
 import { formatMoney, formatDate, formatMonth, detailRow, renderPageHead, renderAccountPanels, accountOwnerNames, accountTypeLabel, quelleHtml, saldoLinie, kennzahlKachel, kachelZeile, zeitverlaufKlein, teilbestandChip, checkFormat } from "../komponenten.mjs";
 import { donutDiagramm } from "../charts.mjs";
-import { aktuellerZeitwert, anteilWertCents, restschuldJahre } from "../vermoegen.mjs";
+import { aktuellerZeitwert, restschuldJahre } from "../vermoegen.mjs";
 import { immobilienKennzahlen } from "../vermoegen-details.mjs";
 import { VERMOEGEN_TABS, TAB_FUER_KLASSE } from "../vermoegen-routen.mjs";
 import { heuteIso } from "../selektoren.mjs";
-import { renderImmobilienTab, renderDarlehenTab } from "./vermoegen-objekte.mjs";
-import { balkenSvg, dokumenteHtml, geld, qualitaetChip, rateJeMonatCents, renderPositionWertstaende, vertraegeZuObjekt, vertragLinksHtml } from "./vermoegen-teile.mjs";
+import { renderImmobilienTab, renderDarlehenTab, renderSonstigeTab } from "./vermoegen-objekte.mjs";
+import { balkenSvg, geld, qualitaetChip, rateJeMonatCents, renderPositionWertstaende } from "./vermoegen-teile.mjs";
 import { renderWertstaendeTabelle } from "./vermoegen-wertstaende.mjs";
 import { kontenAntwort } from "./konten-daten.mjs";
 import { erstelleApiCache } from "../api-daten.mjs";
@@ -86,7 +86,7 @@ export function renderVermoegen() {
   if (tab === "konten") inhalt = renderKontenTab(r, today, konten);
   else if (tab === "immobilien") inhalt = renderImmobilienTab(today, modell);
   else if (tab === "darlehen") inhalt = renderDarlehenTab(today);
-  else if (tab === "sonstige") inhalt = renderSonstigeTab(r, today, modell.vorsorge_bezug);
+  else if (tab === "sonstige") inhalt = renderSonstigeTab(r, today, modell);
   else inhalt = renderUebersichtTab(r, je, today, checks, modell);
 
   return `
@@ -126,7 +126,7 @@ function renderTabs(aktiv, je) {
   return `<div class="vermoegen-tabs" role="tablist" aria-label="${escapeHtml(t("vermoegen.title"))}">${knoepfe}${vorsorge}</div>`;
 }
 
-// ------------------------------------------------------------- Rail (Konten, Sonstige, Wertstaende)
+// ------------------------------------------------------------- Rail (Konten)
 
 function mitRail(inhalt, railHtml, titel) {
   if (!railHtml || state.vermoegenDetailRailClosed) return inhalt;
@@ -339,42 +339,7 @@ function renderKontenTab(r, today, konten) {
   return mitRail(inhalt, rail, t("vermoegen.detailTitle"));
 }
 
-// ------------------------------------------------------------- Sonstige Werte
-
-function renderSonstigeTab(r, today, bezug) {
-  const positionen = r.positionen.filter((p) => p.klasse === "vermoegenswert");
-  const zeilen = positionen.map((p) => {
-    const vmw = data.vermoegenswerte.find((v) => v.vermoegenswert_id === p.id);
-    const key = `vermoegenswert:${p.id}`;
-    return `
-      <tr class="clickable ${key === state.selectedVermoegenId ? "selected" : ""}" data-action="select-vermoegen" data-vermoegen="${escapeHtml(key)}"${key === state.selectedVermoegenId ? ' aria-current="true"' : ""}>
-        <td><a class="linkish zeilen-link" href="${escapeHtml(zielRoute("select-vermoegen", key))}" data-action="select-vermoegen" data-vermoegen="${escapeHtml(key)}">${escapeHtml(p.name)}</a></td>
-        <td>${escapeHtml(vmw?.typ ? t(`vermoegen.typ.${vmw.typ}`) : "")}</td>
-        <td class="amount">${p.fehlt ? `<span class="muted">${escapeHtml(t("vermoegen.standOhne"))}</span>` : escapeHtml(formatMoney(p.wert_cents))}</td>
-        <td>${p.standdatum ? escapeHtml(formatDate(p.standdatum)) : "—"}</td>
-        <td>${qualitaetChip(p)}</td>
-      </tr>`;
-  }).join("");
-  const inhalt = `
-    <section class="panel">
-      <div class="table-wrap">
-        <table>
-          <thead><tr>
-            <th>${escapeHtml(t("vermoegen.position"))}</th>
-            <th>${escapeHtml(t("labels.type"))}</th>
-            <th class="amount">${escapeHtml(t("vermoegen.wert"))}</th>
-            <th>${escapeHtml(t("vermoegen.stand"))}</th>
-            <th>${escapeHtml(t("vermoegen.qualitaetHead"))}</th>
-          </tr></thead>
-          <tbody>${zeilen}</tbody>
-        </table>
-      </div>
-    </section>`;
-  const p = ausgewaehltePosition(r, "vermoegenswert");
-  return p ? mitRail(inhalt, renderVermoegenDetail(p, today, null, bezug), t("vermoegen.detailTitle")) : inhalt;
-}
-
-// ------------------------------------------------------------- Detail einer Position (Konto, Sonstige)
+// ------------------------------------------------------------- Detail einer Kontoposition
 
 function basisLabel(basis) {
   const key = `vermoegen.basisLabels.${basis}`;
@@ -382,19 +347,9 @@ function basisLabel(basis) {
   return text === key ? basis : text;
 }
 
-function anteileHtml(eigentumsanteile, marktwertCents) {
-  return (eigentumsanteile ?? []).map((a) => {
-    const extern = a.extern === true || !a.person_id;
-    const name = extern ? t("vermoegen.externerAnteil") : (personenById.get(a.person_id)?.name || a.person_id);
-    const teil = extern ? "—" : formatMoney(anteilWertCents(marktwertCents, [a]));
-    return `<div>${escapeHtml(name)}: <strong>${escapeHtml(String(a.zaehler))}/${escapeHtml(String(a.nenner))}</strong> · ${escapeHtml(teil)}</div>`;
-  }).join("");
-}
-
-// Auch von den Stammdaten (Konto-Rail) genutzt. konten: Antwort von
-// GET /api/v1/konten (Buchungen seit dem Anker einer Kontoposition); bezug:
-// vorsorge_bezug aus GET /api/v1/vermoegen (Versicherungen eines Vermoegenswerts).
-function renderVermoegenDetail(p, today, konten, bezug = {}) {
+// Detail einer Kontoposition in der Rail. konten: Antwort von
+// GET /api/v1/konten (Buchungen seit dem Anker einer Kontoposition).
+function renderVermoegenDetail(p, today, konten) {
   const head = `
     <div class="detail-section">
       <div class="detail-label">${escapeHtml(t(`vermoegen.klasse.${p.klasse}`))}</div>
@@ -420,28 +375,6 @@ function renderVermoegenDetail(p, today, konten, bezug = {}) {
       + detailRow(t("vermoegen.aktuellerSaldo"),
           `${p.fehlt ? `<span class="muted">${escapeHtml(t("vermoegen.standOhne"))}</span>` : `<strong>${escapeHtml(formatMoney(p.wert_cents))}</strong>`}<br><span class="muted">${escapeHtml(basisLabel(p.basis))}</span>`)
       + renderPositionWertstaende(p);
-  }
-
-  if (p.klasse === "immobilie" || p.klasse === "vermoegenswert") {
-    const entity = (p.klasse === "immobilie" ? data.immobilien : data.vermoegenswerte)?.find((e) => (e.immobilie_id || e.vermoegenswert_id) === p.id);
-    const mw = aktuellerZeitwert(data.zeitwerte, p.klasse, p.id, "marktwert", today);
-    const mwCents = mw ? cents(mw.wert) : 0;
-    // Versicherungen des Vermoegenswerts; die einer Immobilie stehen in ihrem eigenen Tab.
-    const vertraege = p.klasse === "vermoegenswert" ? vertraegeZuObjekt(bezug, "vermoegenswert", p.id) : [];
-    const versicherungen = vertragLinksHtml(vertraege);
-    return head
-      + (entity?.typ ? detailRow(t("labels.type"), escapeHtml(t(`vermoegen.typ.${entity.typ}`))) : "")
-      + (entity?.adresse ? detailRow(t("vermoegen.adresse"), `<span data-diffus="text">${escapeHtml(entity.adresse)}</span>`) : "")
-      + (mw
-        ? detailRow(t("vermoegen.marktwert"),
-            `<strong>${escapeHtml(formatMoney(mwCents))}</strong><br>${escapeHtml(formatDate(mw.standdatum))} · ${qualitaetChip({ qualitaet: mw.qualitaet })}${mw.quelle_hinweis ? `<br><span class="muted">${quelleHtml(mw.quelle_hinweis)}</span>` : ""}`)
-        : detailRow(t("vermoegen.marktwert"), `<span class="chip review">${iconSvg("review")}${escapeHtml(t("vermoegen.qualityFehlend"))}</span>`))
-      + (entity?.eigentumsanteile ? detailRow(t("vermoegen.eigentumsanteile"), anteileHtml(entity.eigentumsanteile, mwCents)) : "")
-      + detailRow(t("vermoegen.anteiligerWert"),
-          p.fehlt ? `<span class="muted">${escapeHtml(t("vermoegen.standOhne"))}</span>` : `<strong>${escapeHtml(formatMoney(p.wert_cents))}</strong>`)
-      + (versicherungen ? detailRow(t("vermoegen.versicherungen"), versicherungen) : "")
-      + renderPositionWertstaende(p)
-      + (p.klasse === "vermoegenswert" ? detailRow(t("vermoegen.dokumente.titel"), dokumenteHtml([p.id, ...vertraege.map((vs) => vs.vorsorge_id)])) : "");
   }
 
   return head;

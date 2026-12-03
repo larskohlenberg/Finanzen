@@ -137,6 +137,10 @@ export const state = {
   immobilieDrill: "",
   // Vorsorgeseite: aktiver Tab und Personenfilter im Tab.
   vorsorgeTab: "uebersicht",
+  // Zuletzt gewaehlter Vertrag je Tab bzw. Objekt je Vermoegens-Tab: ein Tabwechsel
+  // zeigt wieder, was dort zuletzt offen war.
+  vorsorgeAuswahl: {},
+  vermoegenAuswahl: {},
   vorsorgeFilters: { person: "" },
   // Auf-/zugeklappte Kacheln (komponenten.mjs klappKachel) je id; leer = Standard der Ansicht.
   klappKacheln: {},

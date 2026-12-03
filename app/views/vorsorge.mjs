@@ -369,6 +369,7 @@ function renderGruppenTab(tab, today, offen) {
     ${tab === "versicherungen" ? renderBeitragsRanking(liste, today) : ""}
     ${listeUndDetail({
       label: t(`vorsorge.tabs.${tab}`),
+      schluessel: `vorsorge.${tab}`,
       liste: `${laufend.length ? karten(laufend) : ""}
         ${gruppe(ungeprueft, t("vorsorge.gruppe.ungeprueft"), t("vorsorge.ungeprueftHinweis"))}
         ${beendetGruppe}`,

@@ -57,6 +57,7 @@ ohne MCP.
 | Seite Plan & Ist der Web-App | `plan_ist` (Plan aus den Regelzahlungen gegen das Ist der Buchungen, je Kategorie mit Regelzahlungen, Einzelposten ab 400 Euro und Terminen ohne Buchung; `zeitraum` gesamt, 12m, Jahr, Quartal oder Monat; optional `verlauf` und `darstellung`). Die Kurzfassung der letzten zwoelf Monate steht auch in `kennzahlen`. |
 | Fristen anlegen, abhaken | `stammdatum_setzen` mit `typ: "frist"` (Validator laeuft danach) |
 | `tools/neuer-bestand.mjs` | — (nur CLI: legt einmalig einen leeren Datenbestand mit Grundkategorien an, bevor es einen MCP-Server gibt) |
+| `tools/demo-erzeugen.mjs` | — (nur CLI fuer Entwickler: erzeugt den erfundenen Demobestand `data/demo` neu aus seinem Drehbuch; nie auf `data/master`) |
 | `tools/generationen-einrichten.mjs` | — (nur CLI, vom Nutzer auf der VM: stellt einen einfachen Bestandsordner einmalig auf Generationen um, mit Sicherung, Byte-Vergleich und Rueckweg; kein Agentenwerkzeug) |
 | `tools/verlauf.mjs` | `verlauf` (letzte Generationen mit Zeit, ausloesendem Werkzeug und Kurzfassung; `anzahl`, `json`. `--behalten=N` nur per CLI vom Nutzer) |
 | `tools/rueckgaengig.mjs` | `rueckgaengig` (stellt die vorherige Generation, `schritte` zurueck oder `ziel` als neue Generation wieder her; Vorschau zeigt den Diff mit IDs; nur `--recht=schreiben`) |

@@ -16,7 +16,7 @@ import { createAppServer } from "../app/server.mjs";
 import { erstelleSnapshotQuelle, leseSnapshot, standKennung } from "../app/stand.mjs";
 import { einrichten, generationsOrdner, mitSchreiber } from "../app/tools/lib/generationen.mjs";
 import { bestandsBasis, lesestandId, mitLesestand } from "../app/tools/lib/lesestand.mjs";
-import { legeAbzugAn, starteServer } from "./mcp-hilfe.mjs";
+import { demoTransaktionen, legeAbzugAn, starteServer } from "./mcp-hilfe.mjs";
 
 const DEMO = fileURLToPath(new URL("../app/data/demo/", import.meta.url));
 
@@ -207,7 +207,7 @@ test("MCP-Lesewerkzeuge und CLIs lesen den Generationsbestand ueber data/master"
     try {
       const status = JSON.parse((await s.werkzeug("status")).text);
       assert.equal(status.stand, "000001");
-      assert.equal(status.transaktionen, 675);
+      assert.equal(status.transaktionen, demoTransaktionen().length);
       assert.equal(status.validator.gueltig, true);
       assert.ok(!(await s.werkzeug("kennzahlen")).isError);
       assert.ok(!(await s.werkzeug("transaktionen_abfragen", { limit: 1 })).isError);

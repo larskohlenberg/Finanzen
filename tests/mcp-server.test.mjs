@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import test, { after, before } from "node:test";
-import { legeAbzugAn, starteServer } from "./mcp-hilfe.mjs";
+import { demoTransaktionen, legeAbzugAn, starteServer } from "./mcp-hilfe.mjs";
 
 function pruefsumme(ordner) {
   const hash = createHash("sha256");
@@ -77,7 +77,7 @@ test("Lese-Tools liefern Bestand, Pruefbericht und Dateien", async () => {
     const status = await s.werkzeug("status");
     assert.ok(!status.isError);
     const daten = JSON.parse(status.text);
-    assert.equal(daten.transaktionen, 675);
+    assert.equal(daten.transaktionen, demoTransaktionen().length);
     assert.equal(daten.validator.gueltig, true);
     assert.equal(daten.inbox.dateien.length, 1);
     // stand: Generations-Id, im einfachen Ordner "ordner".

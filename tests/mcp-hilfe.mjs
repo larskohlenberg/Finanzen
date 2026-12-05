@@ -3,12 +3,19 @@
 // stdio-Client. Der Server bestimmt App-Raum und Repo-Root relativ zu seinem
 // Skript — der Abzug beruehrt den Worktree darum nie.
 import { spawn } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repo = fileURLToPath(new URL("..", import.meta.url));
+
+// Buchungen des Demobestands: Tests suchen darin Ids und Anzahlen, statt sie
+// fest einzutragen (der Demobestand wird erzeugt, app/tools/demo-erzeugen.mjs).
+export function demoTransaktionen() {
+  return readFileSync(join(repo, "app", "data", "demo", "transaktionen.jsonl"), "utf8").split("\n").filter(Boolean).map((z) => JSON.parse(z));
+}
+export const offeneDemoBuchung = (gegenpartei) => demoTransaktionen().find((t) => t.gegenpartei === gegenpartei && t.kategorisierung_status === "offen").transaktion_id;
 
 export function legeAbzugAn() {
   const wurzel = mkdtempSync(join(tmpdir(), "finanzen-mcp-test-"));

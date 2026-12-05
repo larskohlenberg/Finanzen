@@ -7,13 +7,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test, { after, before } from "node:test";
 import { KATEGORIE_REGEL } from "../app/mcp/werkzeuge.mjs";
-import { legeAbzugAn, starteServer } from "./mcp-hilfe.mjs";
+import { legeAbzugAn, offeneDemoBuchung, starteServer } from "./mcp-hilfe.mjs";
 
 let abzug;
 before(() => { abzug = legeAbzugAn(); });
 after(() => abzug.aufraeumen());
 
-const OFFEN = "TXN-00000000-0000-4000-8000-0000000002a3"; // Demo: Baeckerei, ohne Regel, ohne Beleg
+const OFFEN = offeneDemoBuchung("Baeckerei Krume"); // ohne Regel, ohne Beleg
 
 test("Anleitung und Werkzeuge nennen dieselbe Kategorisierungsregel", async () => {
   const s = starteServer(abzug, "schreiben");

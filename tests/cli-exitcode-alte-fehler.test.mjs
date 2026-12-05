@@ -8,9 +8,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { offeneDemoBuchung } from "./mcp-hilfe.mjs";
 
 const app = fileURLToPath(new URL("../app/", import.meta.url));
-const OFFEN = "TXN-00000000-0000-4000-8000-0000000002a2";
+const OFFEN = offeneDemoBuchung("Sammelzahlung Onlinemarkt");
 
 // Demobestand mit einem alten Fehler, der keinen der Laeufe beruehrt.
 function bestandMitAltfehler() {

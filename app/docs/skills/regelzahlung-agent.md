@@ -35,10 +35,10 @@ Du erkennst Muster in `DATENROOT/transaktionen.jsonl` mit Kontextwissen — kein
 Ändert sich nur der Betrag eines laufenden Vertrags (Beitragsdynamik, Preiserhöhung eines Abos, neue Miete beim selben Mieter), bleibt es **eine** Regelzahlung. Der alte Betrag wandert in `betrag_verlauf`, der neue steht in `betrag`:
 
 ```json
-"betrag": "-499.10",
+"betrag": "-130.00",
 "betrag_verlauf": [
-  { "bis": "2025-11-30", "betrag": "-440.00" },
-  { "bis": "2026-11-30", "betrag": "-452.71", "bemerkung": "Dynamik 12/2025" }
+  { "bis": "2025-11-30", "betrag": "-115.00" },
+  { "bis": "2026-11-30", "betrag": "-122.50", "bemerkung": "Dynamik 12/2025" }
 ]
 ```
 

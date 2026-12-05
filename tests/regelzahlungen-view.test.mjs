@@ -91,3 +91,17 @@ test("Regelzahlungen zeigen die Gueltigkeit in Monaten und den Status nur als Sy
   assert.doesNotMatch(zeile("RZ-001"), /<\/svg>Bestätigt/);
   assert.doesNotMatch(zeile("RZ-001"), /bis 31\.3\.2028/);
 });
+
+test("Regelzahlungen zeigen den Betragsverlauf: heutiger Betrag, darunter der vorige, alles im Tooltip", () => {
+  data.regelzahlungen = [
+    { regelzahlung_id: "RZ-001", bezeichnung: "Mit Verlauf", betrag: "-130.00", betrag_verlauf: [{ bis: "2024-11-30", betrag: "-115.00" }, { bis: "2025-11-30", betrag: "-122.50" }], rhythmus_einheit: "monat", rhythmus_intervall: 1, anker_datum: "2024-01-01", status: "bestaetigt" },
+    { regelzahlung_id: "RZ-002", bezeichnung: "Kuenftig", betrag: "-60.00", betrag_verlauf: [{ bis: "2099-12-31", betrag: "-50.00" }], rhythmus_einheit: "monat", rhythmus_intervall: 1, anker_datum: "2024-01-01", status: "bestaetigt" },
+  ];
+  state.view = "termine";
+  state.lang = "de";
+  const html = renderRegelzahlungen();
+  const zeile = (id) => html.match(new RegExp(`id="regelzahlung-${id}"[\\s\\S]*?</tr>`))[0];
+  assert.match(zeile("RZ-001"), /-130,00\s€<div class="id-zeile muted" title="Betragsverlauf\nbis 30\.11\.2024: -115,00\s€\nbis 30\.11\.2025: -122,50\s€\nab 1\.12\.2025: -130,00\s€">bis 30\.11\.2025: -122,50\s€<\/div>/);
+  // Eine schon bekannte kuenftige Aenderung: heute gilt noch der alte Betrag, darunter der neue.
+  assert.match(zeile("RZ-002"), /-50,00\s€<div[^>]*>ab 1\.1\.2100: -60,00\s€</);
+});

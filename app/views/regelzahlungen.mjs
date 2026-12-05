@@ -6,6 +6,7 @@ import { iconSvg } from "../icons.js";
 import { formatMoney, formatDate, mitLogo } from "../komponenten.mjs";
 import { toCents } from "../liquiditaet.mjs";
 import { heuteIso } from "../selektoren.mjs";
+import { addInterval, betragAm } from "../rhythmus.mjs";
 import { erstelleApiCache } from "../api-daten.mjs";
 import { regelzahlungZeilen, UEBERFAELLIG_TOLERANZ_TAGE, ZEIGEN } from "../termine-modell.mjs";
 
@@ -52,6 +53,21 @@ function gueltigZelle(rz) {
   return escapeHtml(rz.aktiv_bis ? tf("regelzahlungen.gueltigVonBis", { von, bis: kurzMonat(rz.aktiv_bis) }) : tf("regelzahlungen.gueltigAb", { von }));
 }
 
+// Betrag mit Verlauf: oben der heute gueltige Betrag, darunter der vorige
+// (oder der schon bekannte naechste); alle frueheren Betraege im Tooltip.
+function betragZelle(rz, today) {
+  const jetzt = escapeHtml(formatMoney(toCents(betragAm(rz, today))));
+  const verlauf = rz.betrag_verlauf ?? [];
+  if (!verlauf.length) return jetzt;
+  const stufen = verlauf.map((e, i) => ({ von: i ? addInterval(verlauf[i - 1].bis, "tag", 1) : null, bis: e.bis, betrag: e.betrag }));
+  stufen.push({ von: addInterval(verlauf.at(-1).bis, "tag", 1), bis: null, betrag: rz.betrag });
+  const zeile = (s) => s.bis ? tf("regelzahlungen.betragBis", { bis: formatDate(s.bis), betrag: formatMoney(toCents(s.betrag)) }) : tf("regelzahlungen.betragAb", { von: formatDate(s.von), betrag: formatMoney(toCents(s.betrag)) });
+  const i = stufen.findIndex((s) => !s.bis || today <= s.bis);
+  const hinweis = stufen[i + 1] ?? stufen[i - 1];
+  const titel = [t("regelzahlungen.betragVerlauf"), ...stufen.map(zeile)].join("\n");
+  return `${jetzt}<div class="id-zeile muted" title="${escapeHtml(titel)}">${escapeHtml(zeile(hinweis))}</div>`;
+}
+
 export function renderRegelzahlungen() {
   const today = heuteIso();
   const kontoName = (id) => data.konten.find((k) => k.konto_id === id)?.name ?? id;
@@ -67,7 +83,7 @@ export function renderRegelzahlungen() {
     return `
     <tr id="regelzahlung-${escapeHtml(rz.regelzahlung_id)}" class="${[angesteuert && "angesteuert", z.ueberfaellig && "ueberfaellig"].filter(Boolean).join(" ")}"${angesteuert ? ` aria-current="true"` : ""}>
       <td>${mitLogo({ regelzahlung: rz }, `${escapeHtml(rz.bezeichnung)}<div class="id-zeile muted">${escapeHtml(rz.regelzahlung_id)}</div>`, { groesse: "tabelle" })}</td>
-      <td class="amount">${escapeHtml(formatMoney(toCents(rz.betrag)))}</td>
+      <td class="amount">${betragZelle(rz, today)}</td>
       <td>${escapeHtml(formatRhythmus(rz.rhythmus_einheit, rz.rhythmus_intervall))}</td>
       <td>${gueltigZelle(rz)}</td>
       <td>${rz.konto_id ? escapeHtml(kontoName(rz.konto_id)) : `<span class="muted">—</span>`}</td>

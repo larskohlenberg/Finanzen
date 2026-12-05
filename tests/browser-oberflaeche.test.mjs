@@ -432,10 +432,11 @@ describe("Oberflaeche im Browser", { skip: fehlt ?? false, timeout: 120000 }, ()
         a.dataset.action = "open-vorsorge";
         a.dataset.vorsorge = "${letzte}";
         a.textContent = "Vertrag";
+        // Anlegen und klicken in einem Schritt: die Seite zeichnet nach dem Laden neu.
         document.querySelector("main").prepend(a);
+        a.click();
         return true;
       })()`);
-      await seite.klicke(".querverweis-test");
       const karte = `.liste-detail-liste .objekt-karte[data-vorsorge="${letzte}"].active`;
       await seite.warteAuf(`document.querySelector('${karte}')`, { text: "Vertrag gewaehlt" });
       const lage = await seite.werte(`(() => {

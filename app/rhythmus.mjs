@@ -109,3 +109,12 @@ export function letzterBankarbeitstag(monat) {
   while (tag.getUTCDay() === 0 || tag.getUTCDay() === 6) tag.setUTCDate(tag.getUTCDate() - 1);
   return tag.toISOString().slice(0, 10);
 }
+
+// Betrag einer Regelzahlung an einem Termin, als Decimal-String. betrag_verlauf
+// nennt fruehere Betraege mit ihrem letzten gueltigen Tag (bis, aufsteigend);
+// nach dem letzten bis gilt betrag. So vergleichen Zuordnung und Plan/Ist eine
+// alte Buchung mit dem Betrag, der an ihrem Tag galt, nicht mit dem heutigen.
+export function betragAm(rz, datum) {
+  for (const e of rz.betrag_verlauf ?? []) if (datum <= e.bis) return e.betrag;
+  return rz.betrag;
+}

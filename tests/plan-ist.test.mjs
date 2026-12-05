@@ -115,6 +115,11 @@ test("planIst: Ist und Plan je Kategorie, Einzelposten, Sparen und Luecken", () 
   assert.deepEqual([gehalt.termine, gehalt.gebucht_anzahl, gehalt.gebucht_cents], [2, 2, 610000]);
 });
 
+test("planIst: Plan je Termin mit dem damals gueltigen Betrag", () => {
+  const data = { kategorien: KATEGORIEN, transaktionen: [], regelzahlungen: [rz("RZ-1", "-120.00", "2026-01-15", "KAT-003", { betrag_verlauf: [{ bis: "2026-01-31", betrag: "-100.00" }] })] };
+  assert.equal(planIst(data, ["2026-01", "2026-02"]).ausgaben.plan_cents, 10000 + 12000);
+});
+
 test("planIst: Startzustand zaehlt nicht, ohne Monate leer", () => {
   const data = { kategorien: KATEGORIEN, transaktionen: [tx("2026-01-01", "5000.00", "KAT-012", { transaktionstyp: "Startzustand" })], regelzahlungen: [] };
   assert.equal(planIst(data, ["2026-01"]).einnahmen.ist_cents, 0);

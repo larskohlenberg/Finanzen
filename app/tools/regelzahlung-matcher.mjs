@@ -6,6 +6,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { toCents, centsToDecimal, dayDiff, normalizeLoose, normalizeWhitespace } from "./lib/text.mjs";
 import { addInterval } from "../liquiditaet.mjs";
+import { betragAm } from "../rhythmus.mjs";
 import { pflichtDatenroot } from "./data-root.mjs";
 import { meldeNachSchreiben, validatorBefunde } from "./lib/validator-befund.mjs";
 import { beginneLauf } from "./lib/fingerabdruck.mjs";
@@ -34,8 +35,10 @@ export function fensterTage(rz) {
 
 const termin = (rz, k) => addInterval(rz.anker_datum, rz.rhythmus_einheit, Number(rz.rhythmus_intervall) * k);
 const vorzeichen = (cents) => Math.sign(cents);
-const abweichung = (tx, rz) => Math.abs(Math.abs(toCents(tx.betrag)) - Math.abs(toCents(rz.betrag)));
-const imRahmen = (tx, rz, toleranz) => abweichung(tx, rz) <= Math.round(Math.abs(toCents(rz.betrag)) * toleranz);
+// Verglichen wird mit dem Betrag, der am Termin galt (betrag_verlauf).
+const sollCents = (rz, datum) => toCents(betragAm(rz, datum));
+const abweichung = (tx, rz, datum) => Math.abs(Math.abs(toCents(tx.betrag)) - Math.abs(sollCents(rz, datum)));
+const imRahmen = (tx, rz, toleranz, datum) => abweichung(tx, rz, datum) <= Math.round(Math.abs(sollCents(rz, datum)) * toleranz);
 
 // Kennung, an der die Buchungen einer Regelzahlung wiedererkannt werden.
 // Die Mandatsreferenz identifiziert einen Lastschriftvertrag; ohne sie bleibt
@@ -110,27 +113,28 @@ export function gleicheGegenpartei(a, b) {
   return [...markanteWoerter(kurz)].some((w) => woerterLang.has(w));
 }
 
-function passtZurKennung(tx, rz, kennung) {
+function passtZurKennung(tx, rz, kennung, datum) {
   if (kennung.signal === "mandat") {
-    return normalizeWhitespace(tx.mandatsreferenz) === kennung.wert && imRahmen(tx, rz, TOLERANZ_MANDAT);
+    return normalizeWhitespace(tx.mandatsreferenz) === kennung.wert && imRahmen(tx, rz, TOLERANZ_MANDAT, datum);
   }
   return gleicheGegenpartei(normalizeLoose(tx.gegenpartei), kennung.wert)
     && (!rz.kategorie_id || tx.kategorie_id === rz.kategorie_id)
-    && imRahmen(tx, rz, TOLERANZ_GEGENPARTEI);
+    && imRahmen(tx, rz, TOLERANZ_GEGENPARTEI, datum);
 }
 
 // Ankerbuchung: die Buchung, die die Regelzahlung am naechstgelegenen Termin
-// erfuellt — gleiches Konto, gleiche Richtung und Kategorie, Betrag cent-genau.
+// erfuellt — gleiches Konto, gleiche Richtung und Kategorie, Betrag cent-genau
+// (der am Termin gueltige; liegt das anker_datum noch vor der ersten Rate zum
+// neuen Betrag, traegt eine Rate zum frueheren Betrag aus betrag_verlauf).
 // Erst wenn kein Termin einen cent-genauen Treffer hat, und nur bei geschaetztem
 // Betrag (Gehalt als Mittelwert), gilt die enge Toleranz. Die Kennung der
 // Kandidaten muss eindeutig sein.
 function findeAnker(rz, buchungen) {
   const fenster = fensterTage(rz);
-  const ziel = toCents(rz.betrag);
   const reihenfolge = [0];
   for (let k = 1; k <= ANKER_TERMINE; k++) reihenfolge.push(-k, k);
-  const durchlaeufe = [(tx) => toCents(tx.betrag) === ziel];
-  if (rz.qualitaet === "geschaetzt") durchlaeufe.push((tx) => imRahmen(tx, rz, TOLERANZ_GEGENPARTEI));
+  const durchlaeufe = [(tx, datum) => toCents(tx.betrag) === sollCents(rz, datum)];
+  if (rz.qualitaet === "geschaetzt") durchlaeufe.push((tx, datum) => imRahmen(tx, rz, TOLERANZ_GEGENPARTEI, datum));
   for (const passt of durchlaeufe) {
     for (const k of reihenfolge) {
       const datum = termin(rz, k);
@@ -138,7 +142,7 @@ function findeAnker(rz, buchungen) {
       const kandidaten = buchungen.filter((tx) =>
         (!rz.kategorie_id || tx.kategorie_id === rz.kategorie_id)
         && Math.abs(dayDiff(tx.buchungsdatum, datum)) <= fenster
-        && passt(tx));
+        && passt(tx, datum));
       if (!kandidaten.length) continue;
       const kennungen = new Map();
       for (const tx of kandidaten) {
@@ -150,7 +154,7 @@ function findeAnker(rz, buchungen) {
       const anker = kandidaten
         .slice()
         .sort((a, b) => Math.abs(dayDiff(a.buchungsdatum, datum)) - Math.abs(dayDiff(b.buchungsdatum, datum)) || a.transaktion_id.localeCompare(b.transaktion_id))[0];
-      return { anker, kennung: [...kennungen.values()][0], exakt: toCents(anker.betrag) === ziel };
+      return { anker, kennung: [...kennungen.values()][0], exakt: toCents(anker.betrag) === sollCents(rz, datum) };
     }
   }
   return { grund: "ohne-anker" };
@@ -225,8 +229,8 @@ export function matchRegelzahlungen(transaktionen, regelzahlungen) {
       const imFenster = buchungen.filter((tx) => Math.abs(dayDiff(tx.buchungsdatum, datum)) <= fenster);
       if (imFenster.some((tx) => tx.regelzahlung_id === rz.regelzahlung_id)) { stats.bereits++; continue; }
       for (const tx of imFenster) {
-        if (tx.regelzahlung_id || !passtZurKennung(tx, rz, kennung)) continue;
-        kanten.push({ termin: `${rz.regelzahlung_id}@${datum}`, datum, rz, tx, signal: kennung.signal, abweichung: abweichung(tx, rz), tage: Math.abs(dayDiff(tx.buchungsdatum, datum)) });
+        if (tx.regelzahlung_id || !passtZurKennung(tx, rz, kennung, datum)) continue;
+        kanten.push({ termin: `${rz.regelzahlung_id}@${datum}`, datum, rz, tx, signal: kennung.signal, abweichung: abweichung(tx, rz, datum), tage: Math.abs(dayDiff(tx.buchungsdatum, datum)) });
       }
     }
   }

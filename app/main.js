@@ -8,7 +8,7 @@ import { bindTabellenkopf, tabellenkoepfeSetzen } from "./tabellenkopf.mjs";
 import { diffusorAnwenden, schalteDiffusor } from "./diffusor-anzeige.mjs";
 import { safeRender, guard } from "./error.mjs";
 import { captureFocus, restoreFocus, captureScroll, restoreScroll } from "./fokus.mjs";
-import { formatMoney, heuteIso, listeDetailEinpassen } from "./komponenten.mjs";
+import { formatMoney, heuteIso, listeDetailAuswahlNachholen, listeDetailEinpassen } from "./komponenten.mjs";
 import { beiDatenwechsel, datenwechselMelden, erstelleEntpreller, eingabeBereit, merkeDetails } from "./lebenszyklus.mjs";
 import { defaultHorizonEnd, monatsende } from "./liquiditaet.mjs";
 import { seitenTitel } from "./navigation.mjs";
@@ -119,6 +119,7 @@ function render() {
   // die gemerkte Position fiele auf 0 zurueck und die gewaehlte Karte spraenge.
   listeDetailEinpassen(app);
   restoreScroll(app, scrollSnap);
+  listeDetailAuswahlNachholen();
   anwendenBaumBreite(app);
   termineListenBegrenzen(app);
   tabellenkoepfeSetzen(app);

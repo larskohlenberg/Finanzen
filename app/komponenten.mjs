@@ -651,15 +651,32 @@ export function listeUndDetail({ liste, detail, label, schluessel = label }) {
 
 // Nach der Wahl eines Objekts: die gewaehlte Karte in der Liste sichtbar halten, das
 // Detail von oben zeigen und, wenn es nicht im Blick ist (schmaler Bildschirm), dorthin springen.
+// Laedt die Seite ihre Liste erst nach (Querverweis von einer anderen Seite), bleibt der
+// Wunsch fuer diese Route stehen und listeDetailAuswahlNachholen loest ihn beim Zeichnen ein.
+let auswahlZeigenFuer = "";
+
 export function listeDetailAuswahlZeigen() {
   if (typeof document === "undefined") return;
-  document.querySelector(".liste-detail-liste .objekt-karte.active")?.scrollIntoView?.({ block: "nearest" });
+  const karte = document.querySelector(".liste-detail-liste .objekt-karte.active");
+  auswahlZeigenFuer = karte ? "" : (globalThis.location?.hash ?? "");
+  if (!karte) return;
+  karte.scrollIntoView?.({ block: "nearest" });
   const spalte = document.querySelector(".liste-detail-detail");
   if (spalte) spalte.scrollTop = 0;
   const titel = spalte?.querySelector(".objekt-detail-titel");
   const oben = titel?.getBoundingClientRect?.().top;
   if (oben === undefined) return;
   if (oben < 0 || oben > window.innerHeight * 0.6) titel.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+
+// Nach jedem Zeichnen: einen offenen Wunsch einloesen, solange die Route dieselbe ist.
+export function listeDetailAuswahlNachholen() {
+  if (!auswahlZeigenFuer) return;
+  if (globalThis.location?.hash !== auswahlZeigenFuer) {
+    auswahlZeigenFuer = "";
+    return;
+  }
+  listeDetailAuswahlZeigen();
 }
 
 // Gemessen, weil der Kopf darueber (Tabs, Summen, Beitragsvergleich) verschieden hoch ist;

@@ -416,6 +416,39 @@ describe("Oberflaeche im Browser", { skip: fehlt ?? false, timeout: 120000 }, ()
     }
   });
 
+  test("Liste und Detail: ein Querverweis auf einen Vertrag zeigt dessen Karte in der Liste", async () => {
+    await seite.viewport(1300, 650);
+    try {
+      // Die Rentenliste der Demodaten ist lang genug, um im niedrigen Fenster zu scrollen.
+      await oeffne("#/vorsorge/renten");
+      await seite.warteAuf(`document.querySelector(".liste-detail-liste .objekt-karte")`, { text: "Renten gezeichnet" });
+      const letzte = await seite.werte(`[...document.querySelectorAll(".liste-detail-liste .objekt-karte")].at(-1).dataset.vorsorge`);
+      // Von einer anderen Seite aus wie der Link im Vermoegenswert auf den untersten Vertrag springen.
+      await oeffne("#/vermoegen");
+      await seite.werte(`(() => {
+        const a = document.createElement("a");
+        a.className = "linkish querverweis-test";
+        a.href = "#";
+        a.dataset.action = "open-vorsorge";
+        a.dataset.vorsorge = "${letzte}";
+        a.textContent = "Vertrag";
+        document.querySelector("main").prepend(a);
+        return true;
+      })()`);
+      await seite.klicke(".querverweis-test");
+      const karte = `.liste-detail-liste .objekt-karte[data-vorsorge="${letzte}"].active`;
+      await seite.warteAuf(`document.querySelector('${karte}')`, { text: "Vertrag gewaehlt" });
+      const lage = await seite.werte(`(() => {
+        const liste = document.querySelector(".liste-detail-liste");
+        const r = document.querySelector('${karte}').getBoundingClientRect(), b = liste.getBoundingClientRect();
+        return { scroll: liste.scrollTop, sichtbar: r.top >= b.top && r.bottom <= b.bottom + 1, scrollt: liste.scrollHeight > liste.clientHeight };
+      })()`);
+      assert.ok(lage.scrollt && lage.scroll > 0 && lage.sichtbar, `Karte sichtbar: ${JSON.stringify(lage)}`);
+    } finally {
+      await seite.viewport(1280, 900);
+    }
+  });
+
   test("keine Skriptfehler", () => {
     assert.deepEqual(seite.fehler, []);
   });

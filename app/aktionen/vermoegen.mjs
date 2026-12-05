@@ -18,6 +18,7 @@ export const aktionen = {
     state.vermoegenAuswahl[state.vermoegenTab] = state.selectedVermoegenId;
     state.vermoegenDetailRailClosed = false;
     commitNavigation();
+    listeDetailAuswahlZeigen();
   },
   "show-vermoegen-wertstaende": (element) => {
     // Die Gesamtliste der Wertstaende steht als Tabelle auf der Uebersicht; gefiltert auf das Objekt.
@@ -64,5 +65,6 @@ export const aktionen = {
   },
   "open-vermoegen-entity": (element) => {
     oeffneVermoegenObjekt(`${element.dataset.vklasse}:${element.dataset.vid}`);
+    listeDetailAuswahlZeigen();
   },
 };

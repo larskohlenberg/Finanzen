@@ -20,6 +20,8 @@ export const aktionen = {
     state.selectedVorsorgeId = element.dataset.vorsorge || "";
     merkeAuswahl(state.selectedVorsorgeId);
     commitNavigation();
+    // Querverweis (z. B. aus einem Vermoegenswert): die Karte kann tief in der Liste stehen.
+    listeDetailAuswahlZeigen();
   },
   "select-vorsorge": (element) => {
     // Aus einem anderen Tab (z. B. Offene Punkte): Personenfilter nicht mitnehmen.

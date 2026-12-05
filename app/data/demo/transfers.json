@@ -1,758 +1,348 @@
 [
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000001",
-    "betrag": "450.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000000d",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000000e"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000002",
-    "betrag": "100.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000000f",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000010"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000003",
-    "betrag": "393.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000011",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000012"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000004",
-    "betrag": "450.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000020",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000021"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000005",
-    "betrag": "100.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000022",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000023"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000006",
-    "betrag": "412.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000024",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000025"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000007",
-    "betrag": "450.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000033",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000034"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000008",
-    "betrag": "100.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000035",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000036"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000009",
-    "betrag": "261.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000037",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000038"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000000a",
-    "betrag": "450.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000046",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000047"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000000b",
-    "betrag": "100.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000048",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000049"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000000c",
-    "betrag": "280.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000004a",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000004b"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000000d",
-    "betrag": "450.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000058",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000059"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000000e",
-    "betrag": "100.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000005a",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000005b"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000000f",
-    "betrag": "299.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000005c",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000005d"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000010",
-    "betrag": "450.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000006b",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000006c"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000011",
-    "betrag": "100.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000006d",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000006e"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000012",
-    "betrag": "318.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000006f",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000070"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000013",
-    "betrag": "450.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000007e",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000007f"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000014",
-    "betrag": "100.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000080",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000081"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000015",
-    "betrag": "310.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000082",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000083"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000016",
-    "betrag": "450.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000090",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000091"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000017",
-    "betrag": "100.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000092",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000093"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000018",
-    "betrag": "329.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000094",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000095"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000019",
-    "betrag": "450.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000a2",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000a3"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000001a",
-    "betrag": "100.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000a4",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000a5"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000001b",
-    "betrag": "348.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000a6",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000a7"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000001c",
-    "betrag": "450.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000b5",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000b6"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000001d",
-    "betrag": "100.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000b7",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000b8"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000001e",
-    "betrag": "367.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000b9",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000ba"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000001f",
-    "betrag": "450.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000c8",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000c9"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000020",
-    "betrag": "100.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000ca",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000cb"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000021",
-    "betrag": "386.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000cc",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000cd"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000022",
-    "betrag": "450.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000da",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000db"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000023",
-    "betrag": "100.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000dc",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000dd"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000024",
-    "betrag": "405.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000de",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000df"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000025",
-    "betrag": "450.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000ed",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000ee"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000026",
-    "betrag": "100.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000ef",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000f0"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000027",
-    "betrag": "424.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000f1",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000f2"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000028",
-    "betrag": "450.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000100",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000101"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000029",
-    "betrag": "100.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000102",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000103"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000002a",
-    "betrag": "273.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000104",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000105"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000002b",
-    "betrag": "450.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000113",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000114"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000002c",
-    "betrag": "100.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000115",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000116"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000002d",
-    "betrag": "292.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000117",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000118"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000002e",
-    "betrag": "450.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000126",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000127"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000002f",
-    "betrag": "100.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000128",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000129"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000030",
-    "betrag": "311.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000012a",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000012b"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000031",
-    "betrag": "450.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000138",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000139"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000032",
-    "betrag": "100.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000013a",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000013b"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000033",
-    "betrag": "330.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000013c",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000013d"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000034",
-    "betrag": "450.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000014b",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000014c"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000035",
-    "betrag": "100.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000014d",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000014e"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000036",
-    "betrag": "349.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000014f",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000150"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000037",
-    "betrag": "550.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000015e",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000015f"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000038",
-    "betrag": "150.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000160",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000161"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000039",
-    "betrag": "341.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000162",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000163"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000003a",
-    "betrag": "550.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000170",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000171"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000003b",
-    "betrag": "150.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000172",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000173"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000003c",
-    "betrag": "360.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000174",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000175"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000003d",
-    "betrag": "550.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000182",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000183"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000003e",
-    "betrag": "150.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000184",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000185"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000003f",
-    "betrag": "379.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000186",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000187"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000040",
-    "betrag": "550.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000195",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000196"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000041",
-    "betrag": "150.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000197",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000198"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000042",
-    "betrag": "398.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000199",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000019a"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000043",
-    "betrag": "550.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001a8",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001a9"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000044",
-    "betrag": "150.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001aa",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001ab"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000045",
-    "betrag": "417.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001ac",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001ad"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000046",
-    "betrag": "550.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001ba",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001bb"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000047",
-    "betrag": "150.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001bc",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001bd"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000048",
-    "betrag": "266.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001be",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001bf"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000049",
-    "betrag": "550.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001cd",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001ce"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000004a",
-    "betrag": "150.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001cf",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001d0"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000004b",
-    "betrag": "285.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001d1",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001d2"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000004c",
-    "betrag": "550.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001e0",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001e1"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000004d",
-    "betrag": "150.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001e2",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001e3"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000004e",
-    "betrag": "304.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001e4",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001e5"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000004f",
-    "betrag": "550.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001f3",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001f4"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000050",
-    "betrag": "150.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001f5",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001f6"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000051",
-    "betrag": "323.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001f7",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001f8"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000052",
-    "betrag": "550.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000206",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000207"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000053",
-    "betrag": "150.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000208",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000209"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000054",
-    "betrag": "342.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000020a",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000020b"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000055",
-    "betrag": "550.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000218",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000219"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000056",
-    "betrag": "150.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000021a",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000021b"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000057",
-    "betrag": "361.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000021c",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000021d"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000058",
-    "betrag": "550.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000022b",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000022c"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000059",
-    "betrag": "150.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000022d",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000022e"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000005a",
-    "betrag": "380.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000022f",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000230"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000005b",
-    "betrag": "600.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000023e",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000023f"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000005c",
-    "betrag": "150.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000240",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000241"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000005d",
-    "betrag": "372.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000242",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000243"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000005e",
-    "betrag": "600.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000250",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000251"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000005f",
-    "betrag": "150.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000252",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000253"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000060",
-    "betrag": "391.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000254",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000255"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000061",
-    "betrag": "600.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000262",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000263"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000062",
-    "betrag": "150.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000264",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000265"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000063",
-    "betrag": "410.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000266",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000267"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000064",
-    "betrag": "600.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000275",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000276"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000065",
-    "betrag": "150.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000277",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000278"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000066",
-    "betrag": "429.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000279",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000027a"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000067",
-    "betrag": "600.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000288",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000289"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000068",
-    "betrag": "150.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000028a",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000028b"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-000000000069",
-    "betrag": "278.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000028c",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000028d"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000006a",
-    "betrag": "600.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000029a",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000029b"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000006b",
-    "betrag": "150.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000029c",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000029d"
-  },
-  {
-    "transfer_id": "TRF-10000000-0000-4000-8000-00000000006c",
-    "betrag": "297.00",
-    "typ": "intern",
-    "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000029e",
-    "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000029f"
-  }
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000001", "betrag": "200.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000007", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000009" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000002", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000008", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000000a" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000003", "betrag": "2500.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000000b", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000003" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000004", "betrag": "1600.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000000e", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000004" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000005", "betrag": "100.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000002d", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000002e" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000006", "betrag": "528.88", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000044", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000045" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000007", "betrag": "2500.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000004f", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000004b" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000008", "betrag": "1600.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000052", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000004c" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000009", "betrag": "200.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000055", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000058" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000000a", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000056", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000059" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000000b", "betrag": "100.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000077", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000007c" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000000c", "betrag": "81.58", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000095", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000096" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000000d", "betrag": "2500.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000009e", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000099" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000000e", "betrag": "1600.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000a1", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000009a" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000000f", "betrag": "200.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000a4", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000a6" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000010", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000a5", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000a7" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000011", "betrag": "100.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000c7", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000c9" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000012", "betrag": "224.48", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000e2", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000e4" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000013", "betrag": "2500.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000ec", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000e8" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000014", "betrag": "1600.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000ef", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000e9" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000015", "betrag": "200.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000f6", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000f9" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000016", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000f7", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000000fc" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000017", "betrag": "100.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000114", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000115" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000018", "betrag": "187.68", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000012f", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000130" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000019", "betrag": "200.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000139", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000013c" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000001a", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000013a", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000013d" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000001b", "betrag": "2500.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000013e", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000136" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000001c", "betrag": "1600.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000141", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000137" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000001d", "betrag": "100.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000015f", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000163" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000001e", "betrag": "390.88", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000017a", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000017b" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000001f", "betrag": "2500.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000184", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000181" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000020", "betrag": "1600.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000187", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000182" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000021", "betrag": "200.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000018a", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000018e" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000022", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000018b", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000018f" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000023", "betrag": "100.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001ab", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001ac" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000024", "betrag": "2000.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001b3", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001b2" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000025", "betrag": "117.98", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001c7", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001c8" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000026", "betrag": "2500.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001cf", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001cc" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000027", "betrag": "1600.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001d2", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001cd" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000028", "betrag": "200.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001d9", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001dc" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000029", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001da", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001df" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000002a", "betrag": "100.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001f8", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000001f9" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000002b", "betrag": "134.88", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000217", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000219" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000002c", "betrag": "2500.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000226", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000222" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000002d", "betrag": "1600.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000229", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000223" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000002e", "betrag": "200.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000022c", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000022f" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000002f", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000022d", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000231" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000030", "betrag": "100.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000024d", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000252" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000031", "betrag": "972.68", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000269", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000026a" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000032", "betrag": "2500.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000275", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000270" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000033", "betrag": "1600.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000278", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000271" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000034", "betrag": "200.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000027b", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000027d" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000035", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000027c", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000027e" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000036", "betrag": "100.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000029d", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000029f" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000037", "betrag": "91.88", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000002b9", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000002ba" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000038", "betrag": "2000.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000002bc", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000002bd" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000039", "betrag": "200.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000002c6", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000002ca" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000003a", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000002c7", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000002cc" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000003b", "betrag": "2500.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000002cd", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000002c2" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000003c", "betrag": "1600.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000002d0", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000002c3" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000003d", "betrag": "100.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000002f1", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000002f3" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000003e", "betrag": "902.58", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000307", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000308" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000003f", "betrag": "2500.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000313", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000030f" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000040", "betrag": "1600.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000316", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000310" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000041", "betrag": "200.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000319", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000031b" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000042", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000031a", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000031d" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000043", "betrag": "100.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000033c", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000341" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000044", "betrag": "191.48", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000358", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000035a" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000045", "betrag": "2500.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000365", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000361" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000046", "betrag": "1600.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000368", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000362" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000047", "betrag": "200.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000036b", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000036d" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000048", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000036c", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000036e" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000049", "betrag": "100.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000038e", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000392" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000004a", "betrag": "1594.88", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000003aa", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000003ab" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000004b", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000003b7", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000003b9" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000004c", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000003b8", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000003ba" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000004d", "betrag": "2650.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000003bb", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000003b4" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000004e", "betrag": "1600.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000003be", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000003b5" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000004f", "betrag": "100.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000003df", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000003e0" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000050", "betrag": "137.08", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000003f7", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000003f8" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000051", "betrag": "2650.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000402", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000003ff" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000052", "betrag": "1600.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000405", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000400" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000053", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000408", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000040c" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000054", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000409", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000040d" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000055", "betrag": "100.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000042c", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000431" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000056", "betrag": "101.18", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000448", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000044a" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000057", "betrag": "2650.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000451", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000044d" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000058", "betrag": "1680.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000454", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000044e" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000059", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000457", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000045b" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000005a", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000458", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000045c" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000005b", "betrag": "100.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000047c", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000047e" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000005c", "betrag": "333.68", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000496", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000497" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000005d", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000004a2", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000004a7" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000005e", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000004a3", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000004a8" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000005f", "betrag": "2650.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000004a9", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000049e" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000060", "betrag": "1680.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000004ac", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000049f" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000061", "betrag": "100.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000004c8", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000004cb" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000062", "betrag": "81.28", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000004e3", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000004e5" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000063", "betrag": "2650.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000004ed", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000004ea" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000064", "betrag": "1680.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000004f0", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000004eb" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000065", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000004f3", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000004f6" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000066", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000004f4", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000004f7" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000067", "betrag": "100.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000513", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000518" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000068", "betrag": "410.68", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000530", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000531" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000069", "betrag": "10000.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000053c", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000543" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000006a", "betrag": "2650.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000053d", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000538" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000006b", "betrag": "1680.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000540", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000539" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000006c", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000544", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000547" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000006d", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000545", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000548" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000006e", "betrag": "100.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000567", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000569" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000006f", "betrag": "2500.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000057d", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000057c" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000070", "betrag": "114.68", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000581", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000582" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000071", "betrag": "3000.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000589", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000585" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000072", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000590", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000593" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000073", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000591", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000595" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000074", "betrag": "2650.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000596", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000058c" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000075", "betrag": "1680.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000599", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000058d" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000076", "betrag": "150.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000005b8", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000005ba" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000077", "betrag": "123.78", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000005d3", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000005d4" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000078", "betrag": "2650.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000005e5", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000005e1" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000079", "betrag": "1680.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000005e8", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000005e2" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000007a", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000005eb", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000005ed" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000007b", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000005ec", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000005ef" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000007c", "betrag": "150.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000615", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000619" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000007d", "betrag": "1126.18", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000631", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000632" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000007e", "betrag": "2650.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000063c", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000638" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000007f", "betrag": "1680.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000063f", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000639" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000080", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000646", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000649" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000081", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000647", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000064b" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000082", "betrag": "150.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000666", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000668" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000083", "betrag": "2000.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000675", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000674" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000084", "betrag": "113.28", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000685", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000686" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000085", "betrag": "2000.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000688", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000068a" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000086", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000693", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000696" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000087", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000694", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000697" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000088", "betrag": "2650.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000698", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000690" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000089", "betrag": "1680.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000069b", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000691" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000008a", "betrag": "150.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000006bf", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000006c2" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000008b", "betrag": "198.48", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000006d9", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000006da" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000008c", "betrag": "2650.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000006e5", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000006e2" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000008d", "betrag": "1680.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000006e8", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000006e3" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000008e", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000006eb", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000006ef" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000008f", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000006ec", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000006f0" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000090", "betrag": "150.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000711", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000714" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000091", "betrag": "858.28", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000072a", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000072b" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000092", "betrag": "2650.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000736", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000733" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000093", "betrag": "1680.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000739", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000734" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000094", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000740", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000744" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000095", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000741", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000746" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000096", "betrag": "150.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000760", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000762" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000097", "betrag": "368.88", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000077f", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000780" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000098", "betrag": "3500.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000787", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000783" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000099", "betrag": "3000.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000078a", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000784" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000009a", "betrag": "2650.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000790", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000078d" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000009b", "betrag": "1680.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000793", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000078e" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000009c", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000796", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000799" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000009d", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000797", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000079a" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000009e", "betrag": "150.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000007b7", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000007b9" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000009f", "betrag": "232.08", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000007d2", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000007d3" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000a0", "betrag": "2650.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000007df", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000007db" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000a1", "betrag": "1680.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000007e2", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000007dc" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000a2", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000007e5", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000007e8" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000a3", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000007e6", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000007e9" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000a4", "betrag": "150.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000808", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000080e" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000a5", "betrag": "152.28", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000824", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000825" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000a6", "betrag": "2650.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000082f", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000082b" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000a7", "betrag": "1850.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000832", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000082c" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000a8", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000839", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000083c" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000a9", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000083a", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000083e" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000aa", "betrag": "6500.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000851", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000850" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000ab", "betrag": "150.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000085e", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000860" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000ac", "betrag": "318.48", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000087b", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000087c" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000ad", "betrag": "2750.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000887", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000883" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000ae", "betrag": "1850.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000088a", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000884" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000af", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000088d", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000890" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000b0", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000088e", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000891" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000b1", "betrag": "150.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000008ad", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000008ae" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000b2", "betrag": "175.88", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000008c7", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000008c9" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000b3", "betrag": "2750.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000008d3", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000008d0" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000b4", "betrag": "1850.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000008d6", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000008d1" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000b5", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000008d9", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000008dc" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000b6", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000008da", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000008dd" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000b7", "betrag": "150.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000008fc", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000008ff" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000b8", "betrag": "313.48", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000917", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000918" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000b9", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000923", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000925" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000ba", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000924", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000927" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000bb", "betrag": "2750.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000928", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000091f" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000bc", "betrag": "1850.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000092b", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000920" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000bd", "betrag": "10325.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000930", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000926" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000be", "betrag": "2500.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000094c", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000094b" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000bf", "betrag": "150.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000953", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000956" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000c0", "betrag": "129.48", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000096b", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000096d" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000c1", "betrag": "2750.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000975", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000972" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000c2", "betrag": "1850.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000978", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000973" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000c3", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000097b", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000097e" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000c4", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000097c", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000097f" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000c5", "betrag": "150.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000099e", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000009a1" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000c6", "betrag": "444.88", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000009bd", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000009bf" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000c7", "betrag": "2750.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000009cf", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000009ca" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000c8", "betrag": "1850.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000009d2", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000009cb" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000c9", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000009d5", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000009d8" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000ca", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000009d6", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000009da" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000cb", "betrag": "2000.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000009e1", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000009e0" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000cc", "betrag": "150.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000009fe", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000a02" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000cd", "betrag": "680.18", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000a19", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000a1a" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000ce", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000a25", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000a29" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000cf", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000a26", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000a2a" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000d0", "betrag": "2750.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000a2b", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000a22" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000d1", "betrag": "1850.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000a2e", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000a23" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000d2", "betrag": "150.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000a52", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000a55" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000d3", "betrag": "87.98", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000a6c", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000a6d" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000d4", "betrag": "2750.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000a79", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000a74" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000d5", "betrag": "1850.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000a7c", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000a75" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000d6", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000a7f", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000a82" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000d7", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000a80", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000a83" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000d8", "betrag": "150.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000aa3", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000aa6" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000d9", "betrag": "6000.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ab6", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ab5" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000da", "betrag": "1034.18", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ac0", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ac1" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000db", "betrag": "2750.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ac9", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ac6" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000dc", "betrag": "1850.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000acc", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ac7" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000dd", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ad3", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ad7" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000de", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ad4", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ad9" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000df", "betrag": "150.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000af1", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000af5" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000e0", "betrag": "369.08", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b0f", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b10" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000e1", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b1c", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b1e" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000e2", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b1d", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b20" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000e3", "betrag": "2750.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b21", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b19" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000e4", "betrag": "1850.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b24", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b1a" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000e5", "betrag": "150.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b49", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b4e" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000e6", "betrag": "575.18", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b62", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b63" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000e7", "betrag": "2000.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b6c", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b69" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000e8", "betrag": "3000.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b6e", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b6a" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000e9", "betrag": "2750.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b72", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b6f" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000ea", "betrag": "1850.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b75", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b70" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000eb", "betrag": "300.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b78", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b7b" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000ec", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b79", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b7c" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000ed", "betrag": "200.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b9b", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000b9d" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000ee", "betrag": "251.28", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000bb7", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000bb8" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000ef", "betrag": "300.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000bc3", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000bc6" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000f0", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000bc4", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000bc7" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000f1", "betrag": "2750.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000bc8", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000bbf" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000f2", "betrag": "1850.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000bcb", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000bc0" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000f3", "betrag": "200.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000bf0", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000bf5" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000f4", "betrag": "243.28", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000c08", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000c0a" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000f5", "betrag": "300.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000c13", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000c17" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000f6", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000c14", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000c18" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000f7", "betrag": "2750.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000c19", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000c0f" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000f8", "betrag": "1850.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000c1c", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000c10" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000f9", "betrag": "200.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000c3f", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000c40" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000fa", "betrag": "341.78", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000c59", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000c5a" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000fb", "betrag": "2800.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000c66", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000c61" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000fc", "betrag": "1900.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000c69", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000c62" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000fd", "betrag": "300.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000c6c", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000c6e" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000fe", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000c6d", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000c6f" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-0000000000ff", "betrag": "200.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000c8d", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000c91" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000100", "betrag": "99.48", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000caa", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000cac" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000101", "betrag": "2800.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000cb5", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000cb1" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000102", "betrag": "1900.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000cb8", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000cb2" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000103", "betrag": "300.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000cbb", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000cbd" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000104", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000cbc", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000cbe" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000105", "betrag": "200.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ce0", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ce4" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000106", "betrag": "445.88", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000cf7", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000cf8" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000107", "betrag": "300.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d03", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d05" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000108", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d04", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d06" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000109", "betrag": "2800.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d07", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d00" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000010a", "betrag": "1900.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d0a", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d01" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000010b", "betrag": "2500.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d23", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d22" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000010c", "betrag": "200.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d2e", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d2f" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000010d", "betrag": "88.18", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d48", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d4a" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000010e", "betrag": "3000.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d49", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d47" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000010f", "betrag": "2800.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d56", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d52" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000110", "betrag": "1900.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d59", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d53" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000111", "betrag": "300.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d5c", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d5e" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000112", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d5d", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d5f" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000113", "betrag": "200.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d82", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d86" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000114", "betrag": "200.68", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d9b", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000d9c" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000115", "betrag": "2800.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000da4", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000da1" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000116", "betrag": "1900.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000da7", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000da2" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000117", "betrag": "300.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000db1", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000db5" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000118", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000db2", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000db9" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000119", "betrag": "200.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ddb", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ddf" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000011a", "betrag": "1189.48", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000df8", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000df9" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000011b", "betrag": "3000.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000dfb", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000dfd" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000011c", "betrag": "2800.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000e06", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000e02" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000011d", "betrag": "1900.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000e09", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000e03" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000011e", "betrag": "300.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000e0c", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000e10" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000011f", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000e0d", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000e11" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000120", "betrag": "200.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000e2c", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000e2f" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000121", "betrag": "187.78", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000e48", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000e49" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000122", "betrag": "2800.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000e55", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000e51" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000123", "betrag": "1900.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000e58", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000e52" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000124", "betrag": "300.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000e5b", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000e5e" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000125", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000e5c", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000e5f" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000126", "betrag": "200.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000e80", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000e81" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000127", "betrag": "915.08", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000e9a", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000e9b" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000128", "betrag": "300.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ea6", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ea8" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000129", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ea7", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000eaa" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000012a", "betrag": "2800.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000eab", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ea2" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000012b", "betrag": "1900.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000eae", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ea3" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000012c", "betrag": "200.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ecd", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ed3" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000012d", "betrag": "225.88", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ee9", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000eeb" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000012e", "betrag": "2800.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ef5", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ef2" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000012f", "betrag": "1900.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ef8", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ef3" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000130", "betrag": "300.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000efb", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000efe" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000131", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000efc", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000eff" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000132", "betrag": "200.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000f1d", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000f21" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000133", "betrag": "508.88", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000f3b", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000f3d" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000134", "betrag": "2500.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000f46", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000f43" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000135", "betrag": "2000.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000f48", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000f44" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000136", "betrag": "2800.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000f4d", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000f49" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000137", "betrag": "1900.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000f50", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000f4a" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000138", "betrag": "300.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000f53", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000f56" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000139", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000f54", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000f57" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000013a", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000f76", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000f78" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000013b", "betrag": "366.58", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000f92", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000f93" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000013c", "betrag": "300.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000f9e", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000fa0" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000013d", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000f9f", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000fa1" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000013e", "betrag": "2800.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000fa2", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000f9b" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000013f", "betrag": "1900.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000fa5", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000f9c" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000140", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000fca", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000fcf" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000141", "betrag": "201.98", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000fe7", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000fe9" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000142", "betrag": "300.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ff1", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ff5" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000143", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ff2", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ff6" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000144", "betrag": "2800.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ff7", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000fee" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000145", "betrag": "1900.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000ffa", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000000fef" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000146", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000101a", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000101e" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000147", "betrag": "1005.88", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000001036", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000001037" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000148", "betrag": "2850.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000001042", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000103e" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000149", "betrag": "1900.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000001045", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000103f" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000014a", "betrag": "300.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000001048", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000104c" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000014b", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000001049", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000104d" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000014c", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000106a", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000106c" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000014d", "betrag": "127.98", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000001083", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000001084" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000014e", "betrag": "2850.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000108c", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000001089" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000014f", "betrag": "1950.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000108f", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000108a" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000150", "betrag": "300.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000001096", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000109a" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000151", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000001097", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-00000000109d" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000152", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000010b5", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000010b8" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000153", "betrag": "436.28", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000010d1", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000010d2" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000154", "betrag": "2850.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000010dc", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000010d9" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000155", "betrag": "1950.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000010df", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000010da" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000156", "betrag": "300.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000010e2", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000010e5" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000157", "betrag": "50.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000010e3", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-0000000010e7" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000158", "betrag": "250.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000001104", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000001107" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-000000000159", "betrag": "2500.00", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000001113", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000001111" },
+  { "transfer_id": "TRF-10000000-0000-4000-8000-00000000015a", "betrag": "199.18", "typ": "intern", "abgang_transaktion_id": "TXN-00000000-0000-4000-8000-000000001125", "zugang_transaktion_id": "TXN-00000000-0000-4000-8000-000000001126" }
 ]

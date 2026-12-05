@@ -1,25 +1,11 @@
 [
-  {
-    "frist_id": "FR-001",
-    "bezeichnung": "Beitragsdynamik widersprechen",
-    "art": "widerspruch",
-    "datum": "2026-11-15",
-    "rhythmus_einheit": "jahr",
-    "rhythmus_intervall": 1,
-    "vorsorge_id": "VS-004",
-    "bemerkung": "Dynamik zum 01.12. jedes Jahres; Widerspruch bis zwei Wochen vorher."
-  },
-  {
-    "frist_id": "FR-002",
-    "bezeichnung": "Steuererklaerung 2026 abgeben",
-    "art": "sonstiges",
-    "datum": "2027-07-31"
-  },
-  {
-    "frist_id": "FR-003",
-    "bezeichnung": "Nebenkostenabrechnung pruefen",
-    "art": "wiedervorlage",
-    "datum": "2027-01-31",
-    "immobilie_id": "IMM-001"
-  }
+  { "frist_id": "FR-001", "bezeichnung": "Beitragsdynamik RV Martin widersprechen", "art": "widerspruch", "datum": "2026-11-15", "rhythmus_einheit": "jahr", "rhythmus_intervall": 1, "vorsorge_id": "VS-004", "bemerkung": "Dynamik zum 01.12. jedes Jahres; Widerspruch bis zwei Wochen vorher. Nach zwei Ablehnungen diesmal annehmen." },
+  { "frist_id": "FR-002", "bezeichnung": "Steuererklaerung 2025 abgeben", "art": "sonstiges", "datum": "2026-07-31" },
+  { "frist_id": "FR-003", "bezeichnung": "Hausgeldabrechnung 2025 pruefen", "art": "wiedervorlage", "datum": "2026-09-30", "immobilie_id": "IMM-001", "bemerkung": "Abrechnung kommt meist im Sommer; Nachzahlung oder Guthaben pruefen" },
+  { "frist_id": "FR-004", "bezeichnung": "Kfz-Versicherung vergleichen", "art": "kuendigung", "datum": "2026-11-30", "rhythmus_einheit": "jahr", "rhythmus_intervall": 1, "vorsorge_id": "VS-008", "bemerkung": "Stichtag fuer den Wechsel zum Jahresende" },
+  { "frist_id": "FR-005", "bezeichnung": "Anschlussfinanzierung Wohnungsdarlehen klaeren", "art": "entscheidung", "datum": "2030-08-31", "darlehen_id": "DAR-001", "bemerkung": "Zinsbindung endet am 31.08.2031; Forward-Darlehen fruehestens ein Jahr vorher" },
+  { "frist_id": "FR-006", "bezeichnung": "Kapitalwahl Riester entscheiden", "art": "entscheidung", "datum": "2042-05-01", "vorsorge_id": "VS-003", "bemerkung": "Verrentung oder bis zu 30 Prozent Teilkapital" },
+  { "frist_id": "FR-007", "bezeichnung": "Dynamik BU Lena widersprechen", "art": "widerspruch", "datum": "2026-12-15", "rhythmus_einheit": "jahr", "rhythmus_intervall": 1, "vorsorge_id": "VS-010" },
+  { "frist_id": "FR-008", "bezeichnung": "Tagesgeld-Zinssatz pruefen", "art": "wiedervorlage", "datum": "2026-09-30", "konto_id": "KTO-002", "bemerkung": "Aktionszins laeuft aus; Alternativen vergleichen" },
+  { "frist_id": "FR-009", "bezeichnung": "Hausratversicherung Summe pruefen", "art": "wiedervorlage", "datum": "2027-03-01", "rhythmus_einheit": "jahr", "rhythmus_intervall": 1, "vorsorge_id": "VS-009", "bemerkung": "Nach Anschaffungen die Versicherungssumme anpassen" }
 ]

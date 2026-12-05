@@ -53,7 +53,11 @@ test("Golden-Pipeline: Roh-CSV -> Inbox -> Freigabe -> Kennzahlen", async (t) =>
     ["2026-07-05", "-19.99", "", "offen", ""],
   ]);
 
-  // 2. Freigabe: die Demoregeln haben keine Belegstufe -> das Gate haelt zurueck.
+  // 2. Freigabe: ohne Belegstufe haelt das Gate zurueck. Die Demoregeln haben
+  // eine; fuer den Ablauf fehlt sie hier REG-001 und REG-002.
+  const regelPfad = join(abzug.master, "kategorisierungsregeln.json");
+  const ohneStufe = JSON.parse(readFileSync(regelPfad, "utf8")).map((r) => (["REG-001", "REG-002"].includes(r.regel_id) ? { ...r, belegstufe: undefined } : r));
+  writeFileSync(regelPfad, `${JSON.stringify(ohneStufe, null, 2)}\n`);
   const freigabe = lauf(abzug, "freigabe.mjs", "--schreiben");
   assert.match(freigabe, /Freigegeben ueber Regeln: 0/);
   assert.match(freigabe, /REG-001: belegstufe/);
@@ -75,15 +79,18 @@ test("Golden-Pipeline: Roh-CSV -> Inbox -> Freigabe -> Kennzahlen", async (t) =>
   assert.deepEqual(zweiter.laeufe.map((l) => [l.gelesen, l.geschrieben, l.uebersprungen_dedupe]), [[3, 0, 3]]);
   assert.equal(neue(await bestand(abzug)).length, 3);
 
-  // 5. Regel aendern (Belegstufe nachtragen) -> freigeben: jetzt bestaetigt.
-  const regelPfad = join(abzug.master, "kategorisierungsregeln.json");
+  // 5. Regel aendern (Belegstufe nachtragen) -> freigeben: der Einkauf ist jetzt
+  // bestaetigt. Das Gehalt bleibt vorgeschlagen: REG-002 ist im Demobestand nur
+  // auf den Girokonten von Lena und Martin menschlich entschieden, auf KTO-001
+  // waere die Stufe geliehen (ADR 0027).
   const regeln = JSON.parse(readFileSync(regelPfad, "utf8")).map((r) => (["REG-001", "REG-002"].includes(r.regel_id) ? { ...r, belegstufe: "E3" } : r));
   writeFileSync(regelPfad, `${JSON.stringify(regeln, null, 2)}\n`);
   const zweiteFreigabe = lauf(abzug, "freigabe.mjs", "--schreiben");
-  assert.match(zweiteFreigabe, /Freigegeben ueber Regeln: [1-9]/);
+  assert.match(zweiteFreigabe, /Freigegeben ueber Regeln: 1\b/);
+  assert.match(zweiteFreigabe, /REG-002 auf KTO-001: anker/);
   lauf(abzug, "validator.mjs");
   data = await bestand(abzug);
-  assert.deepEqual(neue(data).map((x) => x.kategorisierung_status), ["bestaetigt", "bestaetigt", "offen"]);
+  assert.deepEqual(neue(data).map((x) => x.kategorisierung_status), ["vorgeschlagen", "bestaetigt", "offen"]);
   // Die Freigabe aendert keine Betraege: Kennzahlen bleiben gleich.
   assert.equal(kontenGruppen(data, STICHTAG).konten.summe_cents, geldVorher + summe);
 });

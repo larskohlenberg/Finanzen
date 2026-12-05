@@ -9,10 +9,10 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { bestandFingerabdruck } from "../app/tools/lib/fingerabdruck.mjs";
-import { legeAbzugAn, starteServer } from "./mcp-hilfe.mjs";
+import { legeAbzugAn, offeneDemoBuchung, starteServer } from "./mcp-hilfe.mjs";
 
 const app = fileURLToPath(new URL("../app/", import.meta.url));
-const OFFEN = "TXN-00000000-0000-4000-8000-0000000002a2";
+const OFFEN = offeneDemoBuchung("Sammelzahlung Onlinemarkt");
 
 function demoKopie() {
   const wurzel = mkdtempSync(join(tmpdir(), "fingerabdruck-"));

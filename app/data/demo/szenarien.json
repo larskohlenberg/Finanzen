@@ -1,81 +1,10 @@
 [
-  {
-    "szenario_id": "SZN-001",
-    "name": "Teilzeit ab 2027",
-    "beschreibung": "Martin reduziert auf 80 Prozent; zusaetzlich wird ein kleiner Nachhilfe-Puffer eingeplant.",
-    "status": "entwurf",
-    "stand": "2026-06-22",
-    "reichweite_bis": "2028-12-31",
-    "erstellt_am": "2026-06-22",
-    "phasen": [{ "name": "Vollzeit", "ab": "2026-06-01" }, { "name": "Teilzeit", "ab": "2027-01-01" }],
-    "annahmen": [
-      { "annahme_id": "A-001", "art": "regelzahlung-aenderung", "qualitaet": "geschaetzt", "regelzahlung_id": "RZ-002", "ab": "2027-01-01", "aktion": "betrag-aendern", "betrag": "1800.00" },
-      { "annahme_id": "A-002", "art": "regelzahlung-neu", "qualitaet": "geschaetzt", "name": "Nachhilfe-Puffer", "betrag": "-120.00", "rhythmus_einheit": "monat", "rhythmus_intervall": 1, "ab": "2027-02-01", "bis": "2028-07-31" },
-      { "annahme_id": "A-003", "art": "einmalzahlung", "qualitaet": "geschaetzt", "datum": "2027-05-15", "betrag": "900.00" }
-    ]
-  },
-  {
-    "szenario_id": "SZN-002",
-    "name": "Sondertilgung aus Ruecklage",
-    "beschreibung": "Ein Teil der Ruecklage wird fuer eine Sondertilgung eingesetzt; die Liquiditaet sinkt, die Restschuld faellt.",
-    "status": "entwurf",
-    "stand": "2026-06-22",
-    "reichweite_bis": "2029-12-31",
-    "erstellt_am": "2026-06-22",
-    "annahmen": [
-      { "annahme_id": "A-001", "art": "einmalzahlung", "qualitaet": "belegt", "datum": "2026-12-15", "betrag": "-5000.00", "gegenbuchung": { "ziel_typ": "darlehen", "ziel_id": "DAR-001" } },
-      { "annahme_id": "A-002", "art": "einmalzahlung", "qualitaet": "geschaetzt", "datum": "2026-11-01", "betrag": "3000.00", "gegenbuchung": { "ziel_typ": "depot", "ziel_id": "KTO-004", "vorbehalt": "Depotverkauf ist steuerlich und marktabhaengig; Demowert ist nur eine Planannahme." } }
-    ]
-  },
-  {
-    "szenario_id": "SZN-003",
-    "name": "Auto 2028 ersetzen",
-    "beschreibung": "Das gebrauchte Familienauto wird verkauft und durch ein neueres Auto ersetzt.",
-    "status": "entwurf",
-    "stand": "2026-06-22",
-    "reichweite_bis": "2029-12-31",
-    "erstellt_am": "2026-06-22",
-    "annahmen": [
-      { "annahme_id": "A-001", "art": "einmalzahlung", "qualitaet": "geschaetzt", "datum": "2028-04-01", "betrag": "9000.00", "gegenbuchung": { "ziel_typ": "vermoegenswert", "ziel_id": "VMW-001" } },
-      { "annahme_id": "A-002", "art": "einmalzahlung", "qualitaet": "geschaetzt", "datum": "2028-04-15", "betrag": "-16500.00", "gegenbuchung": { "ziel_typ": "vermoegenswert", "neue_position": { "bezeichnung": "Neueres Familienauto", "wert": "16500.00" } } },
-      { "annahme_id": "A-003", "art": "regelzahlung-neu", "qualitaet": "geschaetzt", "name": "Hoehere Kfz-Ruecklage", "betrag": "-80.00", "rhythmus_einheit": "monat", "rhythmus_intervall": 1, "ab": "2028-05-01" }
-    ]
-  },
-  {
-    "szenario_id": "SZN-004", "name": "Ruhestand Lena ab 2042", "status": "entwurf",
-    "stand": "2026-06-22", "reichweite_bis": "2048-12-31", "erstellt_am": "2026-06-22",
-    "phasen": [{ "name": "Arbeit", "ab": "2026-06-01" }, { "name": "Rente", "ab": "2042-08-01" }],
-    "beschreibung": "Lena geht 2042 in Rente: Gehalt endet, gesetzliche Rente + Riester (Verrentung) beginnen.",
-    "annahmen": [
-      { "annahme_id": "A2", "art": "vorsorge-leistung", "vorsorge_id": "VS-001", "arm": "rente", "ab": "2042-08-01", "qualitaet": "geschaetzt", "begruendung": "Gesetzliche Rente Lena, netto aus Renteninfo 2026" },
-      { "annahme_id": "A3", "art": "vorsorge-leistung", "vorsorge_id": "VS-003", "arm": "rente", "ab": "2042-08-01", "qualitaet": "geschaetzt", "begruendung": "Riester-Verrentung; Rückkaufswert wird zu Rentenbeginn abgebaut" }
-    ]
-  },
-  {
-    "szenario_id": "SZN-005", "name": "Todesfall Martin 2028", "status": "entwurf",
-    "stand": "2026-06-22", "reichweite_bis": "2040-12-31", "erstellt_am": "2026-06-22",
-    "phasen": [{ "name": "Wie heute", "ab": "2026-06-01" }, { "name": "Hinterbliebene mit Kindern", "ab": "2028-03-01" }, { "name": "Kinder aus dem Haus", "ab": "2037-10-01" }],
-    "beschreibung": "Hypothese: Martin verstirbt 2028. Sein Gehalt endet, Risiko-LV zahlt Kapital, Lena erhält Witwenrente, die Kinder Waisenrente.",
-    "annahmen": [
-      { "annahme_id": "A1", "art": "regelzahlung-aenderung", "regelzahlung_id": "RZ-002", "aktion": "beenden", "ab": "2028-03-01", "qualitaet": "geschaetzt", "begruendung": "Wegfall Erwerbseinkommen Martin" },
-      { "annahme_id": "A2", "art": "vorsorge-leistung", "vorsorge_id": "VS-005", "arm": "kapital", "ab": "2028-03-15", "qualitaet": "belegt", "begruendung": "Todesfallleistung Risiko-LV (200.000) an die Hinterbliebenen" },
-      { "annahme_id": "A3", "art": "regelzahlung-neu", "name": "Witwenrente Lena", "betrag": "640.00", "qualitaet": "geschaetzt", "rhythmus_einheit": "monat", "rhythmus_intervall": 1, "ab": "2028-04-01", "begruendung": "Große Witwenrente ~55% der Anwartschaft Martin, netto geschätzt" },
-      { "annahme_id": "A4", "art": "regelzahlung-neu", "name": "Waisenrente Emma", "betrag": "230.00", "qualitaet": "geschaetzt", "rhythmus_einheit": "monat", "rhythmus_intervall": 1, "ab": "2028-04-01", "bis": "2035-07-31", "begruendung": "Halbwaisenrente bis 18 (bzw. 27 in Ausbildung)" },
-      { "annahme_id": "A5", "art": "regelzahlung-neu", "name": "Waisenrente Noah", "betrag": "230.00", "qualitaet": "geschaetzt", "rhythmus_einheit": "monat", "rhythmus_intervall": 1, "ab": "2028-04-01", "bis": "2037-09-30", "begruendung": "Halbwaisenrente bis 18" }
-    ]
-  },
-  {
-    "szenario_id": "SZN-006",
-    "name": "Berufsunfähigkeit Martin",
-    "beschreibung": "Martin wird ab 2027 berufsunfaehig: Gehalt endet, die Beitragsbefreiung der Rentenversicherung greift, die BU-Rente fliesst.",
-    "status": "entwurf",
-    "stand": "2026-06-22",
-    "reichweite_bis": "2029-12-31",
-    "erstellt_am": "2026-06-22",
-    "phasen": [{ "name": "Arbeit", "ab": "2026-06-01" }, { "name": "Berufsunfähig", "ab": "2027-04-01" }],
-    "annahmen": [
-      { "annahme_id": "A-001", "art": "regelzahlung-aenderung", "qualitaet": "geschaetzt", "regelzahlung_id": "RZ-002", "ab": "2027-04-01", "aktion": "beenden", "begruendung": "Gehalt endet mit Eintritt der BU" },
-      { "annahme_id": "A-002", "art": "ereignis", "fall": "bu", "person_id": "PER-002", "ab": "2027-04-01", "qualitaet": "geschaetzt", "begruendung": "Beitragsbefreiung und BU-Rente aus den Vertraegen" }
-    ]
-  }
+  { "szenario_id": "SZN-001", "name": "Teilzeit ab 2027", "status": "entwurf", "stand": "2026-06-22", "reichweite_bis": "2028-12-31", "erstellt_am": "2026-06-22", "beschreibung": "Martin reduziert auf 80 Prozent; zusaetzlich wird ein kleiner Nachhilfe-Puffer eingeplant.", "phasen": [{ "name": "Vollzeit", "ab": "2026-06-01" }, { "name": "Teilzeit", "ab": "2027-01-01" }], "annahmen": [{ "annahme_id": "A-001", "art": "regelzahlung-aenderung", "qualitaet": "geschaetzt", "regelzahlung_id": "RZ-002", "ab": "2027-01-01", "aktion": "betrag-aendern", "betrag": "1950.00" }, { "annahme_id": "A-002", "art": "regelzahlung-neu", "qualitaet": "geschaetzt", "name": "Nachhilfe-Puffer", "betrag": "-120.00", "rhythmus_einheit": "monat", "rhythmus_intervall": 1, "ab": "2027-02-01", "bis": "2028-07-31" }, { "annahme_id": "A-003", "art": "einmalzahlung", "qualitaet": "geschaetzt", "datum": "2027-05-15", "betrag": "900.00" }] },
+  { "szenario_id": "SZN-002", "name": "Sondertilgung aus Ruecklage", "status": "entwurf", "stand": "2026-06-22", "reichweite_bis": "2029-12-31", "erstellt_am": "2026-06-22", "beschreibung": "Ein Teil der Ruecklage wird fuer eine Sondertilgung eingesetzt; die Liquiditaet sinkt, die Restschuld faellt.", "annahmen": [{ "annahme_id": "A-001", "art": "einmalzahlung", "qualitaet": "belegt", "datum": "2026-12-15", "betrag": "-5000.00", "gegenbuchung": { "ziel_typ": "darlehen", "ziel_id": "DAR-001" } }] },
+  { "szenario_id": "SZN-003", "name": "Auto 2032 ersetzen", "status": "entwurf", "stand": "2026-06-22", "reichweite_bis": "2033-12-31", "erstellt_am": "2026-06-22", "beschreibung": "Der Kombi wird nach acht Jahren verkauft und durch ein Elektroauto ersetzt.", "annahmen": [{ "annahme_id": "A-001", "art": "einmalzahlung", "qualitaet": "geschaetzt", "datum": "2032-04-01", "betrag": "9000.00", "gegenbuchung": { "ziel_typ": "vermoegenswert", "ziel_id": "VMW-001" } }, { "annahme_id": "A-002", "art": "einmalzahlung", "qualitaet": "geschaetzt", "datum": "2032-04-15", "betrag": "-32000.00", "gegenbuchung": { "ziel_typ": "vermoegenswert", "neue_position": { "bezeichnung": "Elektroauto", "wert": "32000.00" } } }, { "annahme_id": "A-003", "art": "regelzahlung-aenderung", "qualitaet": "geschaetzt", "regelzahlung_id": "RZ-043", "ab": "2032-05-01", "aktion": "betrag-aendern", "betrag": "-90.00" }] },
+  { "szenario_id": "SZN-004", "name": "Ruhestand Lena ab 2042", "status": "entwurf", "stand": "2026-06-22", "reichweite_bis": "2048-12-31", "erstellt_am": "2026-06-22", "phasen": [{ "name": "Arbeit", "ab": "2026-06-01" }, { "name": "Rente", "ab": "2042-08-01" }], "beschreibung": "Lena geht 2042 in Rente: Gehalt endet, gesetzliche Rente und Riester (Verrentung) beginnen.", "annahmen": [{ "annahme_id": "A2", "art": "vorsorge-leistung", "vorsorge_id": "VS-001", "arm": "rente", "ab": "2042-08-01", "qualitaet": "geschaetzt", "begruendung": "Gesetzliche Rente Lena, netto aus Renteninfo 2026" }, { "annahme_id": "A3", "art": "vorsorge-leistung", "vorsorge_id": "VS-003", "arm": "rente", "ab": "2042-08-01", "qualitaet": "geschaetzt", "begruendung": "Riester-Verrentung; Rueckkaufswert wird zu Rentenbeginn abgebaut" }] },
+  { "szenario_id": "SZN-005", "name": "Todesfall Martin 2028", "status": "entwurf", "stand": "2026-06-22", "reichweite_bis": "2040-12-31", "erstellt_am": "2026-06-22", "phasen": [{ "name": "Wie heute", "ab": "2026-06-01" }, { "name": "Hinterbliebene mit Kindern", "ab": "2028-03-01" }, { "name": "Kinder aus dem Haus", "ab": "2037-10-01" }], "beschreibung": "Hypothese: Martin verstirbt 2028. Sein Gehalt endet, die Risiko-LV zahlt Kapital, Lena erhaelt Witwenrente, die Kinder Waisenrente.", "annahmen": [{ "annahme_id": "A1", "art": "regelzahlung-aenderung", "regelzahlung_id": "RZ-002", "aktion": "beenden", "ab": "2028-03-01", "qualitaet": "geschaetzt", "begruendung": "Wegfall Erwerbseinkommen Martin" }, { "annahme_id": "A2", "art": "vorsorge-leistung", "vorsorge_id": "VS-005", "arm": "kapital", "ab": "2028-03-15", "qualitaet": "belegt", "begruendung": "Todesfallleistung Risiko-LV (200.000) an die Hinterbliebenen" }, { "annahme_id": "A3", "art": "regelzahlung-neu", "name": "Witwenrente Lena", "betrag": "640.00", "qualitaet": "geschaetzt", "rhythmus_einheit": "monat", "rhythmus_intervall": 1, "ab": "2028-04-01", "begruendung": "Grosse Witwenrente rund 55 Prozent der Anwartschaft Martin, netto geschaetzt" }, { "annahme_id": "A4", "art": "regelzahlung-neu", "name": "Waisenrente Emma", "betrag": "230.00", "qualitaet": "geschaetzt", "rhythmus_einheit": "monat", "rhythmus_intervall": 1, "ab": "2028-04-01", "bis": "2035-07-31", "begruendung": "Halbwaisenrente bis 18" }, { "annahme_id": "A5", "art": "regelzahlung-neu", "name": "Waisenrente Noah", "betrag": "230.00", "qualitaet": "geschaetzt", "rhythmus_einheit": "monat", "rhythmus_intervall": 1, "ab": "2028-04-01", "bis": "2037-09-30", "begruendung": "Halbwaisenrente bis 18" }] },
+  { "szenario_id": "SZN-006", "name": "Berufsunfaehigkeit Martin", "status": "entwurf", "stand": "2026-06-22", "reichweite_bis": "2029-12-31", "erstellt_am": "2026-06-22", "beschreibung": "Martin wird ab 2027 berufsunfaehig: Gehalt endet, die Beitragsbefreiung der Rentenversicherung greift, die BU-Rente fliesst.", "phasen": [{ "name": "Arbeit", "ab": "2026-06-01" }, { "name": "Berufsunfaehig", "ab": "2027-04-01" }], "annahmen": [{ "annahme_id": "A-001", "art": "regelzahlung-aenderung", "qualitaet": "geschaetzt", "regelzahlung_id": "RZ-002", "ab": "2027-04-01", "aktion": "beenden", "begruendung": "Gehalt endet mit Eintritt der BU" }, { "annahme_id": "A-002", "art": "ereignis", "fall": "bu", "person_id": "PER-002", "ab": "2027-04-01", "qualitaet": "geschaetzt", "begruendung": "Beitragsbefreiung und BU-Rente aus den Vertraegen" }] },
+  { "szenario_id": "SZN-007", "name": "Anschlussfinanzierung 2031", "status": "entwurf", "stand": "2026-06-22", "reichweite_bis": "2036-12-31", "erstellt_am": "2026-06-22", "beschreibung": "Die Zinsbindung endet im August 2031. Angenommen wird ein Anschlusszins um 4 Prozent; die Rate steigt, damit die Laufzeit gleich bleibt.", "phasen": [{ "name": "Zinsbindung", "ab": "2026-06-01" }, { "name": "Anschlussfinanzierung", "ab": "2031-09-01" }], "annahmen": [{ "annahme_id": "A-001", "art": "regelzahlung-aenderung", "qualitaet": "geschaetzt", "regelzahlung_id": "RZ-004", "ab": "2031-09-01", "aktion": "betrag-aendern", "betrag": "-1320.00", "begruendung": "Anschlusszins geschaetzt, Rate fuer gleiche Restlaufzeit" }] },
+  { "szenario_id": "SZN-008", "name": "Studium Emma ab 2036", "status": "entwurf", "stand": "2026-06-22", "reichweite_bis": "2041-12-31", "erstellt_am": "2026-06-22", "beschreibung": "Emma studiert ab Herbst 2036 in einer anderen Stadt: Zuschuss zu Miete und Lebenshaltung, das Kinderkonto finanziert den Umzug.", "phasen": [{ "name": "Schulzeit", "ab": "2026-06-01" }, { "name": "Studium", "ab": "2036-10-01" }], "annahmen": [{ "annahme_id": "A-001", "art": "regelzahlung-neu", "qualitaet": "geschaetzt", "name": "Zuschuss Studium Emma", "betrag": "-650.00", "rhythmus_einheit": "monat", "rhythmus_intervall": 1, "ab": "2036-10-01", "bis": "2041-09-30" }, { "annahme_id": "A-002", "art": "einmalzahlung", "qualitaet": "geschaetzt", "datum": "2036-09-15", "betrag": "-2500.00", "begruendung": "Umzug und Erstausstattung" }] }
 ]

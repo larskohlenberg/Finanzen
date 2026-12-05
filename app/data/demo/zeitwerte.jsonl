@@ -1,60 +1,169 @@
-{"entitaet":"konto","entitaet_id":"KTO-001","feld":"kontostand","wert":"3150.00","standdatum":"2023-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
-{"entitaet":"konto","entitaet_id":"KTO-001","feld":"kontostand","wert":"34792.40","standdatum":"2024-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
-{"entitaet":"konto","entitaet_id":"KTO-001","feld":"kontostand","wert":"65941.80","standdatum":"2025-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
-{"entitaet":"konto","entitaet_id":"KTO-001","feld":"kontostand","wert":"81761.20","standdatum":"2026-06-22","qualitaet":"belegt","quelle_hinweis":"Demo-Kontoauszug"}
-{"entitaet":"konto","entitaet_id":"KTO-002","feld":"kontostand","wert":"4200.00","standdatum":"2023-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
-{"entitaet":"konto","entitaet_id":"KTO-002","feld":"kontostand","wert":"9600.00","standdatum":"2024-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
-{"entitaet":"konto","entitaet_id":"KTO-002","feld":"kontostand","wert":"16200.00","standdatum":"2025-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
-{"entitaet":"konto","entitaet_id":"KTO-002","feld":"kontostand","wert":"19800.00","standdatum":"2026-06-22","qualitaet":"belegt","quelle_hinweis":"Demo-Kontoauszug"}
-{"entitaet":"konto","entitaet_id":"KTO-003","feld":"kontostand","wert":"-380.00","standdatum":"2023-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Kreditkartenabrechnung"}
-{"entitaet":"konto","entitaet_id":"KTO-003","feld":"kontostand","wert":"-1470.00","standdatum":"2024-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Kreditkartenabrechnung"}
-{"entitaet":"konto","entitaet_id":"KTO-003","feld":"kontostand","wert":"-2660.00","standdatum":"2025-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Kreditkartenabrechnung"}
-{"entitaet":"konto","entitaet_id":"KTO-003","feld":"kontostand","wert":"-2710.00","standdatum":"2026-06-22","qualitaet":"belegt","quelle_hinweis":"Demo-Kreditkartenabrechnung (enthaelt eine Gutschrift ueber 8,99 EUR, die im Import fehlt)"}
-{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"9200.00","standdatum":"2023-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Depotstand"}
-{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"12600.00","standdatum":"2024-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Depotstand"}
-{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"16300.00","standdatum":"2025-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Depotstand"}
-{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"18500.00","standdatum":"2026-06-22","qualitaet":"belegt","quelle_hinweis":"Demo-Depotstand"}
-{"entitaet":"konto","entitaet_id":"KTO-005","feld":"kontostand","wert":"950.00","standdatum":"2023-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Kontoauszug"}
-{"entitaet":"konto","entitaet_id":"KTO-005","feld":"kontostand","wert":"950.00","standdatum":"2024-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Kontoauszug"}
-{"entitaet":"konto","entitaet_id":"KTO-005","feld":"kontostand","wert":"950.00","standdatum":"2025-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Kontoauszug"}
-{"entitaet":"konto","entitaet_id":"KTO-005","feld":"kontostand","wert":"950.00","standdatum":"2026-06-22","qualitaet":"belegt","quelle_hinweis":"Demo-Kontoauszug"}
-{"entitaet":"immobilie","entitaet_id":"IMM-001","feld":"marktwert","wert":"335000.00","standdatum":"2023-12-31","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Vergleichswert"}
-{"entitaet":"immobilie","entitaet_id":"IMM-001","feld":"marktwert","wert":"345000.00","standdatum":"2024-12-31","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Vergleichswert"}
-{"entitaet":"immobilie","entitaet_id":"IMM-001","feld":"marktwert","wert":"352000.00","standdatum":"2025-12-31","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Vergleichswert"}
-{"entitaet":"immobilie","entitaet_id":"IMM-001","feld":"marktwert","wert":"355000.00","standdatum":"2026-06-01","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Vergleichswert"}
-{"entitaet":"darlehen","entitaet_id":"DAR-001","feld":"restschuld","wert":"226800.00","standdatum":"2023-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Restschuldmitteilung"}
-{"entitaet":"darlehen","entitaet_id":"DAR-001","feld":"restschuld","wert":"221600.00","standdatum":"2024-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Restschuldmitteilung"}
-{"entitaet":"darlehen","entitaet_id":"DAR-001","feld":"restschuld","wert":"214900.00","standdatum":"2025-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Restschuldmitteilung"}
-{"entitaet":"darlehen","entitaet_id":"DAR-001","feld":"restschuld","wert":"211500.00","standdatum":"2026-06-01","qualitaet":"belegt","quelle_hinweis":"Demo-Restschuldmitteilung"}
-{"entitaet":"darlehen","entitaet_id":"DAR-002","feld":"restschuld","wert":"13750.00","standdatum":"2024-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Kreditkonto"}
-{"entitaet":"darlehen","entitaet_id":"DAR-002","feld":"restschuld","wert":"11120.00","standdatum":"2025-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Kreditkonto"}
-{"entitaet":"darlehen","entitaet_id":"DAR-002","feld":"restschuld","wert":"10200.00","standdatum":"2026-06-01","qualitaet":"belegt","quelle_hinweis":"Demo-Kreditkonto"}
-{"entitaet":"vermoegenswert","entitaet_id":"VMW-001","feld":"marktwert","wert":"16500.00","standdatum":"2024-03-15","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Fahrzeugbewertung"}
-{"entitaet":"vermoegenswert","entitaet_id":"VMW-001","feld":"marktwert","wert":"14200.00","standdatum":"2026-06-01","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Fahrzeugbewertung"}
+{"entitaet":"konto","entitaet_id":"KTO-001","feld":"kontostand","wert":"3200.00","standdatum":"2021-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-001","feld":"kontostand","wert":"3591.75","standdatum":"2022-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-001","feld":"kontostand","wert":"4584.03","standdatum":"2023-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-001","feld":"kontostand","wert":"6151.48","standdatum":"2024-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-001","feld":"kontostand","wert":"3819.22","standdatum":"2025-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-001","feld":"kontostand","wert":"3637.71","standdatum":"2026-06-22","qualitaet":"belegt","quelle_hinweis":"Demo-Kontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-002","feld":"kontostand","wert":"12000.00","standdatum":"2021-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-002","feld":"kontostand","wert":"14417.75","standdatum":"2022-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-002","feld":"kontostand","wert":"14589.63","standdatum":"2023-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-002","feld":"kontostand","wert":"16290.31","standdatum":"2024-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-002","feld":"kontostand","wert":"22213.75","standdatum":"2025-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-002","feld":"kontostand","wert":"21668.06","standdatum":"2026-06-22","qualitaet":"belegt","quelle_hinweis":"Demo-Kontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-003","feld":"kontostand","wert":"-420.00","standdatum":"2021-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Kreditkartenabrechnung"}
+{"entitaet":"konto","entitaet_id":"KTO-003","feld":"kontostand","wert":"0.00","standdatum":"2022-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Kreditkartenabrechnung"}
+{"entitaet":"konto","entitaet_id":"KTO-003","feld":"kontostand","wert":"-118.70","standdatum":"2023-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Kreditkartenabrechnung"}
+{"entitaet":"konto","entitaet_id":"KTO-003","feld":"kontostand","wert":"-83.90","standdatum":"2024-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Kreditkartenabrechnung"}
+{"entitaet":"konto","entitaet_id":"KTO-003","feld":"kontostand","wert":"-249.40","standdatum":"2025-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Kreditkartenabrechnung"}
+{"entitaet":"konto","entitaet_id":"KTO-003","feld":"kontostand","wert":"-190.19","standdatum":"2026-06-22","qualitaet":"belegt","quelle_hinweis":"Demo-Kreditkartenabrechnung (enthaelt eine Gutschrift ueber 8,99 EUR, die im Import fehlt)"}
+{"entitaet":"konto","entitaet_id":"KTO-005","feld":"kontostand","wert":"1850.00","standdatum":"2021-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-005","feld":"kontostand","wert":"2752.75","standdatum":"2022-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-005","feld":"kontostand","wert":"3689.28","standdatum":"2023-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-005","feld":"kontostand","wert":"4635.17","standdatum":"2024-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-005","feld":"kontostand","wert":"5576.68","standdatum":"2025-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-005","feld":"kontostand","wert":"5876.68","standdatum":"2026-06-22","qualitaet":"belegt","quelle_hinweis":"Demo-Kontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-007","feld":"kontostand","wert":"2900.00","standdatum":"2021-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-007","feld":"kontostand","wert":"5651.07","standdatum":"2022-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-007","feld":"kontostand","wert":"4291.52","standdatum":"2023-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-007","feld":"kontostand","wert":"4400.02","standdatum":"2024-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-007","feld":"kontostand","wert":"4224.67","standdatum":"2025-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-007","feld":"kontostand","wert":"1298.80","standdatum":"2026-06-22","qualitaet":"belegt","quelle_hinweis":"Demo-Kontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-008","feld":"kontostand","wert":"2200.00","standdatum":"2021-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-008","feld":"kontostand","wert":"5332.15","standdatum":"2022-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-008","feld":"kontostand","wert":"4375.12","standdatum":"2023-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-008","feld":"kontostand","wert":"4079.25","standdatum":"2024-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-008","feld":"kontostand","wert":"4451.02","standdatum":"2025-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Jahreskontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-008","feld":"kontostand","wert":"2712.10","standdatum":"2026-06-22","qualitaet":"belegt","quelle_hinweis":"Demo-Kontoauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-009","feld":"kontostand","wert":"10000.00","standdatum":"2023-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Festgeldbestaetigung"}
+{"entitaet":"konto","entitaet_id":"KTO-009","feld":"kontostand","wert":"0.00","standdatum":"2024-06-03","qualitaet":"belegt","quelle_hinweis":"Demo-Abschlussbestaetigung"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"7400.00","standdatum":"2021-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"7145.00","standdatum":"2022-01-31","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"7038.00","standdatum":"2022-02-28","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"7321.00","standdatum":"2022-03-31","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"7135.00","standdatum":"2022-04-29","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"7128.00","standdatum":"2022-05-31","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"6786.00","standdatum":"2022-06-30","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"7422.00","standdatum":"2022-07-29","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"7270.00","standdatum":"2022-08-31","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"6868.00","standdatum":"2022-09-30","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"7284.00","standdatum":"2022-10-31","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"7734.00","standdatum":"2022-11-30","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"7362.00","standdatum":"2022-12-30","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"7815.00","standdatum":"2023-01-31","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"8001.00","standdatum":"2023-02-28","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"8125.00","standdatum":"2023-03-31","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"8323.00","standdatum":"2023-04-28","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"8639.00","standdatum":"2023-05-31","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"9033.00","standdatum":"2023-06-30","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"9373.00","standdatum":"2023-07-31","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"9392.00","standdatum":"2023-08-31","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"9326.00","standdatum":"2023-09-29","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"9186.00","standdatum":"2023-10-31","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"9906.00","standdatum":"2023-11-30","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"10442.00","standdatum":"2023-12-29","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"10874.00","standdatum":"2024-01-31","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"11470.00","standdatum":"2024-02-29","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"12010.00","standdatum":"2024-03-29","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"11932.00","standdatum":"2024-04-30","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"12356.00","standdatum":"2024-05-31","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"12951.00","standdatum":"2024-06-28","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"13153.00","standdatum":"2024-07-31","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"13395.00","standdatum":"2024-08-30","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"13759.00","standdatum":"2024-09-30","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"14171.00","standdatum":"2024-10-31","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"15256.00","standdatum":"2024-11-29","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"15238.00","standdatum":"2024-12-30","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"15956.00","standdatum":"2025-01-31","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"16061.00","standdatum":"2025-02-28","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"15152.00","standdatum":"2025-03-31","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"14928.00","standdatum":"2025-04-30","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"16009.00","standdatum":"2025-05-30","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"16385.00","standdatum":"2025-06-30","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"17077.00","standdatum":"2025-07-31","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"17345.00","standdatum":"2025-08-29","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"17996.00","standdatum":"2025-09-30","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"18592.00","standdatum":"2025-10-31","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"18736.00","standdatum":"2025-11-28","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"19105.00","standdatum":"2025-12-30","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"19622.00","standdatum":"2026-01-30","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"20029.00","standdatum":"2026-02-27","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"19858.00","standdatum":"2026-03-31","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"20764.00","standdatum":"2026-04-30","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"21263.00","standdatum":"2026-05-29","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"konto","entitaet_id":"KTO-004","feld":"depotwert","wert":"21640.00","standdatum":"2026-06-22","qualitaet":"belegt","quelle_hinweis":"Demo-Depotauszug"}
+{"entitaet":"immobilie","entitaet_id":"IMM-001","feld":"marktwert","wert":"325000.00","standdatum":"2021-12-31","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Vergleichswert Immobilienportal"}
+{"entitaet":"immobilie","entitaet_id":"IMM-001","feld":"marktwert","wert":"338000.00","standdatum":"2022-12-31","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Vergleichswert Immobilienportal"}
+{"entitaet":"immobilie","entitaet_id":"IMM-001","feld":"marktwert","wert":"334000.00","standdatum":"2023-12-31","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Vergleichswert Immobilienportal"}
+{"entitaet":"immobilie","entitaet_id":"IMM-001","feld":"marktwert","wert":"345000.00","standdatum":"2024-12-31","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Vergleichswert Immobilienportal"}
+{"entitaet":"immobilie","entitaet_id":"IMM-001","feld":"marktwert","wert":"352000.00","standdatum":"2025-12-31","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Vergleichswert Immobilienportal"}
+{"entitaet":"immobilie","entitaet_id":"IMM-001","feld":"marktwert","wert":"356000.00","standdatum":"2026-06-01","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Vergleichswert Immobilienportal"}
+{"entitaet":"darlehen","entitaet_id":"DAR-001","feld":"restschuld","wert":"242772.89","standdatum":"2021-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Restschuldmitteilung"}
+{"entitaet":"darlehen","entitaet_id":"DAR-001","feld":"restschuld","wert":"233743.87","standdatum":"2022-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Restschuldmitteilung"}
+{"entitaet":"darlehen","entitaet_id":"DAR-001","feld":"restschuld","wert":"224518.80","standdatum":"2023-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Restschuldmitteilung"}
+{"entitaet":"darlehen","entitaet_id":"DAR-001","feld":"restschuld","wert":"215093.44","standdatum":"2024-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Restschuldmitteilung"}
+{"entitaet":"darlehen","entitaet_id":"DAR-001","feld":"restschuld","wert":"205463.43","standdatum":"2025-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Restschuldmitteilung"}
+{"entitaet":"darlehen","entitaet_id":"DAR-001","feld":"restschuld","wert":"200570.29","standdatum":"2026-06-01","qualitaet":"belegt","quelle_hinweis":"Demo-Restschuldmitteilung"}
+{"entitaet":"darlehen","entitaet_id":"DAR-002","feld":"restschuld","wert":"13773.01","standdatum":"2024-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Kreditkonto"}
+{"entitaet":"darlehen","entitaet_id":"DAR-002","feld":"restschuld","wert":"10692.62","standdatum":"2025-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Kreditkonto"}
+{"entitaet":"darlehen","entitaet_id":"DAR-002","feld":"restschuld","wert":"9370.52","standdatum":"2026-06-01","qualitaet":"belegt","quelle_hinweis":"Demo-Kreditkonto"}
+{"entitaet":"vermoegenswert","entitaet_id":"VMW-001","feld":"marktwert","wert":"26000.00","standdatum":"2024-03-14","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Fahrzeugbewertung"}
+{"entitaet":"vermoegenswert","entitaet_id":"VMW-001","feld":"marktwert","wert":"23800.00","standdatum":"2024-12-31","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Fahrzeugbewertung"}
+{"entitaet":"vermoegenswert","entitaet_id":"VMW-001","feld":"marktwert","wert":"21200.00","standdatum":"2025-12-31","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Fahrzeugbewertung"}
+{"entitaet":"vermoegenswert","entitaet_id":"VMW-001","feld":"marktwert","wert":"20300.00","standdatum":"2026-06-01","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Fahrzeugbewertung"}
+{"entitaet":"vermoegenswert","entitaet_id":"VMW-002","feld":"marktwert","wert":"1700.00","standdatum":"2024-12-31","qualitaet":"belegt","quelle_hinweis":"Demo-Bescheinigung"}
 {"entitaet":"vermoegenswert","entitaet_id":"VMW-002","feld":"marktwert","wert":"1800.00","standdatum":"2026-06-01","qualitaet":"belegt","quelle_hinweis":"Demo-Bescheinigung"}
-{"entitaet":"vermoegenswert","entitaet_id":"VMW-003","feld":"marktwert","wert":"2200.00","standdatum":"2026-06-01","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Hausratliste"}
-{"entitaet":"vorsorge","entitaet_id":"VS-001","feld":"erwartete_rente","wert":"1380.00","standdatum":"2025-01-15","qualitaet":"geschaetzt","quelle_hinweis":"Renteninformation 2025 (netto geschätzt)"}
-{"entitaet":"vorsorge","entitaet_id":"VS-001","feld":"erwartete_rente","wert":"1450.00","standdatum":"2026-01-20","qualitaet":"geschaetzt","quelle_hinweis":"Renteninformation 2026 (netto geschätzt)"}
-{"entitaet":"vorsorge","entitaet_id":"VS-002","feld":"erwartete_rente","wert":"1180.00","standdatum":"2026-01-20","qualitaet":"geschaetzt","quelle_hinweis":"Renteninformation 2026 (netto geschätzt)"}
-{"entitaet":"vorsorge","entitaet_id":"VS-003","feld":"rueckkaufswert","wert":"8200.00","standdatum":"2025-01-10","qualitaet":"belegt","quelle_hinweis":"Standmitteilung 01/2025"}
-{"entitaet":"vorsorge","entitaet_id":"VS-003","feld":"rueckkaufswert","wert":"9100.00","standdatum":"2026-02-01","qualitaet":"belegt","quelle_hinweis":"Standmitteilung 01/2026"}
-{"entitaet":"vorsorge","entitaet_id":"VS-003","feld":"erwartete_rente","wert":"115.00","standdatum":"2026-02-01","qualitaet":"geschaetzt","quelle_hinweis":"Standmitteilung 01/2026 (netto geschätzt)"}
-{"entitaet":"vorsorge","entitaet_id":"VS-003","feld":"erwartete_kapitalleistung","wert":"24000.00","standdatum":"2026-02-01","qualitaet":"geschaetzt","quelle_hinweis":"Hochrechnung Standmitteilung 01/2026"}
-{"entitaet":"vorsorge","entitaet_id":"VS-004","feld":"rueckkaufswert","wert":"20300.00","standdatum":"2024-02-01","qualitaet":"belegt","quelle_hinweis":"Vertragsstand 2023"}
-{"entitaet":"vorsorge","entitaet_id":"VS-004","feld":"rueckkaufswert","wert":"21800.00","standdatum":"2025-02-01","qualitaet":"belegt","quelle_hinweis":"Vertragsstand 2024"}
-{"entitaet":"vorsorge","entitaet_id":"VS-004","feld":"rueckkaufswert","wert":"23400.00","standdatum":"2026-02-01","qualitaet":"belegt","quelle_hinweis":"Vertragsstand 2025"}
-{"entitaet":"vorsorge","entitaet_id":"VS-004","feld":"beitragssumme","wert":"19800.00","standdatum":"2024-02-01","qualitaet":"belegt","quelle_hinweis":"Vertragsstand 2023 (gezahlte Beiträge)"}
-{"entitaet":"vorsorge","entitaet_id":"VS-004","feld":"beitragssumme","wert":"21600.00","standdatum":"2025-02-01","qualitaet":"belegt","quelle_hinweis":"Vertragsstand 2024 (gezahlte Beiträge)"}
-{"entitaet":"vorsorge","entitaet_id":"VS-004","feld":"beitragssumme","wert":"23300.00","standdatum":"2026-02-01","qualitaet":"belegt","quelle_hinweis":"Vertragsstand 2025 (gezahlte Beiträge)"}
-{"entitaet":"vorsorge","entitaet_id":"VS-004","feld":"erwartete_rente","wert":"95.00","standdatum":"2026-02-01","qualitaet":"geschaetzt","quelle_hinweis":"Vertragsstand 2025 (netto geschätzt)"}
-{"entitaet":"vorsorge","entitaet_id":"VS-004","feld":"erwartete_kapitalleistung","wert":"31000.00","standdatum":"2026-02-01","qualitaet":"geschaetzt","quelle_hinweis":"Vertragsstand 2025"}
-{"entitaet":"vorsorge","entitaet_id":"VS-005","feld":"erwartete_kapitalleistung","wert":"200000.00","standdatum":"2026-02-01","qualitaet":"belegt","quelle_hinweis":"Police Risiko-LV (Todesfallsumme)"}
-{"entitaet":"vorsorge","entitaet_id":"VS-006","feld":"erwartete_rente","wert":"240.00","standdatum":"2023-06-01","qualitaet":"geschaetzt","quelle_hinweis":"Alte Hochrechnung — ungeprüft"}
+{"entitaet":"vermoegenswert","entitaet_id":"VMW-003","feld":"marktwert","wert":"2600.00","standdatum":"2023-12-31","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Hausratliste"}
+{"entitaet":"vermoegenswert","entitaet_id":"VMW-003","feld":"marktwert","wert":"3400.00","standdatum":"2026-06-01","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Hausratliste"}
+{"entitaet":"vermoegenswert","entitaet_id":"VMW-004","feld":"marktwert","wert":"6400.00","standdatum":"2021-12-31","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Fahrzeugbewertung"}
+{"entitaet":"vermoegenswert","entitaet_id":"VMW-004","feld":"marktwert","wert":"5300.00","standdatum":"2022-12-31","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Fahrzeugbewertung"}
+{"entitaet":"vermoegenswert","entitaet_id":"VMW-004","feld":"marktwert","wert":"4500.00","standdatum":"2023-12-31","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Fahrzeugbewertung"}
+{"entitaet":"vermoegenswert","entitaet_id":"VMW-005","feld":"marktwert","wert":"3500.00","standdatum":"2022-12-31","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Ankaufskurs"}
+{"entitaet":"vermoegenswert","entitaet_id":"VMW-005","feld":"marktwert","wert":"3700.00","standdatum":"2023-12-31","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Ankaufskurs"}
+{"entitaet":"vermoegenswert","entitaet_id":"VMW-005","feld":"marktwert","wert":"5100.00","standdatum":"2024-12-31","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Ankaufskurs"}
+{"entitaet":"vermoegenswert","entitaet_id":"VMW-005","feld":"marktwert","wert":"7000.00","standdatum":"2025-12-31","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Ankaufskurs"}
+{"entitaet":"vermoegenswert","entitaet_id":"VMW-005","feld":"marktwert","wert":"7300.00","standdatum":"2026-06-01","qualitaet":"geschaetzt","quelle_hinweis":"Demo-Ankaufskurs"}
+{"entitaet":"vorsorge","entitaet_id":"VS-001","feld":"erwartete_rente","wert":"1270.00","standdatum":"2023-01-18","qualitaet":"geschaetzt","quelle_hinweis":"Renteninformation 2023 (netto geschaetzt)"}
+{"entitaet":"vorsorge","entitaet_id":"VS-001","feld":"erwartete_rente","wert":"1330.00","standdatum":"2024-01-22","qualitaet":"geschaetzt","quelle_hinweis":"Renteninformation 2024 (netto geschaetzt)"}
+{"entitaet":"vorsorge","entitaet_id":"VS-001","feld":"erwartete_rente","wert":"1380.00","standdatum":"2025-01-15","qualitaet":"geschaetzt","quelle_hinweis":"Renteninformation 2025 (netto geschaetzt)"}
+{"entitaet":"vorsorge","entitaet_id":"VS-001","feld":"erwartete_rente","wert":"1450.00","standdatum":"2026-01-20","qualitaet":"geschaetzt","quelle_hinweis":"Renteninformation 2026 (netto geschaetzt)"}
 {"entitaet":"vorsorge","entitaet_id":"VS-001","feld":"erwerbsminderungsrente","wert":"1210.00","standdatum":"2026-01-20","qualitaet":"belegt","quelle_hinweis":"Renteninformation 2026 (volle Erwerbsminderung, brutto)"}
-{"entitaet":"vorsorge","entitaet_id":"VS-001","feld":"hinterbliebenenrente","wert":"665.50","standdatum":"2026-01-20","qualitaet":"geschaetzt","quelle_hinweis":"Geschaetzt: grosse Witwenrente 55 Prozent der vollen Erwerbsminderungsrente 1.210,00, vor Einkommensanrechnung"}
-{"entitaet":"vorsorge","entitaet_id":"VS-001","feld":"waisenrente","wert":"121.00","standdatum":"2026-01-20","qualitaet":"geschaetzt","quelle_hinweis":"Geschaetzt: Halbwaisenrente 10 Prozent der vollen Erwerbsminderungsrente 1.210,00 fuer ein Kind, ohne Zuschlag"}
+{"entitaet":"vorsorge","entitaet_id":"VS-001","feld":"hinterbliebenenrente","wert":"665.50","standdatum":"2026-01-20","qualitaet":"geschaetzt","quelle_hinweis":"Geschaetzt: grosse Witwenrente 55 Prozent der vollen Erwerbsminderungsrente"}
+{"entitaet":"vorsorge","entitaet_id":"VS-001","feld":"waisenrente","wert":"121.00","standdatum":"2026-01-20","qualitaet":"geschaetzt","quelle_hinweis":"Geschaetzt: Halbwaisenrente 10 Prozent der vollen Erwerbsminderungsrente"}
+{"entitaet":"vorsorge","entitaet_id":"VS-002","feld":"erwartete_rente","wert":"1080.00","standdatum":"2024-01-22","qualitaet":"geschaetzt","quelle_hinweis":"Renteninformation 2024 (netto geschaetzt)"}
+{"entitaet":"vorsorge","entitaet_id":"VS-002","feld":"erwartete_rente","wert":"1130.00","standdatum":"2025-01-15","qualitaet":"geschaetzt","quelle_hinweis":"Renteninformation 2025 (netto geschaetzt)"}
+{"entitaet":"vorsorge","entitaet_id":"VS-002","feld":"erwartete_rente","wert":"1180.00","standdatum":"2026-01-20","qualitaet":"geschaetzt","quelle_hinweis":"Renteninformation 2026 (netto geschaetzt)"}
 {"entitaet":"vorsorge","entitaet_id":"VS-002","feld":"erwerbsminderungsrente","wert":"1020.00","standdatum":"2026-01-20","qualitaet":"belegt","quelle_hinweis":"Renteninformation 2026 (volle Erwerbsminderung, brutto)"}
-{"entitaet":"vorsorge","entitaet_id":"VS-002","feld":"hinterbliebenenrente","wert":"561.00","standdatum":"2026-01-20","qualitaet":"geschaetzt","quelle_hinweis":"Geschaetzt: grosse Witwenrente 55 Prozent der vollen Erwerbsminderungsrente 1.020,00, vor Einkommensanrechnung"}
-{"entitaet":"vorsorge","entitaet_id":"VS-002","feld":"waisenrente","wert":"102.00","standdatum":"2026-01-20","qualitaet":"geschaetzt","quelle_hinweis":"Geschaetzt: Halbwaisenrente 10 Prozent der vollen Erwerbsminderungsrente 1.020,00 fuer ein Kind, ohne Zuschlag"}
-{"entitaet":"vorsorge","entitaet_id":"VS-004","feld":"bu_rente","wert":"1000.00","standdatum":"2026-02-01","qualitaet":"belegt","quelle_hinweis":"Vertragsstand 2025 (Berufsunfähigkeits-Zusatzversicherung)"}
+{"entitaet":"vorsorge","entitaet_id":"VS-002","feld":"hinterbliebenenrente","wert":"561.00","standdatum":"2026-01-20","qualitaet":"geschaetzt","quelle_hinweis":"Geschaetzt: grosse Witwenrente 55 Prozent der vollen Erwerbsminderungsrente"}
+{"entitaet":"vorsorge","entitaet_id":"VS-002","feld":"waisenrente","wert":"102.00","standdatum":"2026-01-20","qualitaet":"geschaetzt","quelle_hinweis":"Geschaetzt: Halbwaisenrente 10 Prozent der vollen Erwerbsminderungsrente"}
+{"entitaet":"vorsorge","entitaet_id":"VS-003","feld":"rueckkaufswert","wert":"6400.00","standdatum":"2023-01-12","qualitaet":"belegt","quelle_hinweis":"Standmitteilung 01/2023"}
+{"entitaet":"vorsorge","entitaet_id":"VS-003","feld":"beitragssumme","wert":"7480.00","standdatum":"2023-01-12","qualitaet":"belegt","quelle_hinweis":"Standmitteilung 01/2023 (Eigenbeitraege und Zulagen)"}
+{"entitaet":"vorsorge","entitaet_id":"VS-003","feld":"rueckkaufswert","wert":"7300.00","standdatum":"2024-01-10","qualitaet":"belegt","quelle_hinweis":"Standmitteilung 01/2024"}
+{"entitaet":"vorsorge","entitaet_id":"VS-003","feld":"beitragssumme","wert":"9420.00","standdatum":"2024-01-10","qualitaet":"belegt","quelle_hinweis":"Standmitteilung 01/2024 (Eigenbeitraege und Zulagen)"}
+{"entitaet":"vorsorge","entitaet_id":"VS-003","feld":"rueckkaufswert","wert":"8200.00","standdatum":"2025-01-10","qualitaet":"belegt","quelle_hinweis":"Standmitteilung 01/2025"}
+{"entitaet":"vorsorge","entitaet_id":"VS-003","feld":"beitragssumme","wert":"11360.00","standdatum":"2025-01-10","qualitaet":"belegt","quelle_hinweis":"Standmitteilung 01/2025 (Eigenbeitraege und Zulagen)"}
+{"entitaet":"vorsorge","entitaet_id":"VS-003","feld":"rueckkaufswert","wert":"9100.00","standdatum":"2026-02-01","qualitaet":"belegt","quelle_hinweis":"Standmitteilung 02/2026"}
+{"entitaet":"vorsorge","entitaet_id":"VS-003","feld":"beitragssumme","wert":"13300.00","standdatum":"2026-02-01","qualitaet":"belegt","quelle_hinweis":"Standmitteilung 02/2026 (Eigenbeitraege und Zulagen)"}
+{"entitaet":"vorsorge","entitaet_id":"VS-003","feld":"erwartete_rente","wert":"115.00","standdatum":"2026-02-01","qualitaet":"geschaetzt","quelle_hinweis":"Standmitteilung 01/2026 (netto geschaetzt)"}
+{"entitaet":"vorsorge","entitaet_id":"VS-003","feld":"erwartete_kapitalleistung","wert":"24000.00","standdatum":"2026-02-01","qualitaet":"geschaetzt","quelle_hinweis":"Hochrechnung Standmitteilung 01/2026"}
+{"entitaet":"vorsorge","entitaet_id":"VS-004","feld":"rueckkaufswert","wert":"18900.00","standdatum":"2023-02-01","qualitaet":"belegt","quelle_hinweis":"Vertragsstand 2022"}
+{"entitaet":"vorsorge","entitaet_id":"VS-004","feld":"beitragssumme","wert":"18100.00","standdatum":"2023-02-01","qualitaet":"belegt","quelle_hinweis":"Vertragsstand 2022 (gezahlte Beitraege)"}
+{"entitaet":"vorsorge","entitaet_id":"VS-004","feld":"rueckkaufswert","wert":"20300.00","standdatum":"2024-02-01","qualitaet":"belegt","quelle_hinweis":"Vertragsstand 2023"}
+{"entitaet":"vorsorge","entitaet_id":"VS-004","feld":"beitragssumme","wert":"19800.00","standdatum":"2024-02-01","qualitaet":"belegt","quelle_hinweis":"Vertragsstand 2023 (gezahlte Beitraege)"}
+{"entitaet":"vorsorge","entitaet_id":"VS-004","feld":"rueckkaufswert","wert":"21800.00","standdatum":"2025-02-01","qualitaet":"belegt","quelle_hinweis":"Vertragsstand 2024"}
+{"entitaet":"vorsorge","entitaet_id":"VS-004","feld":"beitragssumme","wert":"21600.00","standdatum":"2025-02-01","qualitaet":"belegt","quelle_hinweis":"Vertragsstand 2024 (gezahlte Beitraege)"}
+{"entitaet":"vorsorge","entitaet_id":"VS-004","feld":"rueckkaufswert","wert":"23400.00","standdatum":"2026-02-01","qualitaet":"belegt","quelle_hinweis":"Vertragsstand 2025"}
+{"entitaet":"vorsorge","entitaet_id":"VS-004","feld":"beitragssumme","wert":"23300.00","standdatum":"2026-02-01","qualitaet":"belegt","quelle_hinweis":"Vertragsstand 2025 (gezahlte Beitraege)"}
+{"entitaet":"vorsorge","entitaet_id":"VS-004","feld":"erwartete_rente","wert":"95.00","standdatum":"2026-02-01","qualitaet":"geschaetzt","quelle_hinweis":"Vertragsstand 2025 (netto geschaetzt)"}
+{"entitaet":"vorsorge","entitaet_id":"VS-004","feld":"erwartete_kapitalleistung","wert":"31000.00","standdatum":"2026-02-01","qualitaet":"geschaetzt","quelle_hinweis":"Vertragsstand 2025"}
+{"entitaet":"vorsorge","entitaet_id":"VS-004","feld":"bu_rente","wert":"1000.00","standdatum":"2026-02-01","qualitaet":"belegt","quelle_hinweis":"Vertragsstand 2025 (Berufsunfaehigkeits-Zusatzversicherung)"}
 {"entitaet":"vorsorge","entitaet_id":"VS-004","feld":"todesfallleistung","wert":"23400.00","standdatum":"2026-02-01","qualitaet":"belegt","quelle_hinweis":"Vertragsstand 2025 (Todesfallleistung vor Rentenbeginn)"}
+{"entitaet":"vorsorge","entitaet_id":"VS-005","feld":"erwartete_kapitalleistung","wert":"200000.00","standdatum":"2026-02-01","qualitaet":"belegt","quelle_hinweis":"Police Risiko-LV (Todesfallsumme)"}
+{"entitaet":"vorsorge","entitaet_id":"VS-006","feld":"erwartete_rente","wert":"240.00","standdatum":"2023-06-01","qualitaet":"geschaetzt","quelle_hinweis":"Alte Hochrechnung, ungeprueft"}
+{"entitaet":"vorsorge","entitaet_id":"VS-010","feld":"bu_rente","wert":"1500.00","standdatum":"2026-01-15","qualitaet":"belegt","quelle_hinweis":"Nachtrag Dynamik 01/2026"}
+{"entitaet":"vorsorge","entitaet_id":"VS-015","feld":"todesfallleistung","wert":"150000.00","standdatum":"2026-02-01","qualitaet":"belegt","quelle_hinweis":"Police Risiko-LV"}
+{"entitaet":"vorsorge","entitaet_id":"VS-016","feld":"vertragswert","wert":"9800.00","standdatum":"2024-03-08","qualitaet":"belegt","quelle_hinweis":"Jahresmitteilung 2023"}
+{"entitaet":"vorsorge","entitaet_id":"VS-016","feld":"erwartete_rente","wert":"168.00","standdatum":"2024-03-08","qualitaet":"geschaetzt","quelle_hinweis":"Jahresmitteilung 2023 (garantiert, netto geschaetzt)"}
+{"entitaet":"vorsorge","entitaet_id":"VS-016","feld":"vertragswert","wert":"11900.00","standdatum":"2025-03-12","qualitaet":"belegt","quelle_hinweis":"Jahresmitteilung 2024"}
+{"entitaet":"vorsorge","entitaet_id":"VS-016","feld":"erwartete_rente","wert":"176.00","standdatum":"2025-03-12","qualitaet":"geschaetzt","quelle_hinweis":"Jahresmitteilung 2024 (garantiert, netto geschaetzt)"}
+{"entitaet":"vorsorge","entitaet_id":"VS-016","feld":"vertragswert","wert":"14100.00","standdatum":"2026-03-10","qualitaet":"belegt","quelle_hinweis":"Jahresmitteilung 2025"}
+{"entitaet":"vorsorge","entitaet_id":"VS-016","feld":"erwartete_rente","wert":"184.00","standdatum":"2026-03-10","qualitaet":"geschaetzt","quelle_hinweis":"Jahresmitteilung 2025 (garantiert, netto geschaetzt)"}

@@ -10,7 +10,7 @@
 // Cent; das Monatsmittel teilt die Ansicht durch anzahl_monate.
 // Rein, ohne DOM: Uebersicht, Seite Plan & Ist und MCP rechnen hiermit.
 import { addInterval, periodenSchluessel } from "./liquiditaet.mjs";
-import { letzterBankarbeitstag, termine } from "./rhythmus.mjs";
+import { betragAm, letzterBankarbeitstag, termine } from "./rhythmus.mjs";
 import { dayDiff, toCents } from "./tools/lib/text.mjs";
 import { ausschlussZaehler, buchungsKlasse, kategorienIndex, KATEGORIE_UNGEKLAERT, STARTZUSTAND } from "./klassifikation.mjs";
 
@@ -160,7 +160,8 @@ export function planIst(data, monate) {
     if (!termine.length && !g.anzahl) continue;
     const cents = toCents(rz.betrag);
     const id = rz.kategorie_id ?? "";
-    const plan = cents * termine.length;
+    // Je Termin der damals gueltige Betrag (betrag_verlauf).
+    const plan = termine.reduce((summe, d) => summe + toCents(betragAm(rz, d)), 0);
     const eintrag = { regelzahlung_id: rz.regelzahlung_id, bezeichnung: rz.bezeichnung, konto_id: rz.konto_id ?? "", termine: termine.length, plan_cents: plan, gebucht_cents: g.cents, gebucht_anzahl: g.anzahl };
     if (typ.get(id)?.investition !== true && !(cents > 0 && typ.get(id)?.gutschriften_sondereffekt === true)) {
       const z = zeile(schluessel(id, cents), id);

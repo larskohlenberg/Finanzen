@@ -377,3 +377,30 @@ test("Stadtwerke verschiedener Orte werden nicht vermischt", () => {
   const out = matchRegelzahlungen(transaktionen, [rz("RZ-006", "-80.00", "2026-07-01", k)]);
   assert.deepEqual(zugeordnet(out, "RZ-006"), ["2026-05-02", "2026-07-01"]);
 });
+
+test("Betragsverlauf: Anker zum frueheren Betrag, wenn die erste Rate zum neuen noch fehlt", () => {
+  const m = { mandatsreferenz: "MANDAT-A" };
+  const transaktionen = [
+    tx("KTO-001", "2026-10-01", "-40.00", m),
+    tx("KTO-001", "2026-11-02", "-40.00", m),
+  ];
+  const regel = rz("RZ-001", "-44.00", "2026-12-01", { qualitaet: "belegt", betrag_verlauf: [{ bis: "2026-11-30", betrag: "-40.00" }] });
+  const out = matchRegelzahlungen(transaktionen, [regel]);
+  assert.equal(out.je_regelzahlung[0].anker, transaktionen[1].transaktion_id);
+  assert.equal(out.je_regelzahlung[0].anker_exakt, true);
+  assert.deepEqual(zugeordnet(out, "RZ-001"), ["2026-10-01", "2026-11-02"]);
+});
+
+test("Betragsverlauf: ohne Mandat zaehlt der Betrag, der am Termin galt", () => {
+  const g = { gegenpartei: "Musikdienst", kategorie_id: "KAT-013" };
+  const transaktionen = [
+    tx("KTO-001", "2026-01-05", "-12.99", g),
+    tx("KTO-001", "2026-02-05", "-12.99", g),
+    tx("KTO-001", "2026-03-30", "-21.99", g),
+    tx("KTO-001", "2026-04-30", "-21.99", g),
+  ];
+  const ohne = rz("RZ-002", "-21.99", "2026-04-30", { kategorie_id: "KAT-013" });
+  assert.deepEqual(zugeordnet(matchRegelzahlungen(transaktionen.map((t) => ({ ...t })), [ohne]), "RZ-002"), ["2026-03-30", "2026-04-30"]);
+  const mit = { ...ohne, betrag_verlauf: [{ bis: "2026-03-15", betrag: "-12.99" }] };
+  assert.deepEqual(zugeordnet(matchRegelzahlungen(transaktionen, [mit]), "RZ-002"), ["2026-01-05", "2026-02-05", "2026-03-30", "2026-04-30"]);
+});

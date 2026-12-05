@@ -5,7 +5,7 @@
 
 import { toCents } from "./tools/lib/text.mjs";
 import { kontoAktivAm, kontoStand, letzterBekannterStand } from "./bewertung.mjs";
-import { addInterval, naechsterTermin, termine } from "./rhythmus.mjs";
+import { addInterval, betragAm, naechsterTermin, termine } from "./rhythmus.mjs";
 export { toCents, addInterval };
 
 export function monatVon(isoDate) {
@@ -267,9 +267,8 @@ export function computeLiquiditaetPrognose(data, { today, horizonEnd }) {
     if (rz.status !== "bestaetigt") continue;
     bestaetigt++;
     if (!rz.aktiv_bis) unbefristet++;
-    const betrag = toCents(rz.betrag);
     for (const datum of occurrences(rz, today, ende)) {
-      ereignisse.push({ datum, bezeichnung: rz.bezeichnung, regelzahlung_id: rz.regelzahlung_id, bewegung_cents: betrag });
+      ereignisse.push({ datum, bezeichnung: rz.bezeichnung, regelzahlung_id: rz.regelzahlung_id, bewegung_cents: toCents(betragAm(rz, datum)) });
     }
   }
 

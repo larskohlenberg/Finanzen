@@ -136,6 +136,17 @@ test("computeLiquiditaetPrognose schreibt Saldo ab morgen mit bestaetigten Regel
   assert.equal(result.qualitaet.vorschlaege_nicht_enthalten, 1);
 });
 
+test("Prognose: vor dem Wechsel gilt der fruehere Betrag aus betrag_verlauf", () => {
+  const data = {
+    konten: [{ konto_id: "KTO-001", name: "Giro", kontotyp: "giro", liquiditaetsrelevant: true, status: "aktiv" }],
+    zeitwerte: [{ entitaet: "konto", entitaet_id: "KTO-001", feld: "kontostand", wert: "1000.00", standdatum: "2026-06-01", qualitaet: "belegt" }],
+    transaktionen: [],
+    regelzahlungen: [{ regelzahlung_id: "RZ-001", bezeichnung: "Beitrag", betrag: "-120.00", betrag_verlauf: [{ bis: "2026-07-31", betrag: "-100.00" }], rhythmus_einheit: "monat", rhythmus_intervall: 1, anker_datum: "2026-06-01", status: "bestaetigt" }],
+  };
+  const result = computeLiquiditaetPrognose(data, { today: "2026-06-09", horizonEnd: "2026-08-31" });
+  assert.deepEqual(result.verlauf.map((p) => [p.datum, p.bewegung_cents]), [["2026-07-01", -10000], ["2026-08-01", -12000]]);
+});
+
 test("periodenSchluessel gruppiert Monate nach Monat Quartal Jahr", () => {
   assert.equal(periodenSchluessel("2026-08", "monat"), "2026-08");
   assert.equal(periodenSchluessel("2026-08", "quartal"), "2026-Q3");

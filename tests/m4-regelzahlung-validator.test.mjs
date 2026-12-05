@@ -83,3 +83,23 @@ test("konto_id ist optional und muss auf ein bestehendes Konto zeigen", () => {
   assert.equal(result.valid, false);
   assert.match(result.errors.join("\n"), /regelzahlungen\.RZ-001\.konto_id: KTO-999 existiert nicht/);
 });
+
+test("betrag_verlauf: gueltig mit aufsteigendem bis und passendem Vorzeichen", () => {
+  const data = { ...base(), regelzahlungen: [rz({ betrag_verlauf: [{ bis: "2025-12-31", betrag: "3300.00" }, { bis: "2026-06-30", betrag: "3400.00", bemerkung: "Tariferhoehung" }] })] };
+  const result = validateMasterData(data);
+  assert.equal(result.valid, true, result.errors.join("\n"));
+});
+
+test("betrag_verlauf: Reihenfolge, Vorzeichen, aktiv_bis und unbekannte Felder werden gemeldet", () => {
+  const data = { ...base(), regelzahlungen: [rz({ aktiv_bis: "2026-12-31", betrag_verlauf: [
+    { bis: "2026-06-30", betrag: "3400.00" },
+    { bis: "2026-03-31", betrag: "-3300.00", von: "2026-01-01" },
+    { bis: "2027-01-31", betrag: "3,00" },
+  ] })] };
+  const fehler = validateMasterData(data).errors.join("\n");
+  assert.match(fehler, /betrag_verlauf\[1\]\.bis.*aufsteigend/);
+  assert.match(fehler, /betrag_verlauf\[1\]\.betrag.*Vorzeichen/);
+  assert.match(fehler, /betrag_verlauf\[1\]\.von.*unbekanntes Feld/);
+  assert.match(fehler, /betrag_verlauf\[2\]\.bis.*aktiv_bis/);
+  assert.match(fehler, /betrag_verlauf\[2\]\.betrag.*Decimal/);
+});

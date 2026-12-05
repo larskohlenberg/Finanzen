@@ -30,6 +30,22 @@ Du erkennst Muster in `DATENROOT/transaktionen.jsonl` mit Kontextwissen — kein
 - **Aus Transaktionen erkanntes Muster** → `status = "vorgeschlagen"`. Wartet auf Nutzerbestätigung.
 - **Vom Nutzer diktiertes Faktum** („ab … senke ich meine Sparrate um xxx") → direkt `status = "bestaetigt"`. Die Aussage ist die Bestätigung.
 
+## Neuer Betrag derselben Zahlung = Betragsverlauf
+
+Ändert sich nur der Betrag eines laufenden Vertrags (Beitragsdynamik, Preiserhöhung eines Abos, neue Miete beim selben Mieter), bleibt es **eine** Regelzahlung. Der alte Betrag wandert in `betrag_verlauf`, der neue steht in `betrag`:
+
+```json
+"betrag": "-499.10",
+"betrag_verlauf": [
+  { "bis": "2025-11-30", "betrag": "-440.00" },
+  { "bis": "2026-11-30", "betrag": "-452.71", "bemerkung": "Dynamik 12/2025" }
+]
+```
+
+- `bis` ist der **letzte Tag**, an dem der Betrag galt (inklusive), streng aufsteigend und vor `aktiv_bis`; nach dem letzten `bis` gilt `betrag`. Vorzeichen wie `betrag`.
+- `anker_datum` muss dafür nicht wandern. Zuordnung, Plan/Ist und Prognose rechnen je Termin mit dem Betrag, der an diesem Tag galt; die Zuordnung findet ihren Anker auch unter den früheren Beträgen. So werden auch später importierte alte Auszüge richtig verknüpft.
+- Frühere Beträge, die nur in der `bemerkung` stehen, gehören in den Verlauf.
+
 ## Stufenänderung = zwei Regelzahlungen
 
 Bekannte Änderung einer laufenden Zahlung (z. B. Gehalt ab 60 halbiert): alte Regelzahlung mit `aktiv_bis` = Tag vor Stichtag, neue mit `anker_datum` = Stichtag. **Kein** Szenario (das wäre M6), **kein** Einmaleffekt (das wäre M7).

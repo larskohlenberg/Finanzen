@@ -24,7 +24,22 @@
       "qualitaet": { "type": "string", "enum": ["belegt", "geschaetzt"] },
       "quelle_hinweis": { "type": "string" },
       "quelle_standdatum": { "type": "string", "format": "date" },
-      "bemerkung": { "type": "string" }
+      "bemerkung": { "type": "string" },
+      "betrag_verlauf": {
+        "type": "array",
+        "minItems": 1,
+        "description": "Fruehere Betraege, je mit ihrem letzten gueltigen Tag (bis, streng aufsteigend, vor aktiv_bis). Nach dem letzten bis gilt betrag. Zuordnung, Plan/Ist und Prognose rechnen je Termin mit dem Betrag, der an diesem Tag galt.",
+        "items": {
+          "type": "object",
+          "required": ["bis", "betrag"],
+          "additionalProperties": false,
+          "properties": {
+            "bis": { "type": "string", "format": "date" },
+            "betrag": { "type": "string", "pattern": "^(?!-0\\.00$)-?(0|[1-9]\\d*)\\.\\d{2}$" },
+            "bemerkung": { "type": "string" }
+          }
+        }
+      }
     }
   }
 }

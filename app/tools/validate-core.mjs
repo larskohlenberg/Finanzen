@@ -136,6 +136,7 @@ const schemas = {
       quelle_hinweis: { type: "string" },
       quelle_standdatum: { type: "string", format: "date" },
       bemerkung: { type: "string" },
+      betrag_verlauf: { type: "array", minItems: 1 },
     },
   },
   fristen: {
@@ -769,6 +770,7 @@ function validateCrossFieldRules(data, errors) {
     if (rz.aktiv_bis && rz.anker_datum && rz.aktiv_bis < rz.anker_datum) {
       melde(errors, "konsistenz", `regelzahlungen.${rz.regelzahlung_id}.aktiv_bis`, `liegt vor anker_datum`);
     }
+    if (Array.isArray(rz.betrag_verlauf)) pruefeBetragVerlauf(rz, errors);
   });
 
   const darlehen = byId(data.darlehen, "darlehen_id");
@@ -1196,6 +1198,30 @@ function pruefeDynamik(prefix, d, errors) {
     else if (jahre.has(e.termin.slice(0, 4))) melde(errors, "konsistenz", `${p}.termin`, `${e.termin.slice(0, 4)} ist schon erfasst, je Jahr eine Entscheidung`);
     else jahre.add(e.termin.slice(0, 4));
     if (!DYNAMIK_ENTSCHEIDUNGEN.includes(e.entscheidung)) melde(errors, "konsistenz", `${p}.entscheidung`, `erlaubt sind ${DYNAMIK_ENTSCHEIDUNGEN.join("|")}`);
+    if (e.bemerkung !== undefined && typeof e.bemerkung !== "string") melde(errors, "typ", `${p}.bemerkung`, `muss string sein`);
+  });
+}
+
+// Betragsverlauf einer Regelzahlung: fruehere Betraege mit ihrem letzten
+// gueltigen Tag, bis streng aufsteigend und vor aktiv_bis; Vorzeichen wie betrag.
+const BETRAG_VERLAUF_FELDER = new Set(["bis", "betrag", "bemerkung"]);
+function pruefeBetragVerlauf(rz, errors) {
+  const prefix = `regelzahlungen.${rz.regelzahlung_id}.betrag_verlauf`;
+  let vorher = null;
+  rz.betrag_verlauf.forEach((e, i) => {
+    const p = `${prefix}[${i}]`;
+    if (!e || typeof e !== "object" || Array.isArray(e)) { melde(errors, "typ", `${p}`, `muss ein Objekt sein`); return; }
+    for (const feld of Object.keys(e)) if (!BETRAG_VERLAUF_FELDER.has(feld)) melde(errors, "unbekanntes-feld", `${p}.${feld}`, `unbekanntes Feld`);
+    if (typeof e.bis !== "string" || !isIsoDate(e.bis)) melde(errors, "datum", `${p}.bis`, `muss ISO-Datum YYYY-MM-DD sein`);
+    else {
+      if (vorher && e.bis <= vorher) melde(errors, "konsistenz", `${p}.bis`, `muss nach ${vorher} liegen (aufsteigend)`);
+      if (rz.aktiv_bis && e.bis >= rz.aktiv_bis) melde(errors, "konsistenz", `${p}.bis`, `muss vor aktiv_bis liegen`);
+      vorher = e.bis;
+    }
+    if (typeof e.betrag !== "string" || !istGueltigerBetrag(e.betrag)) melde(errors, "betrag", `${p}.betrag`, `muss Decimal-String sein`);
+    else if (istGueltigerBetrag(rz.betrag) && Math.sign(toCents(e.betrag)) !== Math.sign(toCents(rz.betrag))) {
+      melde(errors, "konsistenz", `${p}.betrag`, `Vorzeichen muss zu betrag passen`);
+    }
     if (e.bemerkung !== undefined && typeof e.bemerkung !== "string") melde(errors, "typ", `${p}.bemerkung`, `muss string sein`);
   });
 }

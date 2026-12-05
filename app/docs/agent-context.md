@@ -783,6 +783,12 @@ Szenarien werden nicht als bestaetigte Regelzahlungen modelliert.
 Bekannte Stufenaenderungen werden als zwei Regelzahlungen modelliert: die alte mit
 `aktiv_bis`, die neue mit eigenem `anker_datum`.
 
+Aendert sich nur der Betrag desselben Vertrags (Dynamik, Preiserhoehung), bleibt es
+eine Regelzahlung: der alte Betrag kommt in `betrag_verlauf` (`[{ bis, betrag }]`,
+`bis` = letzter gueltiger Tag, aufsteigend), der neue in `betrag`. Zuordnung,
+Plan/Ist und Prognose rechnen je Termin mit dem damals gueltigen Betrag; der Anker
+darf eine Rate zum frueheren Betrag sein. Details im Skill regelzahlung-agent.
+
 `konto_id` (optional) nennt das Konto, von dem gezahlt bzw. auf dem eingegangen
 wird. Nur mit Beleg setzen (beobachtete Abbuchung oder Vertrag). Die Uebersicht
 zeigt es bei den anstehenden Jahreszahlungen; die Prognose rechnet weiter auf

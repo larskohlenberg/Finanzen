@@ -906,6 +906,9 @@ export const KERNDATEIEN = Object.freeze({
   "transfers.json": "Transfers ueber transfers (interne Paare) oder transfer_extern",
   "agent_log.jsonl": "Protokollzeilen ueber protokoll_eintrag; die Werkzeuge protokollieren ihre Laeufe selbst",
   "kategorisierungsregeln.json": "Regeln ueber regel_schreiben (mit Probelauf), danach nachkategorisieren",
+  // Abweichungen von der zentralen Logo-Bibliothek (ADR 0043): das Werkzeug
+  // prueft, worauf ein Mandant ohne Bibliotheksrecht zuordnen darf.
+  "logos.json": "Logo-Zuordnungen ueber logos mit zuordnungen",
 });
 
 async function schreibZiel(ctx, pfad) {
@@ -929,7 +932,7 @@ async function schreibZiel(ctx, pfad) {
 
 const dateiSchreiben = {
   name: "datei_schreiben",
-  description: "Ganze Textdatei im Bestand der Sitzung oder in dessen Inbox/Importprofilen schreiben oder anlegen (max. 10 MB), z. B. eine standardisierte JSONL unter <inbox>/standardized/ (data/master: data/inbox/), ein Importprofil (data/master: data/import-profile/) oder eine Masterdatei. Nicht die Kerndateien transaktionen.jsonl, transfers.json, agent_log.jsonl, kategorisierungsregeln.json (dafuer die Fachwerkzeuge, u. a. protokoll_eintrag und regel_schreiben). Nur Endungen json, jsonl, csv, txt, md, pdf, png, jpg. Mit anhaengen:true wird der Inhalt als Zeile(n) ans Dateiende gehaengt. Nicht Belege/, nicht andere Bestaende. Vorschau ist Default; erst schreiben:true schreibt. Danach laeuft der Validator; bei neuen Fehlern oder einem Werkzeugfehler wird nichts uebernommen. Kategorien nie per Datei-Edit an Transaktionen setzen — dafuer gibt es bestaetigen/agent_vorschlag.",
+  description: "Ganze Textdatei im Bestand der Sitzung oder in dessen Inbox/Importprofilen schreiben oder anlegen (max. 10 MB), z. B. eine standardisierte JSONL unter <inbox>/standardized/ (data/master: data/inbox/), ein Importprofil (data/master: data/import-profile/) oder eine Masterdatei. Nicht die Kerndateien transaktionen.jsonl, transfers.json, agent_log.jsonl, kategorisierungsregeln.json, logos.json (dafuer die Fachwerkzeuge, u. a. protokoll_eintrag, regel_schreiben und logos). Nur Endungen json, jsonl, csv, txt, md, pdf, png, jpg. Mit anhaengen:true wird der Inhalt als Zeile(n) ans Dateiende gehaengt. Nicht Belege/, nicht andere Bestaende. Vorschau ist Default; erst schreiben:true schreibt. Danach laeuft der Validator; bei neuen Fehlern oder einem Werkzeugfehler wird nichts uebernommen. Kategorien nie per Datei-Edit an Transaktionen setzen — dafuer gibt es bestaetigen/agent_vorschlag.",
   inputSchema: {
     type: "object",
     properties: { pfad: { type: "string" }, inhalt: { type: "string" }, anhaengen: { type: "boolean" }, schreiben: SCHREIBEN },

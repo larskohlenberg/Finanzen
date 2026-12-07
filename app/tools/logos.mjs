@@ -87,7 +87,7 @@ export function normalisiereDomain(roh) {
   return DOMAIN.test(host) ? host : null;
 }
 
-function naechsteId(logos) {
+export function naechsteId(logos) {
   const max = logos.reduce((m, l) => Math.max(m, Number(/^LOGO-(\d+)$/.exec(l.logo_id)?.[1] ?? 0)), 0);
   return `LOGO-${String(max + 1).padStart(3, "0")}`;
 }

@@ -20,7 +20,7 @@ import { promisify } from "node:util";
 import { createHash } from "node:crypto";
 import { erkenneText, istBild, ocrRumpf, OCR_KOPF } from "./lib/ocr.mjs";
 import { bestandOrte } from "./lib/bestand-orte.mjs";
-import { pflichtDatenroot } from "./data-root.mjs";
+import { cliFehler, pflichtDatenroot } from "./data-root.mjs";
 import { ersetzeDatei } from "./lib/datei.mjs";
 
 const execFileAsync = promisify(execFile);
@@ -388,8 +388,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   Promise.resolve().then(() => {
     const datenroot = pflichtDatenroot(process.argv.slice(2).find((a) => !a.startsWith("--")));
     return main(standardWurzeln(datenroot));
-  }).catch((error) => {
-    console.error(error.message);
-    process.exitCode = 1;
-  });
+  }).catch((error) => cliFehler(error));
 }

@@ -21,7 +21,6 @@ const cache = erstelleApiCache({ maxEintraege: 12 });
 
 function planIstAntwort(heute) {
   const suche = new URLSearchParams();
-  if (state.dataMode === "demo") suche.set("quelle", "demo");
   suche.set("heute", heute);
   if (state.planIst.periode) suche.set("periode", state.planIst.periode);
   suche.set("granularitaet", state.planIst.granularitaet);

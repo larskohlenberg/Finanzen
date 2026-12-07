@@ -21,8 +21,8 @@ let inbox;
 let ordner;
 before(() => {
   abzug = legeAbzugAn();
-  inbox = join(abzug.app, "data", "inbox");
-  ordner = join(abzug.app, "Belege", "Vorsorge", "VS-001_Muster", "2026");
+  inbox = abzug.inbox;
+  ordner = join(abzug.belege, "Vorsorge", "VS-001_Muster", "2026");
   mkdirSync(ordner, { recursive: true });
   mkdirSync(join(inbox, "standardized"), { recursive: true });
 });
@@ -52,7 +52,7 @@ test("beleg_ergaenzen: Vorschau aendert nichts, Schreiben fuegt nach der Seite e
     assert.ok(!existsSync(join(ordner, "brief.txt")));
     assert.ok(!existsSync(join(inbox, "nachtrag.pdf")));
 
-    const korb = join(abzug.app, "data", "papierkorb", localTodayIso());
+    const korb = join(abzug.papierkorb, localTodayIso());
     const alt = join(korb, "Belege", "Vorsorge", "VS-001_Muster", "2026");
     assert.doesNotMatch(text(join(alt, "brief.pdf")), /Extra/);
     assert.equal(readFileSync(join(alt, "brief.txt"), "utf8"), "alter Zwilling\n");
@@ -107,7 +107,7 @@ test("beleg_ergaenzen: Quelle schon unter Belege/ abgelegt, Verweise zeigen dana
     assert.match(text(join(ordner, "nachtrag.pdf")), /Seite 1[\s\S]*Extra 1[\s\S]*Seite 2/);
     assert.ok(!existsSync(join(ordner, "nachtrag_Seite-2.pdf")));
     assert.ok(!existsSync(join(ordner, "nachtrag_Seite-2.txt")));
-    const korb = join(abzug.app, "data", "papierkorb", localTodayIso(), "Belege", "Vorsorge", "VS-001_Muster", "2026");
+    const korb = join(abzug.papierkorb, localTodayIso(), "Belege", "Vorsorge", "VS-001_Muster", "2026");
     assert.ok(existsSync(join(korb, "nachtrag_Seite-2.pdf")));
     assert.equal(readFileSync(join(korb, "nachtrag_Seite-2.txt"), "utf8"), "Zwilling der Einzelseite\n");
     const nachher = readFileSync(vorsorge, "utf8");
@@ -146,8 +146,8 @@ test("beleg_ergaenzen: falsche Seite, fehlendes Ziel, Nicht-PDF und fremde Pfade
 test("beleg_ergaenzen nur mit Schreibrecht", async () => {
   const s = starteServer(abzug, "lesen");
   try {
-    const r = await s.werkzeug("beleg_ergaenzen", { quelle: "data/inbox/blatt.pdf", ziel: "Belege/Vorsorge/VS-001_Muster/2026/kurz.pdf" });
-    assert.equal(r.isError, true);
+    const r = await s.anfrage("tools/call", { name: "beleg_ergaenzen", arguments: { quelle: "data/inbox/blatt.pdf", ziel: "Belege/Vorsorge/VS-001_Muster/2026/kurz.pdf" } });
+    assert.equal(r.error?.code, -32001);
   } finally {
     await s.beenden();
   }

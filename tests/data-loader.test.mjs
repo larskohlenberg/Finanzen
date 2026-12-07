@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BESTAND_TEILE, DATEN_DATEIEN, ladeGrunddaten, ladeStand, loadFinanceData, parseJsonl } from "../app/data-loader.mjs";
+import { BESTAND_TEILE, DATEN_DATEIEN, ladeGrunddaten, ladeStand, loadFinanceData, modusAusAdresse, parseJsonl } from "../app/data-loader.mjs";
 import { snapshotAusTexten } from "../app/stand.mjs";
+
+test("Modus und Mandant kommen aus der Adresse", () => {
+  assert.deepEqual(modusAusAdresse("/m/MND-002/"), { dataMode: "live", mandant: "MND-002" });
+  assert.deepEqual(modusAusAdresse("/demo/"), { dataMode: "demo", mandant: null });
+  assert.deepEqual(modusAusAdresse("/admin/"), { dataMode: "admin", mandant: null });
+  for (const pfad of ["/", "/unbekannt/", "/%64emo/", "/m/%4dND-001/"]) {
+    assert.deepEqual(modusAusAdresse(pfad), { dataMode: null, mandant: null }, pfad);
+  }
+});
 
 test("parseJsonl parses non-empty lines and ignores blanks", () => {
   assert.deepEqual(parseJsonl('{"a":1}\n\n{"b":2}\n'), [{ a: 1 }, { b: 2 }]);
@@ -83,7 +92,7 @@ test("loadFinanceData laedt die Grunddaten ohne Browser-Cache, Echt standardmaes
 test("loadFinanceData kann Demodaten statt Masterdaten laden", async (t) => {
   const aufrufe = mitFetch(t, () => ok(GRUNDDATEN));
   const data = await loadFinanceData({ dataMode: "demo" });
-  assert.equal(aufrufe[0].pfad, "./api/v1/grunddaten?quelle=demo");
+  assert.equal(aufrufe[0].pfad, "./api/v1/grunddaten");
   assert.equal(data.metadata.dataMode, "demo");
   assert.equal(data.metadata.label, "Demodaten");
 });
@@ -103,7 +112,22 @@ test("ladeStand liest die Kennung je Bestand", async (t) => {
   const aufrufe = mitFetch(t, () => ok({ stand: "abc" }));
   assert.equal(await ladeStand("demo"), "abc");
   assert.equal(await ladeStand("live"), "abc");
-  assert.deepEqual(aufrufe.map((a) => a.pfad), ["./api/v1/stand?quelle=demo", "./api/v1/stand"]);
+  assert.deepEqual(aufrufe.map((a) => a.pfad), ["./api/v1/stand", "./api/v1/stand"]);
   mitFetch(t, () => ok({}));
   await assert.rejects(ladeStand("live"), /keine Standkennung/);
+});
+
+test("unbekannter Browserpfad zeigt Kein Zugang und laedt keinen Bestand", async (t) => {
+  const vorher = { window: globalThis.window, document: globalThis.document, localStorage: globalThis.localStorage, fetch: globalThis.fetch };
+  t.after(() => Object.assign(globalThis, vorher));
+  const app = { innerHTML: "" };
+  globalThis.window = { location: { pathname: "/unbekannt/" } };
+  globalThis.document = { querySelector: () => app };
+  globalThis.localStorage = { getItem: () => null };
+  let abrufe = 0;
+  globalThis.fetch = async () => { abrufe += 1; throw new Error("Unerwarteter Abruf"); };
+  await import("../app/i18n.js");
+  await assert.rejects(import("../app/runtime.mjs"), { status: 404 });
+  assert.match(app.innerHTML, /Kein Zugang/);
+  assert.equal(abrufe, 0);
 });

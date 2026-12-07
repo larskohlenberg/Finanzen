@@ -20,7 +20,7 @@
 import { constants, copyFile, link, lstat, mkdir, readFile, readdir, realpath, rmdir, unlink } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { dataRootFromArg } from "./data-root.mjs";
+import { cliFehler, dataRootFromArg } from "./data-root.mjs";
 import { physisch } from "./lib/datenort.mjs";
 import { beginneLauf } from "./lib/fingerabdruck.mjs";
 import { belegPfadeAusText } from "../belege.mjs";
@@ -279,8 +279,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     : Promise.resolve();
   sperre.then(() => main()).then((bericht) => {
     if (bericht.fehler.length) process.exitCode = 2;
-  }).catch((error) => {
-    console.error(error.message);
-    process.exitCode = 1;
-  });
+  }).catch((error) => cliFehler(error));
 }

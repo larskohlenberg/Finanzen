@@ -13,14 +13,13 @@
 #      FINANZEN_SPERRE_MINUTEN in /etc/finanzen/app.env), Dienst neu starten
 #   5. Rauchtests: Dienst aktiv, HTTP antwortet lokal (ohne Proxy-Header 403),
 #      Daten-Rauchtest mit dem nun laufenden Code
-#   6. Scheitert 4 oder 5: automatischer Ruecksprung auf den vorherigen Commit,
+#   6. Scheitert 4 oder 5: vorherigen Commit und systemd-Drop-in wiederherstellen,
 #      Neustart, Pruefung; Exitcode 1 (Ruecksprung ebenfalls gescheitert: 2)
 # Daten werden dabei nie veraendert; der Ruecksprung braucht darum keine Migration.
 #
-# Datenort: Steht FINANZEN_DATEN=<absoluter Ordner> in der Env-Datei, liegt der
-# Bestand dort (<ordner>/master, ADR 0036) und jedes Node-Werkzeug bekommt den
-# Wert mit; sonst liegt er im Checkout (app/data/master). Kein getrenntes
-# Release-Verzeichnis: die Pruefkopie dient als vorab gepruefter Release.
+# FINANZEN_DATEN nennt die Datenwurzel, sonst <Checkout>/app/data.
+# Pruefung und Schreibsperre gelten je Mandant. Das systemd-Drop-in gibt nur
+# zugang/ und die Inboxen zum Schreiben frei.
 #
 # Installation als root-eigene Kopie, damit der fachliche User das Skript, das
 # root ausfuehrt, nicht aendern kann. Erst in eine root-eigene Datei holen,
@@ -42,6 +41,7 @@ NUTZER="${FINANZEN_NUTZER:-finanzen}"
 DIENST="${FINANZEN_DIENST:-finanzen-app}"
 ENV_DATEI="${FINANZEN_ENV_DATEI:-/etc/finanzen/app.env}"
 SPERRE_WARTEN="${FINANZEN_SPERRE_WARTEN:-120}"
+SYSTEMD_DIR="${FINANZEN_SYSTEMD_DIR:-/etc/systemd/system}"
 
 if [[ "$(id -u)" -ne 0 ]]; then
   echo "Bitte mit sudo aufrufen." >&2
@@ -83,8 +83,37 @@ if [[ -n "$DATEN" ]] && ! [[ "$DATEN" =~ ^/[A-Za-z0-9._/-]+$ ]]; then
   echo "FINANZEN_DATEN in $ENV_DATEI muss ein absoluter Pfad sein (nur A-Z a-z 0-9 . _ / -)." >&2
   exit 1
 fi
-DATENROOT="${FINANZEN_DATENROOT:-${DATEN:+$DATEN/master}}"
-DATENROOT="${DATENROOT:-$VERZ/app/data/master}"
+DATENORT="${DATEN:-$VERZ/app/data}"
+if [[ -e "$DATENORT/master" || -L "$DATENORT/master" ]]; then
+  echo "Altes Layout in $DATENORT. Erst mandanten-umzug.mjs ausfuehren (docs/betrieb.md)." >&2
+  exit 1
+fi
+MANDANTEN=()
+for ordner in "$DATENORT"/mandanten/MND-*; do
+  kennung="${ordner##*/}"
+  if [[ "$kennung" =~ ^MND-[0-9]{3}$ && -d "$ordner/master" && ! -L "$ordner" ]]; then
+    MANDANTEN+=("$kennung")
+  fi
+done
+if [[ ${#MANDANTEN[@]} -eq 0 || ! -d "$DATENORT/zugang" ]]; then
+  echo "Kein Mandantenbestand mit Zugangsdaten in $DATENORT gefunden." >&2
+  exit 1
+fi
+if ! [[ "$DATENORT" =~ ^/[A-Za-z0-9._/-]+$ && "$DIENST" =~ ^[A-Za-z0-9_-]+$ && "$SYSTEMD_DIR" = /* ]]; then
+  echo "Datenort, Dienstname oder systemd-Verzeichnis ungueltig." >&2
+  exit 1
+fi
+for kennung in "${MANDANTEN[@]}"; do
+  inbox="$DATENORT/mandanten/$kennung/inbox"
+  if [[ ! -d "$inbox" || -L "$inbox" || -L "$DATENORT/zugang" ]]; then
+    echo "Inbox oder Zugangsordner fehlt oder ist ein Symlink." >&2
+    exit 1
+  fi
+done
+if [[ -L "$DATENORT/mandanten" ]]; then
+  echo "Der Mandantenordner darf kein Symlink sein." >&2
+  exit 1
+fi
 
 # Vor jeder Aenderung pruefen. Die Werte landen unescaped im JSON: keine
 # Anfuehrungszeichen, kein Backslash, keine Leerzeichen.
@@ -112,17 +141,15 @@ fi
 
 # sudo setzt die Umgebung zurueck: den Datenort ausdruecklich mitgeben.
 als_nutzer() {
-  if [[ -n "$DATEN" ]]; then
-    sudo -u "$NUTZER" -H env "FINANZEN_DATEN=$DATEN" "$@"
-  else
-    sudo -u "$NUTZER" -H "$@"
-  fi
+  sudo -u "$NUTZER" -H env "FINANZEN_DATEN=$DATENORT" "FINANZEN_MANDANT=${MANDANT:-}" "$@"
 }
 g() { als_nutzer git -C "$VERZ" "$@"; }
 
 # --- Zustand fuer Aufraeumen und Ruecksprung --------------------------------
 pruefkopie=""
-sperre_kennung=""
+dropin_sicherung=""
+dropin_gewechselt=""
+SPERREN=()
 sperre_werkzeug=""
 umgeschaltet=""
 fertig=""
@@ -199,6 +226,17 @@ dienst_neu_starten() {
   http_rauchtest
 }
 
+dropin_zuruecksetzen() {
+  if [[ -z "$dropin_gewechselt" ]]; then return 0; fi
+  local alt="$dropin_sicherung/alt.conf"
+  if [[ -e "$alt" || -L "$alt" ]]; then
+    mv -f "$alt" "$DROPIN/schreibrechte.conf" || return 1
+  else
+    rm -f "$DROPIN/schreibrechte.conf" || return 1
+  fi
+  systemctl daemon-reload
+}
+
 ruecksprung() {
   echo "RUECKSPRUNG auf $alt ..." >&2
   local ok=1
@@ -210,7 +248,11 @@ ruecksprung() {
   if [[ -n "$ok" ]]; then
     schreibe_version "$alt_commit" "$(g log -1 --format=%cs "$alt_commit")" "$alt_ref" || ok=""
     schreibe_sitzung || ok=""
-    dienst_neu_starten || ok=""
+    if dropin_zuruecksetzen; then
+      dienst_neu_starten || ok=""
+    else
+      ok=""
+    fi
   fi
   if [[ -n "$ok" ]]; then
     echo "Ruecksprung ok: wieder auf $alt, $DIENST aktiv. Das Update ist NICHT eingespielt." >&2
@@ -226,11 +268,22 @@ aufraeumen() {
   if [[ -z "$fertig" && -n "$umgeschaltet" ]]; then
     ruecksprung || status=2
   fi
-  if [[ -n "$sperre_kennung" ]]; then
-    als_nutzer node "$sperre_werkzeug" freigeben "$DATENROOT" "$sperre_kennung"
-  fi
+  local i
+  for ((i=0; i<${#SPERREN[@]}; i++)); do
+    MANDANT="${MANDANTEN[i]}"
+    als_nutzer node "$sperre_werkzeug" freigeben "$DATENORT/mandanten/$MANDANT/master" "${SPERREN[i]}"
+  done
   if [[ -n "$pruefkopie" ]]; then
     als_nutzer rm -rf "$pruefkopie"
+  fi
+  if [[ -n "$dropin_sicherung" ]]; then
+    local alt="$dropin_sicherung/alt.conf"
+    if [[ $status -eq 2 && -n "$dropin_gewechselt" && ( -e "$alt" || -L "$alt" ) ]]; then
+      echo "Vorheriges Drop-in liegt unter $alt." >&2
+    else
+      rm -f "$alt" "$dropin_sicherung/neu.conf"
+      rmdir "$dropin_sicherung"
+    fi
   fi
   if [[ -z "$fertig" && $status -eq 0 ]]; then status=1; fi
   exit "$status"
@@ -263,7 +316,7 @@ fi
 
 pruefkopie="$(als_nutzer mktemp -d)"
 g archive "$commit" | als_nutzer tar -x -C "$pruefkopie"
-echo "Pruefe ${commit:0:7} ($BRANCH, $datum) gegen $DATENROOT ..."
+echo "Pruefe ${commit:0:7} ($BRANCH, $datum) ..."
 
 # --- 2. Schreibsperre (bis zum Ende) ----------------------------------------
 sperre_werkzeug="$pruefkopie/app/tools/deploy-pruefung.mjs"
@@ -271,34 +324,40 @@ if ! als_nutzer test -f "$sperre_werkzeug"; then
   echo "Neuer Stand hat kein app/tools/deploy-pruefung.mjs; geprueftes Deploy nicht moeglich." >&2
   exit 1
 fi
-echo "Nehme Schreibsperre (wartet bis $SPERRE_WARTEN s auf laufende Schreibvorgaenge) ..."
-if ! sperre_kennung="$(als_nutzer node "$sperre_werkzeug" sperre "$DATENROOT" --pid=$$ --warten="$SPERRE_WARTEN")"; then
-  sperre_kennung=""
-  echo "Schreibsperre nicht erhalten; nichts umgeschaltet." >&2
-  exit 1
-fi
+for MANDANT in "${MANDANTEN[@]}"; do
+  DATENROOT="$DATENORT/mandanten/$MANDANT/master"
+  echo "Nehme Schreibsperre gegen $DATENROOT ..."
+  if ! sperre="$(als_nutzer node "$sperre_werkzeug" sperre "$DATENROOT" --pid=$$ --warten="$SPERRE_WARTEN")"; then
+    echo "Schreibsperre nicht erhalten; nichts umgeschaltet." >&2
+    exit 1
+  fi
+  SPERREN+=("$sperre")
+done
 
 # --- 3. Neuen Code vorab pruefen --------------------------------------------
-if ! fehler_alt="$(validator_fehler "$VERZ")"; then
-  echo "Hinweis: Validator des laufenden Stands liefert kein Ergebnis; Vergleich gegen leeren Altstand." >&2
-  fehler_alt=""
-fi
-if ! fehler_neu="$(validator_fehler "$pruefkopie")"; then
-  echo "Validator des neuen Stands stuerzt ab; nichts umgeschaltet." >&2
-  exit 1
-fi
-neue_fehler="$(LC_ALL=C comm -13 <(printf '%s\n' "$fehler_alt" | sed '/^$/d') <(printf '%s\n' "$fehler_neu" | sed '/^$/d'))"
-if [[ -n "$neue_fehler" ]]; then
-  echo "Der neue Stand meldet $(printf '%s\n' "$neue_fehler" | wc -l | tr -d ' ') neue(n) Validatorfehler; nichts umgeschaltet:" >&2
-  printf '%s\n' "$neue_fehler" | head -n 20 >&2
-  exit 1
-fi
-anzahl_alt="$(printf '%s\n' "$fehler_alt" | sed '/^$/d' | wc -l | tr -d ' ')"
-echo "Validator ok: keine neuen Fehler (bestehende: $anzahl_alt)"
-if ! als_nutzer node "$pruefkopie/app/tools/deploy-pruefung.mjs" rauchtest "$DATENROOT"; then
-  echo "Daten-Rauchtest mit dem neuen Stand gescheitert; nichts umgeschaltet." >&2
-  exit 1
-fi
+for MANDANT in "${MANDANTEN[@]}"; do
+  DATENROOT="$DATENORT/mandanten/$MANDANT/master"
+  if ! fehler_alt="$(validator_fehler "$VERZ")"; then
+    echo "Hinweis: Validator des laufenden Stands liefert kein Ergebnis; Vergleich gegen leeren Altstand." >&2
+    fehler_alt=""
+  fi
+  if ! fehler_neu="$(validator_fehler "$pruefkopie")"; then
+    echo "Validator des neuen Stands stuerzt ab; nichts umgeschaltet." >&2
+    exit 1
+  fi
+  neue_fehler="$(LC_ALL=C comm -13 <(printf '%s\n' "$fehler_alt" | sed '/^$/d') <(printf '%s\n' "$fehler_neu" | sed '/^$/d'))"
+  if [[ -n "$neue_fehler" ]]; then
+    echo "Der neue Stand meldet $(printf '%s\n' "$neue_fehler" | wc -l | tr -d ' ') neue(n) Validatorfehler; nichts umgeschaltet:" >&2
+    printf '%s\n' "$neue_fehler" | head -n 20 >&2
+    exit 1
+  fi
+  anzahl_alt="$(printf '%s\n' "$fehler_alt" | sed '/^$/d' | wc -l | tr -d ' ')"
+  echo "Validator ok: keine neuen Fehler (bestehende: $anzahl_alt)"
+  if ! als_nutzer node "$pruefkopie/app/tools/deploy-pruefung.mjs" rauchtest "$DATENROOT"; then
+    echo "Daten-Rauchtest mit dem neuen Stand gescheitert; nichts umgeschaltet." >&2
+    exit 1
+  fi
+done
 
 # --- 4. Umschalten ----------------------------------------------------------
 umgeschaltet=1
@@ -316,14 +375,36 @@ fi
 schreibe_version "$commit" "$datum" "$BRANCH"
 schreibe_sitzung
 
-# --- 5. Neustart und Rauchtests ---------------------------------------------
+# --- 5. Schreibrechte, Neustart und Rauchtests -------------------------------
+DROPIN="$SYSTEMD_DIR/$DIENST.service.d"
+install -d -m 755 "$DROPIN"
+# Root-eigene Sicherung neben dem Drop-in, damit der Ruecksprung es atomar
+# zuruecklegen kann. Ohne alt.conf war das Drop-in noch nicht vorhanden.
+dropin_sicherung="$(mktemp -d "$DROPIN/.schreibrechte.XXXXXX")"
+if [[ -e "$DROPIN/schreibrechte.conf" || -L "$DROPIN/schreibrechte.conf" ]]; then
+  cp -pP "$DROPIN/schreibrechte.conf" "$dropin_sicherung/alt.conf"
+fi
+{
+  printf '[Service]\nReadWritePaths=\nReadWritePaths=-%s/zugang\n' "$DATENORT"
+  for MANDANT in "${MANDANTEN[@]}"; do
+    printf 'ReadWritePaths=-%s/mandanten/%s/inbox\n' "$DATENORT" "$MANDANT"
+  done
+} >"$dropin_sicherung/neu.conf"
+chmod 644 "$dropin_sicherung/neu.conf"
+dropin_gewechselt=1
+mv -f "$dropin_sicherung/neu.conf" "$DROPIN/schreibrechte.conf"
+systemctl daemon-reload
 if ! dienst_neu_starten; then
   exit 1
 fi
-if ! als_nutzer node "$VERZ/app/tools/deploy-pruefung.mjs" rauchtest "$DATENROOT"; then
-  echo "Daten-Rauchtest nach dem Neustart gescheitert." >&2
-  exit 1
-fi
+for MANDANT in "${MANDANTEN[@]}"; do
+  DATENROOT="$DATENORT/mandanten/$MANDANT/master"
+  if ! als_nutzer node "$VERZ/app/tools/deploy-pruefung.mjs" rauchtest "$DATENROOT" ||
+     ! als_nutzer node "$VERZ/app/tools/deploy-pruefung.mjs" http-stand "$DATENROOT"; then
+    echo "Daten- oder HTTP-Rauchtest fuer $MANDANT nach dem Neustart gescheitert." >&2
+    exit 1
+  fi
+done
 fertig=1
 
 # Neue Skriptfassung im Repo nur melden — root uebernimmt sie nach Pruefung.
@@ -338,18 +419,10 @@ if als_nutzer test -f "$quelle" && ! als_nutzer cmp -s "$quelle" "$(readlink -f 
   } >&2
 fi
 
-# Die Unit liegt als Kopie unter /etc — geaenderte Vorlage nur melden. Mit
-# externem Datenort gehoert in die Kopie ReadWritePaths=<Datenort>/inbox statt
-# des Inbox-Pfads im Checkout (docs/betrieb.md); verglichen wird mit dieser Fassung.
+# Die Unit liegt als Kopie unter /etc. Die Vorlage nur vergleichen.
 vorlage="$VERZ/ops/systemd/$DIENST.service"
-if als_nutzer test -f "$vorlage"; then
-  erwartet="$(als_nutzer cat "$vorlage")"
-  if [[ -n "$DATEN" ]]; then
-    erwartet="${erwartet//"ReadWritePaths=$VERZ/app/data/inbox"/"ReadWritePaths=$DATEN/inbox"}"
-  fi
-  if ! cmp -s <(printf '%s\n' "$erwartet") "/etc/systemd/system/$DIENST.service"; then
-    echo "Hinweis: $vorlage weicht von /etc/systemd/system/$DIENST.service ab (kopieren${DATEN:+, ReadWritePaths=$DATEN/inbox} + daemon-reload)." >&2
-  fi
+if als_nutzer test -f "$vorlage" && ! cmp -s "$vorlage" "$SYSTEMD_DIR/$DIENST.service"; then
+  echo "Hinweis: $vorlage weicht von $SYSTEMD_DIR/$DIENST.service ab (kopieren und daemon-reload)." >&2
 fi
 
 echo "$alt -> ${commit:0:7} ($BRANCH, $datum), $DIENST aktiv, Rauchtests ok"

@@ -99,16 +99,16 @@ test("planInbox: gueltiges und ungueltiges Profil auf derselben Datei sind mehrd
 
 function abzugMit(profile) {
   const abzug = legeAbzugAn();
-  const ordner = join(abzug.app, "data", "import-profile");
+  const ordner = abzug.profile;
   mkdirSync(ordner, { recursive: true });
   for (const [name, inhalt] of Object.entries(profile)) {
     writeFileSync(join(ordner, name), typeof inhalt === "string" ? inhalt : JSON.stringify(inhalt));
   }
-  return { ...abzug, inbox: join(abzug.app, "data", "inbox") };
+  return { ...abzug, inbox: abzug.inbox };
 }
 
 function inboxLauf(abzug) {
-  const r = spawnSync(process.execPath, [join(realpathSync(abzug.app), "tools", "inbox.mjs"), abzug.master, "--schreiben"], { cwd: abzug.wurzel, encoding: "utf8" });
+  const r = spawnSync(process.execPath, [join(realpathSync(abzug.app), "tools", "inbox.mjs"), abzug.master, "--schreiben"], { cwd: abzug.wurzel, encoding: "utf8", env: { ...process.env, ...abzug.umgebung } });
   return { status: r.status, stdout: r.stdout, stderr: r.stderr };
 }
 const bericht = (stdout) => JSON.parse(stdout.slice(stdout.indexOf("{"), stdout.lastIndexOf("}") + 1));

@@ -4,19 +4,16 @@
 // versionierten Demodaten. Ohne lokales Chrome oder Playwright werden die Tests uebersprungen,
 // in der CI (CI=true) schlagen sie fehl.
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, before, describe, test } from "node:test";
 import { createAppServer } from "../app/server.mjs";
+import { legeDatenortAn } from "./hilfe-datenort.mjs";
 import { browserFehlt, starteBrowser } from "./hilfe-browser.mjs";
 
 const fehlt = await browserFehlt();
 
 const appDir = fileURLToPath(new URL("../app", import.meta.url));
 // "Echt" ist im Test eine Kopie der Demodaten (vollstaendiger Bestand).
-const vorlage = fileURLToPath(new URL("../app/data/demo", import.meta.url));
 
 describe("Ablaeufe im Browser", { skip: fehlt ?? false, timeout: 120000 }, () => {
   let server;
@@ -26,13 +23,9 @@ describe("Ablaeufe im Browser", { skip: fehlt ?? false, timeout: 120000 }, () =>
   let tmp;
 
   before(async () => {
-    tmp = mkdtempSync(join(tmpdir(), "finanzen-ablauf-"));
-    cpSync(vorlage, join(tmp, "master"), { recursive: true });
+    tmp = await legeDatenortAn({ mandanten: ["MND-001", "MND-002"] });
     server = createAppServer({
-      appDir,
-      inboxDir: join(tmp, "inbox"),
-      belegeDir: join(tmp, "Belege"),
-      datenDirs: { live: join(tmp, "master"), demo: join(appDir, "data", "demo") },
+      appDir, env: tmp.env, lokal: true,
       log: () => {},
     });
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -44,15 +37,13 @@ describe("Ablaeufe im Browser", { skip: fehlt ?? false, timeout: 120000 }, () =>
   after(async () => {
     await browser?.beende();
     await new Promise((resolve) => server?.close(resolve) ?? resolve());
-    if (tmp) rmSync(tmp, { recursive: true, force: true });
+    await tmp?.aufraeumen();
   });
 
   // App im gewuenschten Modus frisch laden und warten, bis gezeichnet ist.
   async function oeffne(hash = "#/uebersicht", modus = "demo") {
-    await seite.geheZu(`${basis}/`);
-    await seite.werte(`localStorage.setItem("finance-m2-data-mode", ${JSON.stringify(modus)}); true`);
-    // Eigene Query, damit es ein echtes Laden ist und kein Sprung im Dokument.
-    await seite.geheZu(`${basis}/?laden=${Date.now()}${hash}`);
+    const praefix = modus === "demo" ? "demo" : "m/MND-001";
+    await seite.geheZu(`${basis}/${praefix}/?laden=${Date.now()}${hash}`);
     await seite.warteAuf(`document.querySelector("#app .page-title")`, { text: "App gezeichnet" });
   }
 
@@ -154,13 +145,42 @@ describe("Ablaeufe im Browser", { skip: fehlt ?? false, timeout: 120000 }, () =>
     assert.equal(await seite.werte(`Boolean(document.querySelector(".chip.demo"))`), true);
     await seite.klicke(`[data-action="toggle-settings-menu"]`);
     await seite.klicke(`[data-action="set-setting"][data-setting="data-mode"][data-value="live"]`);
-    await seite.warteAuf(`localStorage.getItem("finance-m2-data-mode") === "live" && document.querySelector("#app .page-title") && !document.querySelector(".chip.demo")`, { text: "Echtbestand geladen" });
+    await seite.warteAuf(`location.pathname === "/m/MND-001/" && document.querySelector("#app .page-title") && !document.querySelector(".chip.demo")`, { text: "Echtbestand geladen" });
     const abrufe = await seite.werte(`performance.getEntriesByType("resource").map((e) => e.name).filter((n) => n.includes("/api/v1/grunddaten"))`);
-    assert.ok(abrufe.length > 0 && abrufe.every((n) => !n.includes("quelle=demo")), abrufe.join(" "));
+    assert.ok(abrufe.length > 0 && abrufe.every((n) => new URL(n).pathname.startsWith("/m/MND-001/")), abrufe.join(" "));
+  });
+
+  test("Mandantenwechsel behaelt die Vermoegensseite und zeigt den neuen Namen", async () => {
+    await oeffne("#/vermoegen", "live");
+    await seite.klicke('[data-action="toggle-settings-menu"]');
+    await seite.klicke('[data-setting="mandant"][data-value="MND-002"]');
+    await seite.warteAuf('location.pathname === "/m/MND-002/" && location.hash.startsWith("#/vermoegen") && document.querySelector(".sidebar-meta")?.textContent.includes("Eltern")');
+  });
+
+  test("Verwaltung setzt das Recht und zeigt das Ereignis", async (t) => {
+    const datenort = await legeDatenortAn({ mandanten: ["MND-001", "MND-002"], zugang: { benutzer: [
+      { name: "verwalter", anzeigename: "Verwaltung", admin: true, rechte: {} },
+      { name: "eltern", anzeigename: "Eltern", admin: false, rechte: { "MND-002": "lesen" } },
+    ] } });
+    t.after(() => datenort.aufraeumen());
+    const verwaltung = createAppServer({ appDir, env: datenort.env, proxyIp: "127.0.0.1", log: () => {} });
+    await new Promise((resolve) => verwaltung.listen(0, "127.0.0.1", resolve));
+    t.after(() => new Promise((resolve) => verwaltung.close(resolve)));
+    const kontext = seite.page.context();
+    await kontext.setExtraHTTPHeaders({ "Remote-User": "verwalter" });
+    t.after(() => kontext.setExtraHTTPHeaders({}));
+    await seite.geheZu(`http://127.0.0.1:${verwaltung.address().port}/admin/`);
+    const fach = seite.page.locator('[data-admin-benutzer="eltern"][data-admin-recht="MND-002"]');
+    assert.equal(await fach.inputValue(), "lesen");
+    const gespeichert = seite.page.waitForResponse((r) => new URL(r.url()).pathname === "/admin/api/benutzer" && r.request().method() === "POST");
+    await fach.selectOption("schreiben");
+    assert.equal((await gespeichert).status(), 200);
+    await seite.klicke('[data-kachel="admin-protokoll"]');
+    await seite.warteAuf('document.body.textContent.includes("rechte-geaendert")');
   });
 
   test("Sitzungssperre: nach Inaktivitaet sind die Daten weg und die Seite laedt neu", async () => {
-    await seite.ersetze("/sitzung.json", { body: JSON.stringify({ sperre_minuten: 0.02 }) });
+    await seite.ersetze("/demo/sitzung.json", { body: JSON.stringify({ sperre_minuten: 0.02 }) });
     await oeffne("#/uebersicht");
     await seite.werte("window.__vorDerSperre = true; true");
     // Kein Ereignis mehr: nach gut einer Sekunde sperrt die App und laedt neu.
@@ -168,7 +188,7 @@ describe("Ablaeufe im Browser", { skip: fehlt ?? false, timeout: 120000 }, () =>
   });
 
   test("Abmelden: mit konfigurierter Logout-URL fuehrt der Knopf dorthin", async () => {
-    await seite.ersetze("/sitzung.json", { body: JSON.stringify({ sperre_minuten: 5, abmelden_url: `${basis}/abgemeldet` }) });
+    await seite.ersetze("/demo/sitzung.json", { body: JSON.stringify({ sperre_minuten: 5, abmelden_url: `${basis}/abgemeldet` }) });
     await oeffne("#/uebersicht");
     await seite.klicke(`.sidebar [data-action="abmelden"]`);
     await seite.warteAuf(`location.pathname === "/abgemeldet"`, { text: "Zur Logout-URL" });

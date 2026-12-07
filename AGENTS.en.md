@@ -7,7 +7,7 @@
 ## What this is about
 With this repo, a person without prior knowledge builds their **private financial model**: all accounts and transactions in one place, categorised in a traceable way, plus liquidity, net worth, provisions and scenarios in a local web app. This is not financial, tax or investment advice.
 
-The division of labour: **recognising and proposing is your judgement, matching and computing is done by the tools.** You read statements, convert them into the standard format, research evidence for categories and create rules. The tools in `app/tools/` import, detect duplicates, apply rules, approve, check and compute. The web app never writes data, it only displays; the one exception is uploading files into the inbox.
+The division of labour: **recognising and proposing is your judgement, matching and computing is done by the tools.** You read statements, convert them into the standard format, research evidence for categories and create rules. The tools in `app/tools/` import, detect duplicates, apply rules, approve, check and compute. The web app reads financial data and writes uploads to the client inbox. Its administration area manages access rights. The security log records access events.
 
 ## How to talk to the user
 - **Roadmap first.** At the start, show the stages as a short numbered list and say at each stage where you are (“Step 2 of 5: Setup”).
@@ -20,9 +20,11 @@ The division of labour: **recognising and proposing is your judgement, matching 
 1. **Real financial data never goes into the repo**, neither into the current state nor into the history. `app/data/**` (except `app/data/demo/`) and `app/Belege/**` are excluded from Git. Prose leaks too: names, addresses, amounts, places, IBANs, bank and merchant names do not belong in docs, tests, commit messages or PR descriptions. Search the outgoing diff for them before every push. Concrete values belong in `agent_log.jsonl` inside the data set.
 2. **Writing tools are a preview without a flag.** Only `--schreiben` (or `--anwenden`; via MCP `schreiben: true`) writes. Look at the preview first, then write, preferably with the preview's fingerprint (`--fingerabdruck=...`, via MCP `fingerabdruck`).
 3. **The validator runs after every write.** On a hard validation error, stop and fix it before continuing.
-4. **The data set is always named explicitly.** Real data: `data/master`. Made-up sample data: `data/demo`. Never guess, never assume a default. Never write real data into `data/demo`.
+4. **Always name the client and data set explicitly.** For real data, set `FINANZEN_MANDANT` to the client ID and use `data/master`. For made-up sample data, use `data/demo`. Never guess. Never write real data into `data/demo`.
 5. **Amounts are decimal strings** (`"-12.34"`), computed in cents. Never floating point.
 6. **Rules only with evidence.** A categorisation rule needs evidence (evidence ladder E1–E4 in `app/docs/agent-context.md`). What remains without evidence, you estimate as a single proposal; `KAT-012` “Noch zu klaeren” (still to be clarified) only if no category is plausible. Rules grow out of this user's data. Never copy them from the demo data or another data set.
+
+**Keep client knowledge separate.** Put case facts and rules in that client's store and `agent_log.jsonl`. Keep only working practices and operations in global memory and `AGENTS.local.md`.
 
 ## Roadmap for a new installation
 Show the user these five stages at the start. After each stage: summary and “Ready for the next step?”.
@@ -33,12 +35,12 @@ Show the user these five stages at the start. After each stage: summary and “R
    - **Will you keep working with Git?** Local only, your own fork, or a server? Reason: the operating rules depend on it, especially the protection against accidentally publishing data.
 2. **Setup.**
    - Check Node.js (`node --version`, 22 or newer; otherwise have the user install it from nodejs.org), then run `npm install` (fetches Playwright for the browser tests) and `npm test` as a smoke test.
-   - Start the app (`node app/server.mjs`, then open http://127.0.0.1:8000) and switch the selector at the top right to **Demo**. This shows the user where the journey is going. The app can be switched to English; the selector then reads Live/Demo instead of Echt/Demo.
-   - Create the user's own data set: `node app/tools/neuer-bestand.mjs data/master` as a preview, then with `--schreiben`. Afterwards `npm run validate:master`. The data set starts with basic categories and no rules. Switch the app back to **Echt** (Live).
-   - **Connect the MCP server** if your program supports it: `node app/mcp/server.mjs data/master --recht=schreiben` as a stdio server named `finanzen`. For Claude Code, copy `.mcp.json.beispiel` to `.mcp.json`; other programs have their own settings for this. From then on every step runs through the `finanzen` tools (mapping CLI → tool in `app/docs/agent-context.md`). Without MCP you use the CLIs.
+   - Start the app (`node app/server.mjs --lokal`, then open http://127.0.0.1:8000/demo/). This shows the user where the journey is going. The app can be switched to English; the selector then reads Live/Demo instead of Echt/Demo.
+   - Create the first client. Preview with `node app/tools/neuer-mandant.mjs --name=Household --admin=<name>`, then add `--schreiben`. The admin name matches the Authelia username for proxy mode. Run `FINANZEN_MANDANT=MND-001 npm run validate:master` and switch the app to **Live**.
+   - **Connect the MCP server** if your program supports it: `node app/mcp/server.mjs data/master --mandant=MND-001 --benutzer=<name> --recht=schreiben` as a stdio server named `finanzen`. For Claude Code, copy `.mcp.json.beispiel` to `.mcp.json`; other programs have their own settings for this. From then on every step runs through the `finanzen` tools (mapping CLI → tool in `app/docs/agent-context.md`). Without MCP you use the CLIs.
    - **Create `AGENTS.local.md`** from the template below, with the answers from stage 1. Briefly show the user what it says.
 3. **Master data.** People, accounts and, if wanted, custom categories following `app/docs/skills/stammdaten-erfassung-agent.md`. Take over account balances as anchors only with evidence (a dated statement).
-4. **First import.** The user puts exports into `app/data/inbox/` (or uploads them in the app). Then run the pass described in `app/docs/skills/import-durchlauf.md`: normalise, create rules, approve, review. Show the review report in full and go through it with the user. Most rules are created during the first import; that takes a while.
+4. **First import.** The user puts exports into `app/data/mandanten/<id>/inbox/` (or uploads them in the app). Then run the pass described in `app/docs/skills/import-durchlauf.md`: normalise, create rules, approve, review. Show the review report in full and go through it with the user. Most rules are created during the first import; that takes a while.
 5. **Extend.** Ask what the user is interested in and only tackle that:
    - recurring payments (rent, salary, subscriptions): `app/docs/skills/regelzahlung-agent.md`
    - property, loans, other assets: `app/docs/skills/stammdaten-erfassung-agent.md`
@@ -54,7 +56,7 @@ The file is excluded from Git and belongs to this installation only. Keep it sho
 # Operating rules of this installation
 
 ## Data
-- Data set: data/master (real data). Demo data only for trying things out.
+- Client: <ID>. Data set: data/master (real data). Demo data only for trying things out.
 - Access: <local via CLI | local MCP server "finanzen" | MCP server via SSH on <server>>
 - After import, documents are filed under app/Belege/<area>/ with descriptive names.
 
@@ -74,6 +76,7 @@ The file is excluded from Git and belongs to this installation only. Keep it sho
 ## Map
 | File | Content |
 |---|---|
+| `app/zugang/` | Client identifiers, access rights, access files, and the security log. |
 | `app/mcp/vertrag.mjs` | Agent contract: short mandatory rules (MCP instructions and head of agent-context) and tools grouped by task. Change it, then run `node app/mcp/vertrag.mjs --schreiben`. |
 | `app/docs/agent-context.md` | **Operational truth**: status, provenance, categorisation, evidence ladder, validation, agent log, mapping CLI → MCP tool. Read before any data work; not needed for pure analysis. |
 | `app/docs/skills/import-durchlauf.md` | **The standard path**: from raw file to approved data in one pass. |
@@ -125,7 +128,7 @@ For Claude Code the first two are ready in `.claude/agents/` (`import-normalisie
 - No build pipeline. Server and tools need only Node.js, no runtime dependencies. The only development dependency is Playwright (`playwright-core`, pinned) for the browser tests (ADR 0038). The only third-party library in the browser is Vanilla Calendar Pro for date picking, as an unmodified copy in `app/vendor/` (ADR 0039). Further packages or libraries only after asking the user.
 - The data set is always an argument (`dataRootFromArg` from `app/tools/data-root.mjs`), never hard-coded.
 - Amounts via `toCents` from `app/tools/lib/text.mjs`.
-- Private project, **no enterprise patterns**: no audit logs, no append-only, no version fields. The Git history is trail enough.
+- Private project, **no enterprise patterns**: no audit logs for financial data (access has a security log, ADR 0042), no append-only, no version fields. The Git history is trail enough.
 - Test data is made up. Never real IBANs, names or amounts in `tests/`.
 - Commit messages in German, without umlauts (`ue`, `ae`, `oe`, `ss`).
 - Larger decisions as an ADR in `docs/adr/`, including rejected alternatives.

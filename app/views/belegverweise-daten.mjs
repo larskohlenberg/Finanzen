@@ -14,7 +14,7 @@ const KEINE = Object.freeze({});
 let stand = null;
 
 export function verweise() {
-  const pfad = `./api/v1/belegverweise${state.dataMode === "demo" ? "?quelle=demo" : ""}`;
+  const pfad = `./api/v1/belegverweise`;
   // Eine Antwort des vorigen Stands (veraltet) zaehlt nicht.
   const { antwort, veraltet } = cache.hole(pfad);
   const buchungen = (!veraltet && antwort?.buchungen) || KEINE;

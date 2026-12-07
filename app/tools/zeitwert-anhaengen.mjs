@@ -9,7 +9,7 @@
 //   ein Auszug wurde falsch abgelesen). Ein zweiter, anderer Wert am selben Tag
 //   waere ohnehin ein Validatorfehler.
 import { fileURLToPath } from "node:url";
-import { pflichtDatenroot } from "./data-root.mjs";
+import { cliFehler, pflichtDatenroot } from "./data-root.mjs";
 import { beginneLauf } from "./lib/fingerabdruck.mjs";
 import { meldeNachSchreiben, validatorBefunde } from "./lib/validator-befund.mjs";
 import { argJson, argWert, liesJsonl, protokolliere, schreibeJsonl } from "./lib/bestand-datei.mjs";
@@ -93,8 +93,5 @@ async function main() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main().catch((error) => {
-    console.error(error.message);
-    process.exitCode = 1;
-  });
+  main().catch((error) => cliFehler(error));
 }

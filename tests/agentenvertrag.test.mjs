@@ -26,7 +26,7 @@ test("instructions sind die kurze Pflichtanleitung aus der Vertragsquelle", asyn
     const text = init.result.instructions;
     for (const regel of PFLICHT) assert.ok(text.includes(regel.text), regel.id);
     assert.ok(text.length < 2200, `zu lang: ${text.length}`);
-    assert.equal(text, pflichtAnleitung({ datenrootRel: "data/master", recht: "schreiben" }));
+    assert.equal(text, pflichtAnleitung({ datenrootRel: "data/master", recht: "schreiben", mandant: "MND-001" }));
   } finally {
     await s.beenden();
   }

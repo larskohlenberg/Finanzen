@@ -11,7 +11,6 @@ const cache = erstelleApiCache({ maxEintraege: 4 });
 // -> { antwort, fehler, laedt, veraltet }
 export function kontenAntwort(heute) {
   const suche = new URLSearchParams();
-  if (state.dataMode === "demo") suche.set("quelle", "demo");
   suche.set("heute", heute);
   return cache.hole(`./api/v1/konten?${suche}`);
 }

@@ -7,7 +7,7 @@
 ## Worum es geht
 Mit diesem Repo baut ein Mensch ohne Vorwissen sein **privates Finanzmodell** auf: alle Konten und Buchungen an einem Ort, nachvollziehbar kategorisiert, dazu Liquidität, Vermögen, Vorsorge und Szenarien in einer lokalen Web-App. Das ist keine Finanz-, Steuer- oder Anlageberatung.
 
-Die Arbeitsteilung: **Erkennen und Vorschlagen ist dein Urteil, Matchen und Rechnen machen die Werkzeuge.** Du liest Kontoauszüge, bringst sie in das Standardformat, recherchierst Belege für Kategorien und legst Regeln an. Die Werkzeuge in `app/tools/` importieren, erkennen Dubletten, wenden Regeln an, geben frei, prüfen und rechnen. Die Web-App schreibt nie Daten, sie zeigt nur an; einzige Ausnahme ist das Hochladen von Dateien in die Inbox.
+Die Arbeitsteilung: **Erkennen und Vorschlagen ist dein Urteil, Matchen und Rechnen machen die Werkzeuge.** Du liest Kontoauszüge, bringst sie in das Standardformat, recherchierst Belege für Kategorien und legst Regeln an. Die Werkzeuge in `app/tools/` importieren, erkennen Dubletten, wenden Regeln an, geben frei, prüfen und rechnen. Die Web-App liest den Finanzbestand. Uploads gehen in die Mandanten-Inbox. Die Verwaltung pflegt Zugangsrechte, das Sicherheitsprotokoll hält Zugriffe fest.
 
 ## Gesprächsführung
 - **Erst der Fahrplan.** Zeig zu Beginn die Etappen als kurze nummerierte Liste und sag bei jeder Etappe, wo ihr steht („Schritt 2 von 5: Einrichten“).
@@ -20,9 +20,11 @@ Die Arbeitsteilung: **Erkennen und Vorschlagen ist dein Urteil, Matchen und Rech
 1. **Echte Finanzdaten kommen nie ins Repo**, weder in den Stand noch in die Historie. `app/data/**` (außer `app/data/demo/`) und `app/Belege/**` sind von Git ausgeschlossen. Auch Prosa leckt: Namen, Adressen, Beträge, Orte, IBANs, Bank- und Händlernamen gehören nicht in Doku, Tests, Commit-Texte oder PR-Beschreibungen. Vor jedem Push den ausgehenden Diff darauf durchsuchen. Konkrete Werte gehören ins `agent_log.jsonl` im Datenbestand.
 2. **Schreibende Werkzeuge sind ohne Flag eine Vorschau.** Erst `--schreiben` (bzw. `--anwenden`, im MCP `schreiben: true`) schreibt. Erst Vorschau ansehen, dann schreiben, am besten mit dem Fingerabdruck der Vorschau (`--fingerabdruck=...`, im MCP `fingerabdruck`).
 3. **Nach jedem Schreiben läuft der Validator.** Bei einem harten Validierungsfehler anhalten und den Fehler beheben, bevor es weitergeht.
-4. **Der Datenbestand ist immer ausdrücklich benannt.** Echtdaten: `data/master`. Erfundene Beispieldaten: `data/demo`. Nie raten, nie einen Default annehmen. Auf `data/demo` nie echte Daten schreiben.
+4. **Mandant und Datenbestand sind immer ausdrücklich benannt.** Für Echtdaten z. B. `FINANZEN_MANDANT=MND-001` und `data/master`. Für erfundene Beispiele `data/demo` ohne Mandant. Nie raten. Auf `data/demo` nie echte Daten schreiben.
 5. **Beträge sind Decimal-Strings** (`"-12.34"`), gerechnet wird in Cent. Nie Gleitkomma.
 6. **Regeln nur mit Beleg.** Eine Kategorisierungsregel braucht einen Beleg (Belegleiter E1–E4 in `app/docs/agent-context.md`). Was ohne Beleg bleibt, schätzt du als Einzelvorschlag; `KAT-012` „Noch zu klären“ nur, wenn keine Kategorie plausibel ist. Regeln entstehen aus dem Bestand dieses Nutzers. Übernimm sie nie aus den Demodaten oder einem anderen Bestand.
+
+**Wissen trennen.** Fakten über Personen und Regeln eines Mandanten gehören nur in dessen Datenbestand und `agent_log.jsonl`. Globales Gedächtnis und `AGENTS.local.md` enthalten Arbeitsweise und Betrieb.
 
 ## Fahrplan für eine neue Installation
 Diese fünf Etappen zeigst du dem Nutzer zu Beginn. Nach jeder Etappe: Zusammenfassung und „Bereit für den nächsten Schritt?“.
@@ -33,12 +35,12 @@ Diese fünf Etappen zeigst du dem Nutzer zu Beginn. Nach jeder Etappe: Zusammenf
    - **Arbeitest du mit Git weiter?** Nur lokal, ein eigener Fork oder ein Server? Grund: Davon hängen die Betriebsregeln ab, besonders der Schutz vor versehentlich veröffentlichten Daten.
 2. **Einrichten.**
    - Node.js prüfen (`node --version`, 22 oder neuer; sonst von nodejs.org installieren lassen), dann `npm install` (lädt Playwright für die Browsertests) und `npm test` als Funktionsprobe.
-   - Die App starten (`node app/server.mjs`, dann http://127.0.0.1:8000 öffnen) und oben rechts in der Auswahl auf **Demo** stellen. So sieht der Nutzer, wohin die Reise geht.
-   - Den eigenen Datenbestand anlegen: `node app/tools/neuer-bestand.mjs data/master` als Vorschau, dann mit `--schreiben`. Danach `npm run validate:master`. Der Bestand startet mit Grundkategorien und ohne Regeln. In der App wieder auf **Echt** stellen.
-   - **MCP-Server einbinden**, wenn dein Programm das kann: `node app/mcp/server.mjs data/master --recht=schreiben` als stdio-Server namens `finanzen`. Für Claude Code `.mcp.json.beispiel` nach `.mcp.json` kopieren; andere Programme haben eigene Einstellungen dafür. Danach laufen alle Schritte über die Tools `finanzen` (Zuordnung CLI → Tool in `app/docs/agent-context.md`). Ohne MCP nutzt du die CLIs.
+   - Die App starten (`node app/server.mjs --lokal`, dann http://127.0.0.1:8000/demo/ öffnen). So sieht der Nutzer, wohin die Reise geht.
+   - Den ersten Mandanten anlegen. `node app/tools/neuer-mandant.mjs --name=Haushalt --admin=<name>` als Vorschau ausführen, dann mit `--schreiben`. Der Adminname entspricht dem Authelia-Benutzernamen für den Proxybetrieb. Anschließend den Bestand mit `FINANZEN_MANDANT=MND-001 npm run validate:master` prüfen und in der App auf **Echt** wechseln.
+   - **MCP-Server einbinden**, wenn dein Programm das kann: `node app/mcp/server.mjs data/master --mandant=MND-001 --benutzer=<name> --recht=schreiben` als stdio-Server namens `finanzen`. Für Claude Code `.mcp.json.beispiel` nach `.mcp.json` kopieren; andere Programme haben eigene Einstellungen dafür. Danach laufen alle Schritte über die Tools `finanzen` (Zuordnung CLI → Tool in `app/docs/agent-context.md`). Ohne MCP nutzt du die CLIs.
    - **`AGENTS.local.md` anlegen** nach der Vorlage unten, mit den Antworten aus Etappe 1. Dem Nutzer kurz zeigen, was drinsteht.
 3. **Stammdaten.** Personen, Konten und, falls gewünscht, eigene Kategorien nach `app/docs/skills/stammdaten-erfassung-agent.md`. Kontostände nur mit Beleg als Anker übernehmen (Auszug mit Datum).
-4. **Erster Import.** Der Nutzer legt Exporte nach `app/data/inbox/` (oder lädt sie in der App hoch). Dann der Durchlauf nach `app/docs/skills/import-durchlauf.md`: normalisieren, verregeln, freigeben, prüfen. Den Prüfbericht vollständig zeigen und mit dem Nutzer durchgehen. Beim ersten Import entstehen die meisten Regeln; das dauert eine Weile.
+4. **Erster Import.** Der Nutzer legt Exporte nach `app/data/mandanten/<Kennung>/inbox/` (oder lädt sie in der App hoch). Dann der Durchlauf nach `app/docs/skills/import-durchlauf.md`: normalisieren, verregeln, freigeben, prüfen. Den Prüfbericht vollständig zeigen und mit dem Nutzer durchgehen. Beim ersten Import entstehen die meisten Regeln; das dauert eine Weile.
 5. **Ausbauen.** Fragen, was den Nutzer interessiert, und nur das angehen:
    - Regelzahlungen (Miete, Gehalt, Abos): `app/docs/skills/regelzahlung-agent.md`
    - Immobilien, Darlehen, weitere Vermögenswerte: `app/docs/skills/stammdaten-erfassung-agent.md`
@@ -54,7 +56,7 @@ Die Datei ist von Git ausgeschlossen und gehört nur dieser Installation. Halte 
 # Betriebsregeln dieser Installation
 
 ## Daten
-- Datenbestand: data/master (Echtdaten). Demodaten nur zum Ausprobieren.
+- Mandant: <Kennung>. Datenbestand: data/master (Echtdaten). Demodaten nur zum Ausprobieren.
 - Zugriff: <lokal per CLI | lokaler MCP-Server "finanzen" | MCP-Server per SSH auf <Server>>
 - Belege werden nach dem Import unter app/Belege/<Bereich>/ abgelegt und sprechend benannt.
 
@@ -74,6 +76,7 @@ Die Datei ist von Git ausgeschlossen und gehört nur dieser Installation. Halte 
 ## Landkarte
 | Datei | Inhalt |
 |---|---|
+| `app/zugang/` | Mandantenkennung, Zugriffsrechte, Zugangsdaten und Sicherheitsprotokoll. |
 | `app/mcp/vertrag.mjs` | Agentenvertrag: Pflicht in Kuerze (MCP-Anleitung und Kopf von agent-context) und Werkzeuge nach Aufgaben. Aendern, dann `node app/mcp/vertrag.mjs --schreiben`. |
 | `app/docs/agent-context.md` | **Operative Wahrheit**: Status, Herkunft, Kategorisierung, Belegleiter, Validierung, Agentenprotokoll, Zuordnung CLI → MCP-Tool. Vor jeder Datenarbeit lesen; für reine Auswertungen nicht nötig. |
 | `app/docs/skills/import-durchlauf.md` | **Der Standardweg**: Rohdatei bis freigegebener Bestand in einem Lauf. |
@@ -93,7 +96,7 @@ Die Datei ist von Git ausgeschlossen und gehört nur dieser Installation. Halte 
 Für reine Auswertungen („Wie stehen wir?“) brauchst du keine Vorlektüre: Werkzeug `kennzahlen`, `status`, `transaktionen_abfragen` oder `pruefbericht`.
 
 ## Werkzeuge
-Alle unter `app/tools/`, jeweils mit dem Datenbestand als Argument. Die wichtigsten:
+Alle unter `app/tools/`, jeweils mit dem Datenbestand als Argument. Für die Beispiele mit `data/master` den Mandanten ausdrücklich als `FINANZEN_MANDANT` setzen. Die wichtigsten:
 
 | Aufruf | Wozu |
 |---|---|
@@ -125,7 +128,7 @@ Für Claude Code liegen die ersten beiden fertig in `.claude/agents/` (`import-n
 - Keine Build-Pipeline. Server und Werkzeuge brauchen nur Node.js, keine Laufzeitabhängigkeiten. Einzige Entwicklungsabhängigkeit ist Playwright (`playwright-core`, feste Version) für die Browsertests (ADR 0038). Im Browser läuft als einzige Fremdbibliothek Vanilla Calendar Pro für die Datumsauswahl, als unveränderte Kopie in `app/vendor/` (ADR 0039). Weitere Pakete oder Bibliotheken nur nach Rückfrage beim Nutzer.
 - Der Datenbestand ist immer ein Argument (`dataRootFromArg` aus `app/tools/data-root.mjs`), nie fest im Code.
 - Beträge über `toCents` aus `app/tools/lib/text.mjs`.
-- Privates Projekt, **keine Enterprise-Muster**: keine Audit-Logs, kein Append-Only, keine Versionsfelder. Die Git-Historie ist Spur genug.
+- Privates Projekt, **keine Enterprise-Muster**: keine Audit-Logs für Finanzdaten (das Sicherheitsprotokoll des Zugriffsbereichs ist in ADR 0042 geregelt), kein Append-Only, keine Versionsfelder. Die Git-Historie ist Spur genug.
 - Testdaten sind erfunden. Nie echte IBANs, Namen oder Beträge in `tests/`.
 - Commit-Texte auf Deutsch, ohne Umlaute (`ue`, `ae`, `oe`, `ss`).
 - Größere Entscheidungen als ADR in `docs/adr/`, mit verworfenen Alternativen.

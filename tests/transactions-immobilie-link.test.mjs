@@ -9,6 +9,7 @@ globalThis.localStorage = {
   setItem: () => {},
 };
 globalThis.window = globalThis;
+globalThis.location = { ...globalThis.location, pathname: "/demo/" };
 globalThis.fetch = async (path) => {
   const bestand = bestandAntwort(path);
   if (bestand) return bestand;

@@ -27,8 +27,9 @@ globalThis.document = {
   querySelector: (selector) => selector === "#app" ? app : null,
 };
 document.activeElement = document.body;
-globalThis.localStorage = { getItem: (key) => (key === "finance-m2-data-mode" ? "demo" : null), setItem: () => {} };
+globalThis.localStorage = { getItem: () => null, setItem: () => {} };
 globalThis.window = globalThis;
+globalThis.location = { ...globalThis.location, pathname: "/demo/" };
 globalThis.fetch = async (path) => {
   const bestand = bestandAntwort(path, { daten: appDaten });
   if (bestand) return bestand;
@@ -40,7 +41,7 @@ globalThis.fetch = async (path) => {
     text: async () => body,
   };
 };
-globalThis.location = { hash: "" };
+globalThis.location = { pathname: "/demo/", hash: "" };
 const historyCalls = [];
 globalThis.history = {
   pushState(state, title, hash) {

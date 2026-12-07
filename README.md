@@ -34,7 +34,7 @@ Der Agent zeigt dir erst die App mit erfundenen Beispieldaten, legt dann deinen 
 Daten liegen als einfache JSON-Dateien vor, die gegen Schemas geprüft werden. Jedes schreibende Werkzeug zeigt ohne ausdrückliche Freigabe nur eine Vorschau, nach jedem Schreiben läuft der Validator.
 
 ## Datenschutz
-- Deine Daten liegen in `app/data/master/` und `app/Belege/` auf deinem Rechner. Beide Ordner sind von Git ausgeschlossen.
+- Deine Daten liegen in `app/data/mandanten/<Kennung>/` auf deinem Rechner. Der Ordner ist von Git ausgeschlossen.
 - Was der Agent liest, um Buchungen und Belege zu verstehen, geht an das KI-Modell deines Agenten.
 - Arbeitest du mit einem eigenen Fork: Prüfe vor jedem Push, dass keine echten Daten im Diff stehen, auch nicht in Doku, Tests oder Commit-Texten.
 
@@ -47,8 +47,10 @@ Keine Build-Pipeline. Die App selbst braucht nur Node.js; einzige Entwicklungsab
 ```bash
 npm install
 npm test
-node app/server.mjs
+node app/server.mjs --lokal
 ```
+
+Die Demo ist unter `http://127.0.0.1:8000/demo/` erreichbar.
 
 Fachbegriffe stehen in [CONTEXT.md](CONTEXT.md), Entscheidungen samt verworfener Alternativen in [docs/adr/](docs/adr/), die Betriebsanweisungen für Agenten in [app/docs/](app/docs/).
 

@@ -27,7 +27,6 @@ const cache = erstelleApiCache({ maxEintraege: 4 });
 
 function vermoegenAntwort(heute) {
   const suche = new URLSearchParams();
-  if (state.dataMode === "demo") suche.set("quelle", "demo");
   suche.set("heute", heute);
   return cache.hole(`./api/v1/vermoegen?${suche}`);
 }

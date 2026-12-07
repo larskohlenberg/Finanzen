@@ -18,7 +18,6 @@ const cache = erstelleApiCache({ maxEintraege: 8 });
 
 function liquiditaetAntwort(heute) {
   const suche = new URLSearchParams();
-  if (state.dataMode === "demo") suche.set("quelle", "demo");
   suche.set("heute", heute);
   if (state.liquiditaet.bisDatum) suche.set("bis", state.liquiditaet.bisDatum);
   suche.set("granularitaet", state.liquiditaet.granularitaet);

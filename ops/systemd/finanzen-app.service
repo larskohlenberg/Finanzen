@@ -19,11 +19,10 @@ ExecStart=/usr/bin/node /opt/finanzen/app/server.mjs --host ${FINANZEN_HOST} --p
 Restart=on-failure
 RestartSec=5
 
-# Haertung: alles read-only ausser der Inbox. Mit externem Datenort
-# (FINANZEN_DATEN in app.env) stattdessen ReadWritePaths=<Datenort>/inbox.
+# Haertung: Schreibrechte fuer zugang/ und je Mandanten-Inbox kommen
+# aus dem von finanzen-aktualisieren erzeugten Drop-in.
 NoNewPrivileges=true
 ProtectSystem=strict
-ReadWritePaths=/opt/finanzen/app/data/inbox
 ProtectHome=true
 PrivateTmp=true
 ProtectKernelTunables=true

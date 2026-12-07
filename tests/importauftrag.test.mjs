@@ -36,16 +36,16 @@ const PROFIL = {
 
 function abzugMitProfil() {
   const abzug = legeAbzugAn();
-  const profile = join(abzug.app, "data", "import-profile");
+  const profile = abzug.profile;
   mkdirSync(profile, { recursive: true });
   writeFileSync(join(profile, "test-auftrag.json"), JSON.stringify(PROFIL));
-  return { ...abzug, inbox: join(abzug.app, "data", "inbox") };
+  return { ...abzug, inbox: abzug.inbox };
 }
 
 const csv = (...zeilen) => ["Datum;Betrag;Name;Zweck", ...zeilen].join("\n") + "\n";
 const sha = (text) => createHash("sha256").update(text).digest("hex");
 function inboxLauf(abzug, schreiben = true) {
-  const r = spawnSync(process.execPath, [join(realpathSync(abzug.app), "tools", "inbox.mjs"), abzug.master, ...(schreiben ? ["--schreiben"] : [])], { cwd: abzug.wurzel, encoding: "utf8" });
+  const r = spawnSync(process.execPath, [join(realpathSync(abzug.app), "tools", "inbox.mjs"), abzug.master, ...(schreiben ? ["--schreiben"] : [])], { cwd: abzug.wurzel, encoding: "utf8", env: { ...process.env, ...abzug.umgebung } });
   return { status: r.status, stdout: r.stdout, stderr: r.stderr };
 }
 const bericht = (stdout) => JSON.parse(stdout.slice(stdout.indexOf("{"), stdout.lastIndexOf("}") + 1));

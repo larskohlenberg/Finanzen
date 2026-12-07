@@ -16,7 +16,6 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { ersetzeVerweise } from "../tools/belege-umziehen.mjs";
 import { ersetzeDatei } from "../tools/lib/datei.mjs";
-import { GENERATIONEN, ZEIGER } from "../tools/lib/generationen.mjs";
 import { mitLesestand } from "../tools/lib/lesestand.mjs";
 import { UMGEBUNG as SPERRE_UMGEBUNG } from "../tools/lib/schreibsperre.mjs";
 import { BESTAND_UMGEBUNG, ENTWURF_UMGEBUNG } from "../tools/lib/schreiblauf.mjs";
@@ -26,7 +25,7 @@ import { localTodayIso } from "../liquiditaet.mjs";
 import { abfragen } from "./abfrage.mjs";
 import { pruefeArgumente } from "./argumente.mjs";
 import { istKalenderdatum, kennzahlenText, planIstText } from "./kennzahlen.mjs";
-import { LESE_WURZELN, PfadFehler, bestandWurzeln, loesePfad, logisch, physisch, physischeWurzeln, pruefeEndung, pruefeKeinAktiverTyp } from "./pfade.mjs";
+import { LESE_WURZELN, PfadFehler, bestandWurzeln, loesePfad, logisch, physisch, physischeWurzeln, pruefeEndung, pruefeKeinAktiverTyp, suchGeneration } from "./pfade.mjs";
 import { erwarteterStand, mitRollback, werkzeugName } from "./schreiben.mjs";
 import { rueckgaengigSchreiben, rueckgaengigVorschau } from "../tools/rueckgaengig.mjs";
 import { verlaufBericht } from "../tools/verlauf.mjs";
@@ -574,7 +573,7 @@ const status = {
   async ausfuehren(ctx) {
     // Einmal laden, fuer Zaehler und Validator.
     /** @type {Record<string, any>} */
-    const bericht = { datenroot: ctx.datenrootRel, recht: ctx.recht, ...(ctx.release ? { version: releaseStand(ctx) } : {}) };
+    const bericht = { datenroot: ctx.datenrootRel, recht: ctx.recht, mandant: ctx.mandant ?? null, mandantenname: ctx.mandantenname ?? null, ...(ctx.release ? { version: releaseStand(ctx) } : {}) };
     let validator;
     let importauftraege = null;
     try {
@@ -810,46 +809,24 @@ function globZuRegex(muster) {
   return new RegExp(`^${re}$`, "i");
 }
 
-// Ein Ordner ist die Basis eines Generationsbestands, wenn er den Zeiger und
-// den Generationsordner enthaelt (ADR 0035).
-async function istGenerationsBasis(ordner) {
-  const zeiger = await lstat(path.join(ordner, ZEIGER)).catch(() => null);
-  return Boolean(zeiger?.isSymbolicLink()) && Boolean((await stat(path.join(ordner, GENERATIONEN)).catch(() => null))?.isDirectory());
-}
-
 // Liefert { echt, relativ }: echt ist die gelesene Datei, relativ der Pfad, den
-// das Werkzeug zeigt. Ein Generationsbestand wird nur mit seiner aktuellen
-// Generation durchsucht, unter dem Namen des Datenroots (data/master ist nach
-// der Migration ein Symlink auf <basis>/aktuell, die Basis liegt daneben);
-// alte Generationen und eine schon besuchte Generation werden uebersprungen.
+// das Werkzeug zeigt. Nur der Sitzungsbestand wird als Generationsbestand
+// durchsucht, unter dem Namen des Datenroots. Andere Symlinks bleiben aussen vor.
 // Generationen sind unveraenderlich, darum reicht hier der Zeiger statt einer Lease.
-async function* dateienUnter(ctx, absolut, anzeige = absolut, besucht = new Set()) {
+async function* dateienUnter(ctx, absolut, anzeige = absolut) {
   const relativ = () => logisch(ctx.app, anzeige);
+  if (absolut === ctx.datenroot && ctx.suchbasis) {
+    const ziel = await suchGeneration(absolut, ctx.suchbasis);
+    if (ziel) yield* dateienUnter(ctx, ziel, anzeige);
+    return;
+  }
   const info = await lstat(absolut).catch(() => null);
   if (!info) return;
-  if (info.isSymbolicLink()) {
-    // Nur ein Datenroot, der auf die Generation eines Bestands direkt daneben
-    // zeigt, wird verfolgt; jeder andere Symlink bleibt aussen vor.
-    const ziel = await realpath(absolut).catch(() => null);
-    const basis = ziel && path.dirname(path.dirname(ziel));
-    if (!ziel || path.dirname(basis) !== (await realpath(path.dirname(absolut))) || !(await istGenerationsBasis(basis))) return;
-    if (besucht.has(ziel)) return;
-    besucht.add(ziel);
-    yield* dateienUnter(ctx, ziel, anzeige, besucht);
-    return;
-  }
   if (info.isFile()) { yield { echt: absolut, relativ: relativ() }; return; }
   if (!info.isDirectory()) return;
-  if (await istGenerationsBasis(absolut)) {
-    const aktuell = await realpath(path.join(absolut, ZEIGER));
-    if (besucht.has(aktuell)) return;
-    besucht.add(aktuell);
-    yield* dateienUnter(ctx, aktuell, anzeige, besucht);
-    return;
-  }
   for (const e of (await readdir(absolut, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
     if (e.name.startsWith(".")) continue;
-    yield* dateienUnter(ctx, path.join(absolut, e.name), path.join(anzeige, e.name), besucht);
+    yield* dateienUnter(ctx, path.join(absolut, e.name), path.join(anzeige, e.name));
   }
 }
 
@@ -872,12 +849,11 @@ const dateienSuchen = {
     const regex = args.muster ? globZuRegex(args.muster) : null;
     const nadel = args.text?.toLowerCase();
     const treffer = [];
-    const besucht = new Set();
     // Ein Ort kann unter zwei Wurzeln liegen (externer Datenort: Belege/ auch
     // unter data/); jede Datei zaehlt einmal.
     const gesehen = new Set();
     for (const start of LESE_WURZELN.flatMap((w) => physischeWurzeln(ctx.app, w))) {
-      for await (const { echt: datei, relativ } of dateienUnter(ctx, start, start, besucht)) {
+      for await (const { echt: datei, relativ } of dateienUnter(ctx, start)) {
         if (gesehen.has(relativ)) continue;
         gesehen.add(relativ);
         if (regex && !regex.test(args.muster.includes("/") ? relativ : path.basename(relativ))) continue;
@@ -1584,6 +1560,10 @@ function nacheinander(fn) {
   const lauf = schreibKette.then(fn);
   schreibKette = lauf.catch(() => {});
   return lauf;
+}
+
+export function werkzeugSchreibt(name, args) {
+  return WERKZEUGE.some((w) => w.name === name && w.nurSchreiben) || args?.schreiben === true;
 }
 
 // Liefert ein MCP-CallToolResult oder null (unbekanntes Tool).

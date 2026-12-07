@@ -16,7 +16,7 @@
 // Aufruf: node app/tools/demo-erzeugen.mjs data/demo [--schreiben]
 import { fileURLToPath } from "node:url";
 import { ersetzeDatei } from "./lib/datei.mjs";
-import { pflichtDatenroot } from "./data-root.mjs";
+import { cliFehler, pflichtDatenroot } from "./data-root.mjs";
 import { categorize } from "./categorizer.mjs";
 import { matchRegelzahlungen } from "./regelzahlung-matcher.mjs";
 import { centsToDecimal, normalizeLoose, toCents } from "./lib/text.mjs";
@@ -940,5 +940,5 @@ async function main() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main().catch((error) => { console.error(error.stack ?? error.message); process.exitCode = 1; });
+  main().catch((error) => cliFehler(error, (e) => e.stack ?? e.message));
 }

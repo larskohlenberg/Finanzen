@@ -3,17 +3,24 @@
 // abgeleitete Nachschlage-Maps. main.js (Orchestrierung) und die View-Module
 // importieren von hier — so teilen sie EINE Zustands-/Datenquelle (Objekte per
 // Referenz). Bewusst ohne DOM-Render-Logik (die liegt in main.js/views/).
-import { loadFinanceData, normalizeDataMode } from "./data-loader.mjs";
+import { loadFinanceData, modusAusAdresse } from "./data-loader.mjs";
 import { escapeHtml, formatierer, fuelle } from "./format.mjs";
 import { neuesSalz, verschleierterFormatierer } from "./diffusor.mjs";
 import { LEERE_FILTER } from "./navigation.mjs";
 import { defaultHorizonEnd, localTodayIso, toCents } from "./liquiditaet.mjs";
 
 export const app = document.querySelector("#app");
-const DATA_MODE_STORAGE_KEY = "finance-m2-data-mode";
+const MANDANT_STORAGE_KEY = "finance-mandant";
+const modus = modusAusAdresse(window.location?.pathname);
 
 function showBootstrapError(error) {
   if (!app) return;
+  if (error?.status === 403 || error?.status === 404) {
+    const sprache = localStorage.getItem("finance-m2-language") || "de";
+    const text = uebersetze("chrome.keinZugang", window.FINANCE_I18N, sprache);
+    app.innerHTML = `<div class="bootstrap-error" role="alert"><h1>${escapeHtml(text)}</h1></div>`;
+    return;
+  }
   app.innerHTML = `
     <div class="bootstrap-error" role="alert">
       <h1>Daten konnten nicht geladen werden</h1>
@@ -23,16 +30,28 @@ function showBootstrapError(error) {
     </div>`;
 }
 
+async function ladeIch() {
+  try {
+    const antwort = await fetch("./api/ich", { cache: "no-store" });
+    if (antwort?.ok) return await antwort.json();
+  } catch { /* Die Ansicht kann ohne Auswahl weiter angezeigt werden. */ }
+  return { mandanten: [], admin: false };
+}
+
 async function bootstrap() {
   try {
-    const dataMode = normalizeDataMode(localStorage.getItem(DATA_MODE_STORAGE_KEY));
-    const loadedData = await loadFinanceData({ dataMode });
+    const { dataMode, mandant } = modus;
+    if (!dataMode) throw Object.assign(new Error("Kein Zugang"), { status: 404 });
+    const [loadedData, ich] = await Promise.all([
+      dataMode === "admin" ? {} : loadFinanceData({ dataMode }), ladeIch(),
+    ]);
+    if (mandant && ich.mandanten?.some((m) => m.id === mandant)) localStorage.setItem(MANDANT_STORAGE_KEY, mandant);
     const loadedDictionaries = window.FINANCE_I18N;
     // Kaputte Collections sind kein Ladefehler: sie meldet unten der Validator im Banner.
     if (!loadedData || typeof loadedData !== "object" || !loadedDictionaries) {
       throw new Error("FINANCE_I18N oder geladene Masterdaten fehlen/unvollstaendig.");
     }
-    return { data: loadedData, dictionaries: loadedDictionaries };
+    return { data: loadedData, dictionaries: loadedDictionaries, ich };
   } catch (error) {
     showBootstrapError(error);
     throw error;
@@ -52,7 +71,7 @@ const dictionaries = bootstrapped.dictionaries;
 export const storageKeys = {
   lang: "finance-m2-language",
   theme: "finance-m2-theme",
-  dataMode: DATA_MODE_STORAGE_KEY,
+  mandant: MANDANT_STORAGE_KEY,
   sidebarCollapsed: "finance-m2-sidebar-collapsed",
   pageSize: "finance-m2-page-size",
   diffusor: "finance-m2-diffusor",
@@ -76,6 +95,7 @@ export const navItems = [
   ["transactions", "nav.transactions", "transactions"],
   ["belege", "nav.belege", "belege"],
   ["upload", "nav.upload", "upload"],
+  ...(modus.dataMode === "live" ? [["zugaenge", "zugang.zugaenge", "masterdata"]] : []),
   // Administration buendelt Stammdaten, Checks und Export (Bereiche der Seite).
   ["masterdata", "nav.masterdata", "masterdata"],
 ];
@@ -90,7 +110,8 @@ export const state = {
   uiError: null,
   lang: localStorage.getItem(storageKeys.lang) || "de",
   theme: localStorage.getItem(storageKeys.theme) || "system",
-  dataMode: normalizeDataMode(data.metadata?.dataMode),
+  ...modus,
+  ich: bootstrapped.ich,
   sidebarCollapsed: localStorage.getItem(storageKeys.sidebarCollapsed) === "true",
   // Diffusor-Modus (diffusor.mjs): Betraege und Namen verdeckt; gemerkt im Browser.
   diffusor: localStorage.getItem(storageKeys.diffusor) === "true",
@@ -204,8 +225,12 @@ export function ersetzeDaten(neu) {
 }
 
 export function t(path) {
+  return uebersetze(path, dictionaries, state.lang);
+}
+
+function uebersetze(path, texte, sprache) {
   const parts = path.split(".");
-  let current = dictionaries[state.lang] || dictionaries.de;
+  let current = texte?.[sprache] || texte?.de;
   for (const part of parts) {
     current = current?.[part];
   }

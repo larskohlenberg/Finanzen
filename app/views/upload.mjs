@@ -55,7 +55,7 @@ function renderEintrag(e) {
 // Importbericht (GET /api/v1/importe): Auftraege und Stand der wartenden Dateien.
 const importeCache = erstelleApiCache({ maxEintraege: 2 });
 function importeAntwort() {
-  return importeCache.hole(`./api/v1/importe${state.dataMode === "demo" ? "?quelle=demo" : ""}`);
+  return importeCache.hole(`./api/v1/importe`);
 }
 
 const STAND_CHIP = { hochgeladen: "neutral", "uebernommen-archiv-ausstehend": "review" };
@@ -83,16 +83,23 @@ function renderInbox() {
     </ul>`;
 }
 
+function darfHochladen() {
+  const recht = state.ich?.mandanten?.find((m) => m.id === state.mandant)?.recht;
+  return uploadMoeglich(state.dataMode, recht);
+}
+
 export function renderUpload() {
-  if (!uploadMoeglich(state.dataMode)) {
+  if (state.dataMode !== "live") {
     return `
     ${renderPageHead(t("uploadPage.title"), t("uploadPage.lead"))}
     <p class="upload-hinweis-api" role="note">${iconSvg("review")}${escapeHtml(t("uploadPage.demoGesperrt"))}</p>
   `;
   }
+  const darf = darfHochladen();
   return `
-    ${renderPageHead(t("uploadPage.title"), t("uploadPage.lead"))}
+    ${darf ? renderPageHead(t("uploadPage.title"), t("uploadPage.lead")) : renderPageHead(t("uploadPage.inboxTitle"))}
     <div class="stack">
+      ${darf ? `
       <p class="upload-hinweis panel panel-pad">${iconSvg("review")}<span>${escapeHtml(t("uploadPage.hinweis"))}</span></p>
       <section class="panel upload-drop" data-upload-drop aria-labelledby="upload-drop-title">
         <span class="upload-drop-icon">${iconSvg("upload", { size: 32 })}</span>
@@ -106,6 +113,7 @@ export function renderUpload() {
           <h2 class="section-title" id="upload-queue-title">${escapeHtml(t("uploadPage.queueTitle"))}</h2>
           <ul class="upload-liste" aria-live="polite">${upload.eintraege.map(renderEintrag).join("")}</ul>
         </section>` : ""}
+      ` : ""}
       <section class="panel panel-pad" aria-labelledby="upload-inbox-title">
         <div class="upload-kopf">
           <h2 class="section-title" id="upload-inbox-title">${escapeHtml(t("uploadPage.inboxTitle"))}</h2>
@@ -168,7 +176,7 @@ beiDatenwechsel((grund) => {
 });
 
 export async function ladeInbox(aktualisiere) {
-  if (!uploadMoeglich(state.dataMode)) return;
+  if (state.dataMode !== "live") return;
   upload.inbox.zustand = "laedt";
   // Mit der Inbox-Liste auch den Importbericht neu holen.
   importeCache.verwerfe();
@@ -194,7 +202,7 @@ async function ladeHoch(eintrag) {
   try {
     const antwort = await fetch(`./api/inbox/${encodeURIComponent(eintrag.name)}`, {
       method: "PUT",
-      headers: { "X-Finanzen-Upload": "1", "Content-Type": "application/octet-stream" },
+      headers: { "X-Finanzen-Upload": "1", "X-Finanzen-Schreiben": "1", "Content-Type": "application/octet-stream" },
       body: eintrag.datei,
     });
     let json = null;
@@ -239,7 +247,7 @@ async function abarbeiten(aktualisiere) {
 
 export function dateienEinreihen(dateien, aktualisiere) {
   const liste = [...(dateien ?? [])];
-  if (liste.length === 0 || !uploadMoeglich(state.dataMode)) return;
+  if (liste.length === 0 || !darfHochladen()) return;
   for (const datei of liste) {
     const vorab = vorpruefeDatei(datei);
     upload.eintraege.push({

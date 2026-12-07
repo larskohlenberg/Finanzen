@@ -3,7 +3,7 @@
 // liefert die Antwortzeile (oder null bei Benachrichtigungen).
 import { holePrompt, leseRessource, listePrompts, listeRessourcen } from "./inhalte.mjs";
 import { OHNE_RELEASE, veraltetHinweis } from "./version.mjs";
-import { rufeWerkzeug, sichtbareWerkzeuge } from "./werkzeuge.mjs";
+import { rufeWerkzeug, sichtbareWerkzeuge, werkzeugSchreibt } from "./werkzeuge.mjs";
 import { pflichtAnleitung } from "./vertrag.mjs";
 
 export const VERSIONEN = ["2025-06-18", "2025-03-26", "2024-11-05"];
@@ -30,13 +30,21 @@ async function methode(ctx, name, params = {}) {
       return { tools: sichtbareWerkzeuge(ctx) };
     case "tools/call": {
       if (typeof params.name !== "string") throw new RpcFehler(-32602, "name fehlt");
-      // Nach einem Deploy: alter Code darf neue Daten weder schreiben noch
-      // deuten. Nur status bleibt (zeigt beide Release-Staende).
-      const veraltet = params.name === "status" ? null : veraltetHinweis(ctx);
-      if (veraltet) return { content: [{ type: "text", text: veraltet }], structuredContent: { werkzeug: params.name, ok: false, fehler: "veraltet", text: veraltet }, isError: true };
-      const ergebnis = await rufeWerkzeug(ctx, params.name, params.arguments ?? {});
+      const args = params.arguments ?? {};
+      const schreibend = werkzeugSchreibt(params.name, args);
+      const zugriff = ctx.pruefeZugriff ? await ctx.pruefeZugriff(schreibend) : null;
+      if (ctx.pruefeZugriff && !zugriff) throw new RpcFehler(-32001, "Kein Zugriff auf diesen Mandanten");
+      const sitzung = zugriff ? { ...ctx, recht: zugriff.recht, mandantenname: zugriff.mandantenname } : ctx;
+      const mitMandant = (r) => ({ ...r, structuredContent: { ...r.structuredContent, mandant: ctx.mandant ?? null } });
+      // Nach einem Deploy bleibt nur status mit beiden Release-Staenden.
+      const veraltet = params.name === "status" ? null : veraltetHinweis(sitzung);
+      if (veraltet) return mitMandant({ content: [{ type: "text", text: veraltet }], structuredContent: { werkzeug: params.name, ok: false, fehler: "veraltet", text: veraltet }, isError: true });
+      const ergebnis = await rufeWerkzeug(sitzung, params.name, args);
       if (!ergebnis) throw new RpcFehler(-32602, `Unbekanntes Tool: ${params.name}`);
-      return ergebnis;
+      if (schreibend && (args.schreiben === true || !ergebnis.structuredContent?.fingerabdruck) && !ergebnis.isError) {
+        await zugriff?.melde("schreiben", "ok", params.name);
+      }
+      return mitMandant(ergebnis);
     }
     case "prompts/list":
       return { prompts: await listePrompts(ctx) };

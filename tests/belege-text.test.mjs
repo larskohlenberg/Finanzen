@@ -284,10 +284,10 @@ test("Standardwurzeln kommen aus den Orten des Bestands, nicht fest aus data/mas
     assert.equal(fileURLToPath(demo.stagingRoot), join(app, "data/demo/inbox/standardized/"));
     assert.equal(fileURLToPath(demo.processedRoot), join(app, "data/demo/inbox/processed/"));
     assert.equal(demo.belegeRoot, null);
-    const master = standardWurzeln(pathToFileURL(`${app}/data/master/`), appUrl);
-    assert.equal(fileURLToPath(master.stagingRoot), join(app, "data/inbox/standardized/"));
-    assert.equal(fileURLToPath(master.processedRoot), join(app, "data/inbox/processed/"));
-    assert.equal(fileURLToPath(master.belegeRoot), join(app, "Belege/"));
+    const master = standardWurzeln(pathToFileURL(`${app}/data/mandanten/MND-001/master/`), appUrl);
+    assert.equal(fileURLToPath(master.stagingRoot), join(app, "data/mandanten/MND-001/inbox/standardized/"));
+    assert.equal(fileURLToPath(master.processedRoot), join(app, "data/mandanten/MND-001/inbox/processed/"));
+    assert.equal(fileURLToPath(master.belegeRoot), join(app, "data/mandanten/MND-001/Belege/"));
   } finally {
     await rm(app, { recursive: true, force: true });
   }

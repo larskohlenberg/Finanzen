@@ -36,7 +36,7 @@ The app can be switched between German and English. The agent instructions and t
 Data is stored as plain JSON files validated against schemas. Every writing tool only shows a preview unless explicitly told to write, and the validator runs after every write.
 
 ## Privacy
-- Your data lives in `app/data/master/` and `app/Belege/` on your computer. Both folders are excluded from Git.
+- Your data lives in `app/data/mandanten/<id>/` on your computer. That directory is excluded from Git.
 - Whatever the agent reads to understand transactions and documents is sent to your agent's AI model.
 - If you work with your own fork: before every push, check that no real data is in the diff, including docs, tests and commit messages.
 
@@ -49,8 +49,10 @@ No build pipeline. The app itself needs only Node.js; the only development depen
 ```bash
 npm install
 npm test
-node app/server.mjs
+node app/server.mjs --lokal
 ```
+
+Open `http://127.0.0.1:8000/demo/` to try the demo.
 
 Domain terms are in [CONTEXT.md](CONTEXT.md), decisions including rejected alternatives in [docs/adr/](docs/adr/), the operating instructions for agents in [app/docs/](app/docs/).
 

@@ -8,6 +8,7 @@ import { apiAbwarten, bestandAntwort } from "./hilfe-bestand.mjs";
 globalThis.document = { querySelector: () => ({ innerHTML: "" }) };
 globalThis.localStorage = { getItem: () => null, setItem: () => {} };
 globalThis.window = globalThis;
+globalThis.location = { ...globalThis.location, pathname: "/m/MND-001/" };
 // Die Lese-APIs rechnen ueber den Bestand der App (data), den die Tests aendern.
 let appDaten = null;
 // Belegliste fuer die Dokumente-Kacheln; ohne Antwort bleibt die API aus.

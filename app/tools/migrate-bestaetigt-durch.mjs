@@ -6,7 +6,7 @@
 // wuerde der naechste recategorize-Lauf sie alle neu bewerten.
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { dataRootFromArg } from "./data-root.mjs";
+import { cliFehler, dataRootFromArg } from "./data-root.mjs";
 import { ersetzeDatei } from "./lib/datei.mjs";
 
 export function migriere(transaktionen) {
@@ -39,5 +39,5 @@ async function main() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main().catch((error) => { console.error(error.message); process.exitCode = 1; });
+  main().catch((error) => cliFehler(error));
 }

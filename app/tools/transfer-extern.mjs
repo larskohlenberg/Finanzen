@@ -8,7 +8,7 @@
 // (transfer-matcher.mjs). `entfernen` nimmt einen externen Transfer zurueck.
 import { fileURLToPath } from "node:url";
 import { nextTransferId } from "./ids.mjs";
-import { pflichtDatenroot } from "./data-root.mjs";
+import { cliFehler, pflichtDatenroot } from "./data-root.mjs";
 import { beginneLauf } from "./lib/fingerabdruck.mjs";
 import { meldeNachSchreiben, validatorBefunde } from "./lib/validator-befund.mjs";
 import { argWert, liesJsonl, liesJsonListe, protokolliere, schreibeJsonl } from "./lib/bestand-datei.mjs";
@@ -99,8 +99,5 @@ async function main() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main().catch((error) => {
-    console.error(error.message);
-    process.exitCode = 1;
-  });
+  main().catch((error) => cliFehler(error));
 }

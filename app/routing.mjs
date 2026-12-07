@@ -21,6 +21,7 @@ const VIEW_SLUG = {
   masterdata: "administration",
   upload: "hochladen",
   belege: "dokumente",
+  zugaenge: "zugaenge",
 };
 const SLUG_VIEW = Object.fromEntries(Object.entries(VIEW_SLUG).map(([view, slug]) => [slug, view]));
 const ADMIN_BEREICHE = ["personen", "konten", "kategorien", "regeln", "checks", "export"];

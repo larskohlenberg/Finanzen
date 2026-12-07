@@ -16,7 +16,6 @@ const cache = erstelleApiCache();
 
 function anfragePfad({ seite = state.transactionPage, auswahl = state.selectedTransactionId, zeige = state.transactionJumpTo } = {}) {
   const suche = new URLSearchParams();
-  if (state.dataMode === "demo") suche.set("quelle", "demo");
   for (const [name, wert] of Object.entries(state.transactionFilters)) {
     // Halb getippte Betraege ("12,") nicht schicken; das Feld zeigt sie als ungueltig.
     if (name.startsWith("betrag") && !BETRAG_MUSTER.test(wert)) continue;

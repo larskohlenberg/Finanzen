@@ -12,7 +12,7 @@ let abzug;
 let ordner;
 before(() => {
   abzug = legeAbzugAn();
-  ordner = join(abzug.app, ...REL.split("/"));
+  ordner = join(abzug.mandantenpfad, ...REL.split("/"));
   mkdirSync(ordner, { recursive: true });
 });
 after(() => abzug.aufraeumen());
@@ -31,7 +31,7 @@ test("beleg_verwerfen: Vorschau aendert nichts, Schreiben schiebt Beleg und Zwil
     assert.ok(!r.isError, r.text);
     assert.ok(!existsSync(join(ordner, "doppelt.pdf")));
     assert.ok(!existsSync(join(ordner, "doppelt.txt")));
-    const korb = join(abzug.app, "data", "papierkorb", localTodayIso(), ...REL.split("/"));
+    const korb = join(abzug.papierkorb, localTodayIso(), ...REL.split("/"));
     assert.equal(readFileSync(join(korb, "doppelt.pdf"), "utf8"), "%PDF-1.4 doppelt\n");
     assert.equal(readFileSync(join(korb, "doppelt.txt"), "utf8"), "Zwilling\n");
     const eintrag = readFileSync(join(abzug.master, "agent_log.jsonl"), "utf8").trim().split("\n").map((z) => JSON.parse(z)).at(-1);
@@ -75,8 +75,8 @@ test("beleg_verwerfen: verwiesene Belege, fremde Pfade und fehlende Dateien werd
 test("beleg_verwerfen nur mit Schreibrecht", async () => {
   const s = starteServer(abzug, "lesen");
   try {
-    const r = await s.werkzeug("beleg_verwerfen", { pfad: `${REL}/verwiesen.pdf` });
-    assert.equal(r.isError, true);
+    const r = await s.anfrage("tools/call", { name: "beleg_verwerfen", arguments: { pfad: `${REL}/verwiesen.pdf` } });
+    assert.equal(r.error?.code, -32001);
   } finally {
     await s.beenden();
   }

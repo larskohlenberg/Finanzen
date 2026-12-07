@@ -5,7 +5,7 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { validateMasterData } from "./validate-core.mjs";
-import { dataRootFromArg } from "./data-root.mjs";
+import { cliFehler, pflichtDatenroot } from "./data-root.mjs";
 import { mitLesestand } from "./lib/lesestand.mjs";
 
 export { validateMasterData };
@@ -40,7 +40,7 @@ async function readJsonlOptional(path) {
   }
 }
 
-export async function loadMasterData(root = new URL("../data/master/", import.meta.url)) {
+export async function loadMasterData(root) {
   return {
     personen: await readJson(new URL("personen.json", root)),
     konten: await readJson(new URL("konten.json", root)),
@@ -62,12 +62,9 @@ export async function loadMasterData(root = new URL("../data/master/", import.me
 }
 
 async function main() {
-  const root = dataRootFromArg(process.argv[2], undefined, new URL("../", import.meta.url));
-  // Eine Generation (Lease), im einfachen Ordner der Ordner selbst. Ohne
-  // Argument bleibt der fruehere Default von loadMasterData.
-  const result = root
-    ? await mitLesestand(root, async (leser) => validateMasterData(await loadMasterData(leser.url)))
-    : validateMasterData(await loadMasterData());
+  const root = pflichtDatenroot(process.argv[2]);
+  // Eine Generation (Lease), im einfachen Ordner der Ordner selbst.
+  const result = await mitLesestand(root, async (leser) => validateMasterData(await loadMasterData(leser.url)));
   if (result.valid) {
     console.log("Master data validation passed");
     return;
@@ -80,8 +77,5 @@ async function main() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main().catch((error) => {
-    console.error(error);
-    process.exitCode = 1;
-  });
+  main().catch(cliFehler);
 }

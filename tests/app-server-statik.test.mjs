@@ -11,9 +11,11 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { browserModule, createAppServer, statikErlaubt } from "../app/server.mjs";
+import { legeDatenortAn } from "./hilfe-datenort.mjs";
 
 const ECHTES_APP = join(dirname(fileURLToPath(import.meta.url)), "..", "app");
 
+let datenort;
 let wurzel;
 let server;
 let port;
@@ -66,18 +68,24 @@ const DATEIEN = {
 
 before(async () => {
   wurzel = await mkdtemp(join(tmpdir(), "app-server-statik-"));
+  datenort = await legeDatenortAn({ mitDemoKopie: false });
   for (const [pfad, inhalt] of Object.entries(DATEIEN)) {
-    const ziel = join(wurzel, "app", ...pfad.split("/"));
+    const { master, inbox, belege } = datenort.orte["MND-001"];
+    const ziel = pfad.startsWith("data/master/") ? join(master, pfad.slice(12))
+      : pfad.startsWith("data/inbox/") ? join(inbox, pfad.slice(11))
+        : pfad.startsWith("Belege/") ? join(belege, pfad.slice("Belege/".length))
+          : join(join(wurzel, "app"), pfad);
     await mkdir(dirname(ziel), { recursive: true });
     await writeFile(ziel, inhalt);
   }
-  server = createAppServer({ appDir: join(wurzel, "app"), inboxDir: join(wurzel, "app", "data", "inbox"), log: () => {} });
+  server = createAppServer({ appDir: join(wurzel, "app"), env: datenort.env, lokal: true, log: () => {} });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   port = server.address().port;
 });
 
 after(async () => {
   await new Promise((resolve) => server.close(resolve));
+  await datenort.aufraeumen();
   await rm(wurzel, { recursive: true, force: true });
 });
 
@@ -94,65 +102,69 @@ test("browserModule: Modulgraph ab den Skripten der index.html, statisch und dyn
 
 test("Statik: App-Shell, Module, Logos und Dokumente kommen", async () => {
   for (const pfad of [
-    "/", "/index.html", "/styles.css", "/i18n.js", "/main.js", "/views/a.mjs", "/views/e.mjs", "/tools/lib/text.mjs",
-    "/version.json", "/sitzung.json",
-    "/data/master/logos/a.example.png",
-    "/Belege/Konten/auszug.pdf", "/Belege/Konten/foto.png", "/Belege/Konten/notiz.txt",
-    "/data/inbox/auszug.csv",
-    `/Belege/Konten/${encodeURIComponent("Ärger mit Leerzeichen.pdf")}`,
+    "/m/MND-001/", "/m/MND-001/index.html", "/m/MND-001/styles.css", "/m/MND-001/i18n.js", "/m/MND-001/main.js", "/m/MND-001/views/a.mjs", "/m/MND-001/views/e.mjs", "/m/MND-001/tools/lib/text.mjs",
+    "/m/MND-001/version.json", "/m/MND-001/sitzung.json",
+    "/m/MND-001/data/master/logos/a.example.png",
+    "/m/MND-001/Belege/Konten/auszug.pdf", "/m/MND-001/Belege/Konten/foto.png", "/m/MND-001/Belege/Konten/notiz.txt",
+    "/m/MND-001/data/inbox/auszug.csv",
+    `/m/MND-001/Belege/Konten/${encodeURIComponent("Ärger mit Leerzeichen.pdf")}`,
   ]) {
     assert.equal((await hole(pfad)).statusCode, 200, pfad);
   }
-  assert.equal((await hole("/Belege/Konten/auszug.pdf")).headers["content-type"], "application/pdf");
-  assert.match((await hole("/Belege/Konten/foto.png")).headers["content-security-policy"], /default-src 'none'/);
+  assert.equal((await hole("/m/MND-001/Belege/Konten/auszug.pdf")).headers["content-type"], "application/pdf");
+  assert.match((await hole("/m/MND-001/Belege/Konten/foto.png")).headers["content-security-policy"], /default-src 'none'/);
 });
 
 test("Statik: Bestandsdateien, Quellen, Doku, Protokoll, Papierkorb, Inbox und Ausfuehrbares sind 404", async () => {
   for (const pfad of [
-    "/server.mjs", "/export.mjs", "/mcp/server.mjs", "/tools/inbox.mjs", "/docs/agent-context.md", "/README.md",
-    "/schemas/personen.schema.json",
+    "/m/MND-001/server.mjs", "/m/MND-001/export.mjs", "/m/MND-001/mcp/server.mjs", "/m/MND-001/tools/inbox.mjs", "/m/MND-001/docs/agent-context.md", "/m/MND-001/README.md",
+    "/m/MND-001/schemas/personen.schema.json",
     // Der Bestand kommt nur ueber /api/v1/grunddaten und die Lese-APIs.
-    "/data/master/personen.json", "/data/master/transaktionen.jsonl", "/data/demo/konten.json",
-    "/data/master/agent_log.jsonl", "/data/demo/agent_log.jsonl",
-    "/data/master/boese.html", "/data/master/boese.js",
-    "/data/master/papierkorb/2026-01-01/x.json", "/data/master/belege-text/x.txt",
-    "/data/inbox/error/auszug.txt", "/data/inbox/processed/alt.csv", "/data/inbox/boese.html", "/data/inbox/",
-    "/data/exports/x.zip",
-    "/data/test-invalid/personen.json",
-    "/Belege/Sonstiges/boese.html", "/Belege/Sonstiges/boese.svg", "/Belege/Sonstiges/boese.js", "/Belege/Sonstiges/boese.xhtml",
-    "/Belege/", "/Belege",
+    "/m/MND-001/data/master/personen.json", "/m/MND-001/data/master/transaktionen.jsonl", "/demo/data/demo/konten.json",
+    "/m/MND-001/data/master/agent_log.jsonl", "/demo/data/demo/agent_log.jsonl",
+    "/m/MND-001/data/master/boese.html", "/m/MND-001/data/master/boese.js",
+    "/m/MND-001/data/master/papierkorb/2026-01-01/x.json", "/m/MND-001/data/master/belege-text/x.txt",
+    "/m/MND-001/data/inbox/error/auszug.txt", "/m/MND-001/data/inbox/processed/alt.csv", "/m/MND-001/data/inbox/boese.html", "/m/MND-001/data/inbox/",
+    "/m/MND-001/data/exports/x.zip",
+    "/m/MND-001/data/test-invalid/personen.json",
+    "/m/MND-001/Belege/Sonstiges/boese.html", "/m/MND-001/Belege/Sonstiges/boese.svg", "/m/MND-001/Belege/Sonstiges/boese.js", "/m/MND-001/Belege/Sonstiges/boese.xhtml",
+    "/m/MND-001/Belege/", "/m/MND-001/Belege",
   ]) {
     assert.equal((await hole(pfad)).statusCode, 404, pfad);
   }
 });
 
-test("Statik: Dokumente kommen aus dem Belege-Verzeichnis des Servers (--belege)", async () => {
-  const eigen = join(wurzel, "eigene-belege");
+test("Statik: Dokumente kommen aus dem Belege-Verzeichnis des angefragten Mandanten", async () => {
+  const zweiter = await legeDatenortAn({ mitDemoKopie: false });
+  const eigen = zweiter.orte["MND-001"].belege;
   await mkdir(join(eigen, "Steuern"), { recursive: true });
   await writeFile(join(eigen, "Steuern", "bescheid.pdf"), "%PDF-1.4");
-  const s = createAppServer({ appDir: join(wurzel, "app"), inboxDir: join(wurzel, "app", "data", "inbox"), belegeDir: eigen, log: () => {} });
+  const s = createAppServer({ appDir: join(wurzel, "app"), env: zweiter.env, lokal: true, log: () => {} });
   await new Promise((resolve) => s.listen(0, "127.0.0.1", resolve));
   try {
     const p = s.address().port;
-    assert.equal((await hole("/Belege/Steuern/bescheid.pdf", p)).statusCode, 200);
-    assert.equal((await hole("/Belege/Konten/auszug.pdf", p)).statusCode, 404, "app/Belege gilt mit --belege nicht mehr");
+    assert.equal((await hole("/m/MND-001/Belege/Steuern/bescheid.pdf", p)).statusCode, 200);
+    assert.equal((await hole("/m/MND-001/Belege/Konten/auszug.pdf", p)).statusCode, 404, "Dokument des anderen Datenorts");
   } finally {
     await new Promise((resolve) => s.close(resolve));
+    await zweiter.aufraeumen();
   }
 });
 
-test("Statik: wartende Inbox-Dateien kommen aus dem Inbox-Verzeichnis des Servers (--inbox)", async () => {
-  const eigen = join(wurzel, "eigene-inbox");
+test("Statik: wartende Inbox-Dateien kommen aus dem Inbox-Verzeichnis des angefragten Mandanten", async () => {
+  const zweiter = await legeDatenortAn({ mitDemoKopie: false });
+  const eigen = zweiter.orte["MND-001"].inbox;
   await mkdir(eigen, { recursive: true });
   await writeFile(join(eigen, "neu.pdf"), "%PDF-1.4");
-  const s = createAppServer({ appDir: join(wurzel, "app"), inboxDir: eigen, log: () => {} });
+  const s = createAppServer({ appDir: join(wurzel, "app"), env: zweiter.env, lokal: true, log: () => {} });
   await new Promise((resolve) => s.listen(0, "127.0.0.1", resolve));
   try {
     const p = s.address().port;
-    assert.equal((await hole("/data/inbox/neu.pdf", p)).statusCode, 200);
-    assert.equal((await hole("/data/inbox/auszug.csv", p)).statusCode, 404, "app/data/inbox gilt mit --inbox nicht mehr");
+    assert.equal((await hole("/m/MND-001/data/inbox/neu.pdf", p)).statusCode, 200);
+    assert.equal((await hole("/m/MND-001/data/inbox/auszug.csv", p)).statusCode, 404, "Inbox-Datei des anderen Datenorts");
   } finally {
     await new Promise((resolve) => s.close(resolve));
+    await zweiter.aufraeumen();
   }
 });
 
@@ -179,15 +191,15 @@ test("Echtes app/: Browser-Module kommen, Server- und Werkzeugquellen nicht", as
   for (const verboten of ["server.mjs", "stand.mjs", "export.mjs", "mcp/server.mjs", "tools/inbox.mjs", "tools/import.mjs"]) {
     assert.ok(!module.has(verboten), verboten);
   }
-  const s = createAppServer({ appDir: ECHTES_APP, inboxDir: join(wurzel, "leer-inbox"), log: () => {} });
+  const s = createAppServer({ appDir: ECHTES_APP, env: datenort.env, lokal: true, log: () => {} });
   await new Promise((resolve) => s.listen(0, "127.0.0.1", resolve));
   try {
     const p = s.address().port;
-    for (const modul of [...module, "index.html", "styles.css"]) assert.equal((await hole(`/${modul}`, p)).statusCode, 200, modul);
-    for (const pfad of ["/server.mjs", "/mcp/server.mjs", "/docs/agent-context.md", "/data/demo/agent_log.jsonl", "/package.json"]) {
+    for (const modul of [...module, "index.html", "styles.css"]) assert.equal((await hole(`/m/MND-001/${modul}`, p)).statusCode, 200, modul);
+    for (const pfad of ["/m/MND-001/server.mjs", "/m/MND-001/mcp/server.mjs", "/m/MND-001/docs/agent-context.md", "/demo/data/demo/agent_log.jsonl", "/m/MND-001/package.json"]) {
       assert.equal((await hole(pfad, p)).statusCode, 404, pfad);
     }
-    assert.equal((await hole("/data/demo/personen.json", p)).statusCode, 404);
+    assert.equal((await hole("/demo/data/demo/personen.json", p)).statusCode, 404);
   } finally {
     await new Promise((resolve) => s.close(resolve));
   }

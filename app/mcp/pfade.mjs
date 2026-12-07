@@ -7,10 +7,11 @@
 // und Papierkorb (bestandWurzeln), und nur mit erlaubter Endung.
 // Pfade sind logisch (data/master, data/inbox, Belege/); wo sie auf der Platte
 // liegen, entscheidet der Datenort (tools/lib/datenort.mjs, FINANZEN_DATEN).
-import { realpath } from "node:fs/promises";
+import { lstat, realpath } from "node:fs/promises";
 import path from "node:path";
 import { bestandOrte } from "../tools/lib/bestand-orte.mjs";
 import { logisch, physisch, physischeWurzeln } from "../tools/lib/datenort.mjs";
+import { findeBasis, GENERATIONEN, ZEIGER } from "../tools/lib/generationen.mjs";
 
 export { logisch, physisch, physischeWurzeln };
 
@@ -55,6 +56,25 @@ export function pruefeEndung(relativ) {
 
 function liegtUnter(kandidat, wurzel) {
   return kandidat === wurzel || kandidat.startsWith(`${wurzel}${path.sep}`);
+}
+
+// Nur die beim Start gepruefte Bestandsbasis darf auf eine Generation zeigen.
+// Prueft bei jeder Aufloesung, ob das Ziel in deren Generationsordner liegt.
+export async function suchGeneration(datenroot, basis) {
+  const master = await realpath(datenroot).catch(() => null);
+  const ziel = master === basis ? await realpath(path.join(basis, ZEIGER)).catch(() => null) : master;
+  return ziel && path.dirname(ziel) === path.join(basis, GENERATIONEN) ? ziel : null;
+}
+
+export async function pruefeSuchbasis(datenroot) {
+  const basis = await findeBasis(datenroot);
+  if (path.dirname(basis) !== path.dirname(datenroot)) return null;
+  const eltern = await realpath(path.dirname(datenroot)).catch(() => null);
+  if (!eltern) return null;
+  const echt = path.join(eltern, path.basename(basis));
+  if (await realpath(basis).catch(() => null) !== echt) return null;
+  if (!(await lstat(path.join(echt, ZEIGER)).catch(() => null))?.isSymbolicLink()) return null;
+  return await suchGeneration(datenroot, echt) ? echt : null;
 }
 
 async function echterPfad(absolut) {

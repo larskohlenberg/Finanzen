@@ -25,7 +25,7 @@ const CSV = ["Datum;Betrag;Name;Zweck", "01.07.2026;3.250,00;Muster GmbH;Gehalt 
 const STICHTAG = "2026-07-10";
 
 const lauf = (abzug, werkzeug, ...args) => {
-  const r = spawnSync(process.execPath, [join(realpathSync(abzug.app), "tools", werkzeug), abzug.master, ...args], { cwd: abzug.wurzel, encoding: "utf8" });
+  const r = spawnSync(process.execPath, [join(realpathSync(abzug.app), "tools", werkzeug), abzug.master, ...args], { cwd: abzug.wurzel, encoding: "utf8", env: { ...process.env, ...abzug.umgebung } });
   assert.equal(r.status, 0, `${werkzeug}: ${r.stdout}\n${r.stderr}`);
   return r.stdout;
 };
@@ -36,14 +36,14 @@ const neue = (data) => data.transaktionen.filter((t) => t.konto_id === "KTO-001"
 test("Golden-Pipeline: Roh-CSV -> Inbox -> Freigabe -> Kennzahlen", async (t) => {
   const abzug = legeAbzugAn();
   t.after(() => abzug.aufraeumen());
-  mkdirSync(join(abzug.app, "data", "import-profile"), { recursive: true });
-  writeFileSync(join(abzug.app, "data", "import-profile", "golden.json"), JSON.stringify(PROFIL));
+  mkdirSync(abzug.profile, { recursive: true });
+  writeFileSync(join(abzug.profile, "golden.json"), JSON.stringify(PROFIL));
   const vorher = await bestand(abzug);
   const geldVorher = kontenGruppen(vorher, STICHTAG).konten.summe_cents;
   const nettoVorher = computeNettovermoegen(vorher, STICHTAG).netto_cents;
 
   // 1. Inbox: drei Zeilen gelesen und geschrieben, Datei archiviert.
-  writeFileSync(join(abzug.app, "data", "inbox", "golden-1.csv"), CSV);
+  writeFileSync(join(abzug.inbox, "golden-1.csv"), CSV);
   const inbox = bericht(lauf(abzug, "inbox.mjs", "--schreiben"));
   assert.deepEqual(inbox.laeufe.map((l) => [l.gelesen, l.geschrieben, l.uebersprungen_dedupe, l.importfehler, l.abgelegt]), [[3, 3, 0, 0, "data/inbox/processed/golden-1.csv"]]);
   let data = await bestand(abzug);
@@ -74,7 +74,7 @@ test("Golden-Pipeline: Roh-CSV -> Inbox -> Freigabe -> Kennzahlen", async (t) =>
   assert.match(text, new RegExp(`Verfuegbares Geld: ${((geldVorher + summe) / 100).toFixed(2)} EUR`));
 
   // 4. Derselbe Auszug noch einmal (ueberlappender Import): nichts Neues.
-  copyFileSync(join(abzug.app, "data", "inbox", "processed", "golden-1.csv"), join(abzug.app, "data", "inbox", "golden-2.csv"));
+  copyFileSync(join(abzug.inbox, "processed", "golden-1.csv"), join(abzug.inbox, "golden-2.csv"));
   const zweiter = bericht(lauf(abzug, "inbox.mjs", "--schreiben"));
   assert.deepEqual(zweiter.laeufe.map((l) => [l.gelesen, l.geschrieben, l.uebersprungen_dedupe]), [[3, 0, 3]]);
   assert.equal(neue(await bestand(abzug)).length, 3);

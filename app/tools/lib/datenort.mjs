@@ -1,19 +1,21 @@
 // app/tools/lib/datenort.mjs
-// Wo die Echtdaten einer Installation liegen (Review 1.4, ADR 0036).
-//
-// Standard: im Code-Checkout, <app>/data/... und <app>/Belege. Mit
-// FINANZEN_DATEN=<absoluter Ordner> liegen sie ausserhalb des Checkouts:
-//   <ordner>/master (samt master.gen), inbox, import-profile, papierkorb, Belege
-// Werkzeuge, Agenten und Browser sprechen weiter von data/master, data/inbox
-// und Belege/ (logischer Pfad, relativ zum App-Raum); nur hier wird auf den Ort
-// auf der Platte abgebildet. Die versionierten Beispieldaten (data/demo,
-// data/demo-belege) bleiben immer im Checkout.
+// FINANZEN_DATEN nennt die absolute Datenwurzel, sonst ist es <app>/data.
+// Dort liegen zugang/, logs/ und mandanten/<Kennung>/. Jeder Mandant hat
+// master/ (mit generationen/ und aktuell), inbox/, import-profile/,
+// papierkorb/ und Belege/. Logische Pfade wie data/master, data/inbox und
+// Belege/ bleiben gleich. Die Mandantenkennung kommt separat hinzu.
+// data/demo und data/demo-belege bleiben im Checkout.
 import { lstatSync, realpathSync } from "node:fs";
 import path from "node:path";
+import { istMandantenKennung } from "../../zugang/kennung.mjs";
 
 const VERSIONIERT = new Set(["demo", "demo-belege"]);
+const MANDANTEN_DATEN = new Set(["master", "inbox", "import-profile", "papierkorb"]);
+const RESERVIERT = new Set(["mandanten", "zugang"]);
+const BEKANNTE_DATENORTE = new Set([...VERSIONIERT, ...MANDANTEN_DATEN, ...RESERVIERT, "logs"]);
 
 export class DatenortFehler extends Error {}
+export class MandantFehler extends DatenortFehler {}
 
 // Der externe Datenort oder null (Daten im Checkout).
 export function externerDatenort(env = process.env) {
@@ -23,60 +25,154 @@ export function externerDatenort(env = process.env) {
   return path.resolve(wert);
 }
 
+export function datenortWurzel(app, env = process.env) {
+  return externerDatenort(env) ?? path.resolve(app, "data");
+}
+
+function pruefeMandant(mandant) {
+  if (!istMandantenKennung(mandant)) throw new MandantFehler(`Ungueltige Mandantenkennung "${String(mandant)}"`);
+}
+
+function mandantenOrdnerIn(wurzel, mandant) {
+  pruefeMandant(mandant);
+  return path.join(wurzel, "mandanten", mandant);
+}
+
+export function mandantenOrdner(app, mandant, env = process.env) {
+  return mandantenOrdnerIn(datenortWurzel(app, env), mandant);
+}
+
+export function zugangOrdner(app, env = process.env) {
+  return path.join(datenortWurzel(app, env), "zugang");
+}
+
+function mandantFehlt(mandant) {
+  return mandant === undefined || mandant === null || mandant === "";
+}
+
 // Logischen Pfad (relativ zum App-Raum) auf den Ort auf der Platte abbilden.
-export function physisch(app, relativ, env = process.env) {
+// physisch(app, "data") kann alle Mandanten umfassen und darf nie als
+// Pruefwurzel dienen.
+export function physisch(app, relativ, env = process.env, mandant = env.FINANZEN_MANDANT) {
   const absolut = path.resolve(app, relativ);
   const extern = externerDatenort(env);
-  if (!extern) return absolut;
-  const teile = path.relative(app, absolut).split(path.sep);
-  if (teile[0] === "Belege") return path.join(extern, ...teile);
-  if (teile[0] === "data" && teile.length > 1 && !VERSIONIERT.has(teile[1])) return path.join(extern, ...teile.slice(1));
+  const wurzel = extern ?? path.resolve(app, "data");
+  const [bereich, ...teile] = path.relative(app, absolut).split(path.sep);
+  const bereichKlein = bereich.toLowerCase();
+  if ((bereichKlein === "data" && bereich !== "data") || (bereichKlein === "belege" && bereich !== "Belege")) {
+    throw new DatenortFehler(`Schreibweise von "${bereich}" nicht erlaubt: ${relativ}`);
+  }
+  const [teil] = teile;
+  if (bereich === "data" && teil !== undefined) {
+    if (!BEKANNTE_DATENORTE.has(teil)) {
+      if (BEKANNTE_DATENORTE.has(teil.toLowerCase())) {
+        throw new DatenortFehler(`Schreibweise von "${teil}" nicht erlaubt: ${relativ}`);
+      }
+      throw new DatenortFehler(`Kein bekannter Datenort: ${relativ}`);
+    }
+    if (RESERVIERT.has(teil)) throw new DatenortFehler(`Kein logischer Pfad: ${relativ}`);
+    if (teil === "logs") return path.join(wurzel, ...teile);
+  }
+  if (bereich === "Belege" || (bereich === "data" && MANDANTEN_DATEN.has(teil))) {
+    if (mandantFehlt(mandant)) {
+      throw new MandantFehler(`Mandant fehlt fuer ${relativ}: FINANZEN_MANDANT setzen (z. B. FINANZEN_MANDANT=MND-001).`);
+    }
+    const unterpfad = bereich === "Belege" ? [bereich, ...teile] : teile;
+    return path.join(mandantenOrdnerIn(wurzel, mandant), ...unterpfad);
+  }
+  if (bereich !== "data" && extern && relativInnerhalb(extern, absolut) !== null) {
+    throw new DatenortFehler(`Direkter Pfad in den externen Datenort nicht erlaubt: ${relativ}`);
+  }
   return absolut;
+}
+
+function relativInnerhalb(wurzel, pfad) {
+  const relativ = path.relative(wurzel, pfad);
+  if (relativ === ".." || relativ.startsWith(`..${path.sep}`) || path.isAbsolute(relativ)) return null;
+  return relativ;
 }
 
 // Umkehrung: Ort auf der Platte -> logischer Pfad relativ zum App-Raum ("/").
 export function logisch(app, absolut, env = process.env) {
   const extern = externerDatenort(env);
   const voll = path.resolve(absolut);
-  if (extern && (voll === extern || voll.startsWith(`${extern}${path.sep}`))) {
-    const teile = path.relative(extern, voll).split(path.sep).filter(Boolean);
-    return teile[0] === "Belege" ? teile.join("/") : ["data", ...teile].join("/");
+  const relativ = relativInnerhalb(extern ?? path.resolve(app, "data"), voll);
+  if (relativ !== null) {
+    const teile = relativ.split(path.sep).filter(Boolean);
+    const [bereich, mandant, teil, ...rest] = teile;
+    if (bereich === "mandanten" && istMandantenKennung(mandant)) {
+      if (teil === "Belege") return [teil, ...rest].join("/");
+      if (MANDANTEN_DATEN.has(teil)) return ["data", teil, ...rest].join("/");
+    }
+    if (extern) return ["data", ...teile].join("/");
   }
   return path.relative(app, voll).split(path.sep).join("/");
 }
 
-// Alle Orte auf der Platte, die eine logische Wurzel abdeckt. "data" umfasst
-// bei externem Datenort den Datenort und die Beispieldaten im Checkout (nicht
-// den Rest von app/data: der logische Pfad dorthin zeigt auf den Datenort).
-export function physischeWurzeln(app, relativ, env = process.env) {
-  const extern = externerDatenort(env);
+// Die Suche unter "data" umfasst nur die Orte des Mandanten und die Demo-Orte.
+// physischeWurzeln(app, ".") kann alle Mandanten umfassen und darf nie als
+// Pruefwurzel dienen.
+export function physischeWurzeln(app, relativ, env = process.env, mandant = env.FINANZEN_MANDANT) {
+  const fehlt = mandantFehlt(mandant);
+  if (!fehlt) pruefeMandant(mandant);
   const absolut = path.resolve(app, relativ);
-  if (extern && absolut === path.join(path.resolve(app), "data")) return [extern, ...[...VERSIONIERT].map((v) => path.join(absolut, v))];
-  return [physisch(app, relativ, env)];
+  try {
+    if (absolut === path.resolve(app, "data")) {
+      const demo = [...VERSIONIERT].map((teil) => path.join(absolut, teil));
+      if (fehlt) return demo;
+      const ordner = mandantenOrdner(app, mandant, env);
+      const daten = Array.from(MANDANTEN_DATEN, (teil) => path.join(ordner, teil));
+      return [...daten, ...demo];
+    }
+    return [physisch(app, relativ, env, mandant)];
+  } catch (fehler) {
+    if (fehler instanceof DatenortFehler) return [];
+    throw fehler;
+  }
 }
 
-// Gegen doppelte Bestaende: Mit externem Datenort muss er existieren, und im
-// Checkout darf kein eigener data/master mehr liegen (hoechstens ein Symlink
-// auf den externen Bestand). Sonst schreibt der eine Prozess hier, der andere
-// dort. Rueckgabe: kurze Beschreibung fuer das Startprotokoll.
+function eintrag(pfad) {
+  try {
+    return lstatSync(pfad, { throwIfNoEntry: false });
+  } catch (fehler) {
+    if (fehler.code === "ENOTDIR") return undefined;
+    throw fehler;
+  }
+}
+
+function zeigtInDatenort(pfad, extern) {
+  try {
+    return Boolean(relativInnerhalb(realpathSync(extern), realpathSync(pfad)));
+  } catch {
+    return false;
+  }
+}
+
+// Altes Layout und doppelte Bestaende beim Start erkennen.
 export function pruefeDatenort(app, env = process.env) {
   const extern = externerDatenort(env);
-  if (!extern) return `Daten im Checkout (${path.join(app, "data")})`;
-  let info;
-  try {
-    info = lstatSync(extern);
-  } catch {
-    throw new DatenortFehler(`FINANZEN_DATEN ${extern} existiert nicht`);
+  const checkout = path.resolve(app, "data");
+  const wurzel = extern ?? checkout;
+  if (extern) {
+    let info;
+    try {
+      info = lstatSync(extern);
+    } catch {
+      throw new DatenortFehler(`FINANZEN_DATEN ${extern} existiert nicht`);
+    }
+    if (!info.isDirectory()) throw new DatenortFehler(`FINANZEN_DATEN ${extern} ist kein Ordner`);
   }
-  if (!info.isDirectory()) throw new DatenortFehler(`FINANZEN_DATEN ${extern} ist kein Ordner`);
-  const alt = path.join(app, "data", "master");
-  let altInfo = null;
-  try { altInfo = lstatSync(alt); } catch { /* kein alter Bestand: gut */ }
-  if (altInfo) {
-    const echt = (p) => { try { return realpathSync(p); } catch { return null; } };
-    const ziel = echt(path.join(extern, "master"));
-    if (!altInfo.isSymbolicLink() || !ziel || echt(alt) !== ziel) {
-      throw new DatenortFehler(`Doppelter Bestand: ${alt} liegt neben FINANZEN_DATEN ${extern}. Alten Bestand wegraeumen oder durch einen Symlink auf ${path.join(extern, "master")} ersetzen.`);
+  if (eintrag(path.join(wurzel, "master")) && !eintrag(path.join(wurzel, "mandanten"))) {
+    throw new DatenortFehler(`Altes Layout in ${wurzel}: master/ liegt ohne mandanten/. Erst node app/tools/mandanten-umzug.mjs ausfuehren (docs/betrieb.md).`);
+  }
+  if (!extern || (eintrag(checkout) && realpathSync(extern) === realpathSync(checkout))) return `Daten im Checkout (${checkout})`;
+
+  for (const teil of ["master", "mandanten"]) {
+    const alt = path.join(checkout, teil);
+    const info = eintrag(alt);
+    if (!info) continue;
+    if (!info.isSymbolicLink() || !zeigtInDatenort(alt, extern)) {
+      throw new DatenortFehler(`Doppelter Bestand: ${alt} liegt neben FINANZEN_DATEN ${extern}. Alten Bestand wegraeumen oder durch einen Symlink auf einen Pfad unter ${extern} ersetzen.`);
     }
   }
   return `Datenort ${extern}`;

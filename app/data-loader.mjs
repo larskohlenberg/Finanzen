@@ -45,6 +45,13 @@ export const BESTAND_TEILE = Object.freeze([
 
 export const DATEN_DATEIEN = Object.freeze(BESTAND_TEILE.map((teil) => teil.datei));
 
+export function modusAusAdresse(pathname = "") {
+  const mandant = pathname.match(/^\/m\/(MND-\d{3})(?:\/|$)/)?.[1] ?? null;
+  if (/^\/demo(?:\/|$)/.test(pathname)) return { dataMode: "demo", mandant: null };
+  if (/^\/admin(?:\/|$)/.test(pathname)) return { dataMode: "admin", mandant: null };
+  return { dataMode: mandant ? "live" : null, mandant };
+}
+
 export function normalizeDataMode(value) {
   return value === dataModes.demo.key ? dataModes.demo.key : dataModes.live.key;
 }
@@ -64,22 +71,22 @@ export function parseJsonl(text, path = "JSONL") {
 }
 
 // Endpunkte des App-Servers (server.mjs). Demo und Echt sind getrennte Bestaende.
-export function standUrl(dataMode) {
-  return `./api/v1/stand${normalizeDataMode(dataMode) === "demo" ? "?quelle=demo" : ""}`;
+export function standUrl() {
+  return "./api/v1/stand";
 }
 
-export function grunddatenUrl(dataMode) {
-  return `./api/v1/grunddaten${normalizeDataMode(dataMode) === "demo" ? "?quelle=demo" : ""}`;
+export function grunddatenUrl() {
+  return "./api/v1/grunddaten";
 }
 
 async function fehlerAus(response, url) {
   const grund = await response.json().then((body) => body?.meldung ?? body?.grund).catch(() => null);
-  return new Error(`${url}: HTTP ${response.status}${grund ? ` (${grund})` : ""}`);
+  return Object.assign(new Error(`${url}: HTTP ${response.status}${grund ? ` (${grund})` : ""}`), { status: response.status });
 }
 
 // Kennung des aktuellen Datenstands auf dem Server.
-export async function ladeStand(dataMode) {
-  const url = standUrl(dataMode);
+export async function ladeStand() {
+  const url = standUrl();
   const response = await fetch(url, { cache: "no-store" });
   if (!response.ok) throw await fehlerAus(response, url);
   const { stand } = await response.json();
@@ -91,7 +98,7 @@ export async function ladeStand(dataMode) {
 // bedingt (If-None-Match): ist der Stand unveraendert, kommt 304 und hier null.
 // Kein Browser-Cache: die Finanzdaten bleiben no-store.
 export async function ladeGrunddaten({ dataMode, stand = null } = {}) {
-  const url = grunddatenUrl(dataMode);
+  const url = grunddatenUrl();
   const response = await fetch(url, { cache: "no-store", headers: stand ? { "If-None-Match": `"${stand}"` } : {} });
   if (response.status === 304) return null;
   if (!response.ok) throw await fehlerAus(response, url);

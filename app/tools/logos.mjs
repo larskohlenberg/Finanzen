@@ -21,7 +21,7 @@
 import { mkdir, readFile } from "node:fs/promises";
 import { basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { dataRootFromArg } from "./data-root.mjs";
+import { cliFehler, dataRootFromArg } from "./data-root.mjs";
 import { beginneLauf } from "./lib/fingerabdruck.mjs";
 import { loadMasterData, validateMasterData } from "./validator.mjs";
 import { normalizeLoose } from "./lib/text.mjs";
@@ -352,8 +352,5 @@ export async function schreibeLogos(root, data, ergebnisse, logos, jetzt) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main().catch((error) => {
-    console.error(error.message);
-    process.exitCode = 1;
-  });
+  main().catch((error) => cliFehler(error));
 }

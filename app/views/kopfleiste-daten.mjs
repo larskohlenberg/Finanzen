@@ -11,7 +11,6 @@ const cache = erstelleApiCache({ maxEintraege: 4 });
 
 function abruf() {
   const suche = new URLSearchParams();
-  if (state.dataMode === "demo") suche.set("quelle", "demo");
   suche.set("heute", heuteIso());
   return cache.hole(`./api/v1/kopfleiste?${suche}`);
 }

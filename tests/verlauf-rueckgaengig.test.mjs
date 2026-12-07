@@ -212,7 +212,7 @@ test("MCP: verlauf und rueckgaengig mit Fingerabdruck; einfacher Ordner meldet s
   const abzug = legeAbzugAn();
   try {
     await rm(abzug.master, { recursive: true, force: true });
-    await einrichten(path.join(abzug.app, "data", "master.gen"), DEMO);
+    await einrichten(path.join(abzug.mandantenpfad, "master.gen"), DEMO);
     await symlink(path.join("master.gen", "aktuell"), abzug.master);
     const s = starteServer(abzug, "schreiben");
     try {

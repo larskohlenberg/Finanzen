@@ -24,8 +24,9 @@ globalThis.document = {
   querySelector: (selector) => (selector === "#app" ? app : selector === "#sr-status" ? srStatus : null),
 };
 document.activeElement = document.body;
-globalThis.localStorage = { getItem: (key) => (key === "finance-m2-data-mode" ? "demo" : null), setItem: () => {} };
+globalThis.localStorage = { getItem: () => null, setItem: () => {} };
 globalThis.window = globalThis;
+globalThis.location = { ...globalThis.location, pathname: "/demo/" };
 
 // Der "Server": Stand und Ersetzungen lassen sich im Test umstellen.
 const server = { stand: "stand-1", ersetze: {}, anfragen: [], kopfleisteFehlt: false };
@@ -43,7 +44,7 @@ globalThis.fetch = async (pfad, optionen) => {
   return { ok: true, status: 200, json: async () => JSON.parse(body), text: async () => body };
 };
 const reloads = [];
-globalThis.location = { hash: "", href: "http://127.0.0.1/", reload: () => reloads.push("reload"), assign: (url) => reloads.push(String(url)) };
+globalThis.location = { pathname: "/demo/", hash: "", href: "http://127.0.0.1/", reload: () => reloads.push("reload"), assign: (url) => reloads.push(String(url)) };
 globalThis.history = { pushState: () => {}, replaceState: () => {} };
 globalThis.CSS = { escape: (value) => String(value) };
 globalThis.scrollX = 0;
@@ -89,7 +90,7 @@ test("Start: Grunddaten und Befund kommen vom Server, ohne Buchungen", () => {
   assert.equal(data.metadata.stand, "stand-1");
   assert.equal(data.metadata.dataMode, "demo");
   assert.equal(data.validation.valid, true, data.validation.errors.join("\n"));
-  assert.ok(server.anfragen.some((a) => a.pfad === "./api/v1/grunddaten?quelle=demo"));
+  assert.ok(server.anfragen.some((a) => a.pfad === "./api/v1/grunddaten"));
   assert.equal(data.transaktionen, undefined, "Buchungen bleiben auf dem Server");
 });
 

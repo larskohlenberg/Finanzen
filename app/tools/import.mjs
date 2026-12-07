@@ -7,7 +7,7 @@ import { gleicheMitBestandAb, vorkommenHash } from "./dedupe.mjs";
 import { categorize } from "./categorizer.mjs";
 import { matchTransfers } from "./transfer-matcher.mjs";
 import { nextTransaktionId } from "./ids.mjs";
-import { pflichtDatenroot } from "./data-root.mjs";
+import { cliFehler, pflichtDatenroot } from "./data-root.mjs";
 import { loadMasterData, validateMasterData } from "./validator.mjs";
 import { neueFehler } from "./lib/validator-befund.mjs";
 import { beginneLauf } from "./lib/fingerabdruck.mjs";
@@ -223,8 +223,5 @@ async function main() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main().catch((error) => {
-    console.error(error.message);
-    process.exitCode = 1;
-  });
+  main().catch((error) => cliFehler(error));
 }

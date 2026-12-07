@@ -9,8 +9,10 @@ import { mkdtemp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createAppServer } from "../app/server.mjs";
+import { legeDatenortAn } from "./hilfe-datenort.mjs";
 import { belegDateiUrl, belegeApiUrl, exportUrl, hashNachModuswechsel, uploadMoeglich } from "../app/demo-modus.mjs";
 
+let datenort;
 let wurzel;
 let appDir;
 let inboxDir;
@@ -29,20 +31,26 @@ const DATEIEN = {
 
 before(async () => {
   wurzel = await mkdtemp(join(tmpdir(), "demo-isolation-"));
+  datenort = await legeDatenortAn({ mitDemoKopie: false });
   appDir = join(wurzel, "app");
-  inboxDir = join(appDir, "data", "inbox");
+  inboxDir = datenort.orte["MND-001"].inbox;
   for (const [pfad, inhalt] of Object.entries(DATEIEN)) {
-    const ziel = join(appDir, ...pfad.split("/"));
+    const { master, inbox, belege } = datenort.orte["MND-001"];
+    const ziel = pfad.startsWith("data/master/") ? join(master, pfad.slice(12))
+      : pfad.startsWith("data/inbox/") ? join(inbox, pfad.slice(11))
+        : pfad.startsWith("Belege/") ? join(belege, pfad.slice("Belege/".length))
+          : join(appDir, pfad);
     await mkdir(dirname(ziel), { recursive: true });
     await writeFile(ziel, inhalt);
   }
-  server = createAppServer({ appDir, inboxDir, log: () => {} });
+  server = createAppServer({ appDir, env: datenort.env, lokal: true, log: () => {} });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   port = server.address().port;
 });
 
 after(async () => {
   await new Promise((resolve) => server.close(resolve));
+  await datenort.aufraeumen();
   await rm(wurzel, { recursive: true, force: true });
 });
 
@@ -64,38 +72,38 @@ function anfrage(pfad, { method = "GET", headers = {}, body } = {}) {
   });
 }
 
-test("GET /api/belege?quelle=demo listet nur die Demo-Dokumente", async () => {
-  const demo = (await anfrage("/api/belege?quelle=demo")).json.dateien.map((d) => d.pfad);
+test("GET /api/belege listet nur die Demo-Dokumente", async () => {
+  const demo = (await anfrage("/demo/api/belege")).json.dateien.map((d) => d.pfad);
   assert.deepEqual(demo, ["Belege/Konten/KTO-001_Demo/demo-auszug.pdf", "Belege/Sonstiges/boese.html"]);
-  const echt = (await anfrage("/api/belege")).json.dateien.map((d) => d.pfad);
+  const echt = (await anfrage("/m/MND-001/api/belege")).json.dateien.map((d) => d.pfad);
   assert.deepEqual(echt, ["Belege/Steuern/echt-bescheid.pdf"]);
 });
 
 test("Demo-Dokumente kommen unter data/demo-belege/, ohne ausfuehrbare Typen", async () => {
-  const r = await anfrage("/data/demo-belege/Konten/KTO-001_Demo/demo-auszug.pdf");
+  const r = await anfrage("/demo/Belege/Konten/KTO-001_Demo/demo-auszug.pdf");
   assert.equal(r.status, 200);
   assert.equal(r.body.toString(), "%PDF-demo");
-  assert.equal((await anfrage("/data/demo-belege/Sonstiges/boese.html")).status, 404);
-  assert.equal((await anfrage("/data/master/Belege/Steuern/echt-bescheid.pdf")).status, 404);
+  assert.equal((await anfrage("/demo/Belege/Sonstiges/boese.html")).status, 404);
+  assert.equal((await anfrage("/m/MND-001/data/master/Belege/Steuern/echt-bescheid.pdf")).status, 404);
 });
 
 test("Export im Demo-Modus enthaelt keine echten Dokumente", async () => {
   for (const art of ["dokumente", "komplett"]) {
-    const zip = (await anfrage(`/api/export/${art}?quelle=demo`)).body.toString("latin1");
+    const zip = (await anfrage(`/demo/api/export/${art}`)).body.toString("latin1");
     assert.match(zip, /demo-auszug\.pdf/, art);
     assert.doesNotMatch(zip, /echt-bescheid/, art);
   }
-  assert.match((await anfrage("/api/export/dokumente")).body.toString("latin1"), /echt-bescheid/);
+  assert.match((await anfrage("/m/MND-001/api/export/dokumente")).body.toString("latin1"), /echt-bescheid/);
 });
 
 test("Inbox im Demo-Modus: leere Liste, Upload abgelehnt, echte Inbox unberuehrt", async () => {
-  const liste = await anfrage("/api/inbox?quelle=demo");
+  const liste = await anfrage("/demo/api/inbox");
   assert.equal(liste.status, 200);
   assert.deepEqual(liste.json.dateien, []);
   const vorher = (await readdir(inboxDir)).sort();
-  const r = await anfrage("/api/inbox/demo.csv?quelle=demo", {
+  const r = await anfrage("/demo/api/inbox/demo.csv", {
     method: "PUT",
-    headers: { "X-Finanzen-Upload": "1", Origin: `http://127.0.0.1:${port}`, "Content-Length": "1" },
+    headers: { "X-Finanzen-Upload": "1", "X-Finanzen-Schreiben": "1", Origin: `http://127.0.0.1:${port}`, "Content-Length": "1" },
     body: "x",
   });
   assert.equal(r.status, 409);
@@ -105,15 +113,17 @@ test("Inbox im Demo-Modus: leere Liste, Upload abgelehnt, echte Inbox unberuehrt
 
 test("demo-modus: URLs je Modus", () => {
   assert.equal(belegeApiUrl("live"), "./api/belege");
-  assert.equal(belegeApiUrl("demo"), "./api/belege?quelle=demo");
+  assert.equal(belegeApiUrl("demo"), "./api/belege");
   assert.equal(belegDateiUrl("Belege/A B/ä.pdf", "live"), "Belege/A%20B/%C3%A4.pdf");
-  assert.equal(belegDateiUrl("Belege/A B/ä.pdf", "demo"), "data/demo-belege/A%20B/%C3%A4.pdf");
+  assert.equal(belegDateiUrl("Belege/A B/ä.pdf", "demo"), "Belege/A%20B/%C3%A4.pdf");
   for (const art of ["dokumente", "daten", "komplett"]) {
     assert.equal(exportUrl(art, "live"), `./api/export/${art}`);
-    assert.equal(exportUrl(art, "demo"), `./api/export/${art}?quelle=demo`);
+    assert.equal(exportUrl(art, "demo"), `./api/export/${art}`);
   }
-  assert.equal(uploadMoeglich("live"), true);
-  assert.equal(uploadMoeglich("demo"), false);
+  assert.equal(uploadMoeglich("live", "schreiben"), true);
+  assert.equal(uploadMoeglich("live", "lesen"), false);
+  assert.equal(uploadMoeglich("live"), false);
+  assert.equal(uploadMoeglich("demo", "schreiben"), false);
 });
 
 test("hashNachModuswechsel: Auswahl faellt weg, die Seite bleibt", () => {

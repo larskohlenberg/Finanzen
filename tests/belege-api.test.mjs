@@ -9,16 +9,18 @@ import { mkdtemp, mkdir, writeFile, rm, symlink, utimes } from "node:fs/promises
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createAppServer, parseArgs, listeBelege } from "../app/server.mjs";
+import { legeDatenortAn } from "./hilfe-datenort.mjs";
 
+let datenort;
 let wurzel, appDir, belegeDir, server, port;
 
 async function starte(optionen = {}) {
-  const s = createAppServer({ appDir, inboxDir: join(appDir, "data", "inbox"), belegeDir, log: () => {}, ...optionen });
+  const s = createAppServer({ appDir, env: datenort.env, lokal: !optionen.proxyIp, log: () => {}, ...optionen });
   await new Promise((resolve) => s.listen(0, "127.0.0.1", resolve));
   return s;
 }
 
-function anfrage({ method = "GET", path = "/api/belege", headers = {}, p = port }) {
+function anfrage({ method = "GET", path = "/m/MND-001/api/belege", headers = {}, p = port }) {
   return new Promise((resolve, reject) => {
     const req = http.request({ host: "127.0.0.1", port: p, method, path, headers }, (res) => {
       const teile = [];
@@ -39,8 +41,10 @@ const ZEIT = new Date("2026-03-01T12:00:00Z");
 
 before(async () => {
   wurzel = await mkdtemp(join(tmpdir(), "belege-api-"));
+  datenort = await legeDatenortAn({ mitDemoKopie: false });
   appDir = join(wurzel, "app");
-  belegeDir = join(appDir, "Belege");
+  belegeDir = datenort.orte["MND-001"].belege;
+  await mkdir(appDir);
   await mkdir(join(belegeDir, "Kontoauszuege", "KTO-001"), { recursive: true });
   await mkdir(join(belegeDir, "2025", "Rente"), { recursive: true });
   await mkdir(join(belegeDir, ".versteckt"), { recursive: true });
@@ -66,6 +70,7 @@ before(async () => {
 
 after(async () => {
   await new Promise((resolve) => server.close(resolve));
+  await datenort.aufraeumen();
   await rm(wurzel, { recursive: true, force: true });
 });
 
@@ -92,17 +97,20 @@ test("GET /api/belege: nur GET, sonst 405; Unterpfade 404", async () => {
     assert.equal(r.status, 405, method);
     assert.equal(r.headers.allow, "GET");
   }
-  assert.equal((await anfrage({ path: "/api/belege/x" })).status, 404);
+  assert.equal((await anfrage({ path: "/m/MND-001/api/belege/x" })).status, 404);
 });
 
 test("GET /api/belege: fehlende Wurzel ergibt leere Liste", async () => {
-  const s = await starte({ belegeDir: join(wurzel, "gibt-es-nicht") });
+  const leer = await legeDatenortAn({ mitDemoKopie: false });
+  await rm(leer.orte["MND-001"].belege, { recursive: true });
+  const s = await starte({ env: leer.env });
   try {
     const r = await anfrage({ p: s.address().port });
     assert.equal(r.status, 200);
     assert.deepEqual(r.json, { dateien: [] });
   } finally {
     await new Promise((resolve) => s.close(resolve));
+    await leer.aufraeumen();
   }
 });
 
@@ -112,10 +120,10 @@ test("GET /api/belege: fremder Host und Betriebsmodus ohne Proxy/Remote-User -> 
   const fremd = await starte({ proxyIp: "192.0.2.10" });
   try {
     assert.equal((await anfrage({ p: betrieb.address().port })).status, 403, "ohne Remote-User");
-    const ok = await anfrage({ p: betrieb.address().port, headers: { "Remote-User": "nutzer" } });
+    const ok = await anfrage({ p: betrieb.address().port, headers: { "Remote-User": "eigentuemer" } });
     assert.equal(ok.status, 200);
     assert.equal(ok.json.dateien.length, 5);
-    assert.equal((await anfrage({ p: fremd.address().port, headers: { "Remote-User": "nutzer" } })).status, 403, "falsche IP");
+    assert.equal((await anfrage({ p: fremd.address().port, headers: { "Remote-User": "eigentuemer" } })).status, 403, "falsche IP");
   } finally {
     await new Promise((resolve) => betrieb.close(resolve));
     await new Promise((resolve) => fremd.close(resolve));
@@ -127,7 +135,6 @@ test("listeBelege: Praefix ist frei waehlbar, Ergebnis sortiert", async () => {
   assert.deepEqual(liste.map((d) => d.pfad), ["Belege/2025/Rente/Tabelle.XLSX", "Belege/2025/Rente/scan.pdf", "Belege/2025/Rente/scan.txt"]);
 });
 
-test("parseArgs: --belege setzt die Wurzel, Default ist <app>/Belege", () => {
-  assert.equal(parseArgs([], { appDir: "/srv/app" }).belege, "/srv/app/Belege");
-  assert.equal(parseArgs(["--belege", "/tmp/b"], { appDir: "/srv/app" }).belege, "/tmp/b");
+test("parseArgs: --belege ist keine Serveroption mehr", () => {
+  assert.throws(() => parseArgs(["--lokal", "--belege", "/tmp/b"]), /Unbekannte Option --belege/);
 });

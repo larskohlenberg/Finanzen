@@ -99,7 +99,6 @@ function zwoelfMonate(heute) {
 }
 function gruppenFuer({ von, bis }) {
   const suche = new URLSearchParams({ gruppe: "kategorie", timeMode: "range", dateFrom: von, dateTo: bis, groesse: "10" });
-  if (state.dataMode === "demo") suche.set("quelle", "demo");
   return kategorienCache.hole(`./api/v1/transaktionen?${suche}`).antwort;
 }
 const monatsSpanne = ({ von, bis }) => `${fmt().monatKurz(von)}–${fmt().monatJahrKurz(bis)}`;
@@ -204,7 +203,6 @@ function regelSortHeader(key, label) {
 const wirkungCache = erstelleApiCache();
 function regelWirkung(regel = "") {
   const suche = new URLSearchParams();
-  if (state.dataMode === "demo") suche.set("quelle", "demo");
   if (regel) suche.set("regel", regel);
   const { antwort, veraltet } = wirkungCache.hole(`./api/v1/regelwirkung?${suche}`);
   // Eine veraltete Antwort gehoert evtl. zu einer anderen Regel.

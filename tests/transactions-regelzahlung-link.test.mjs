@@ -12,8 +12,9 @@ import { bestandAntwort } from "./hilfe-bestand.mjs";
 
 // Browser-global shim (gleiches Muster wie transactions-herkunft.test.mjs)
 globalThis.document = { querySelector: () => ({ innerHTML: "" }) };
-globalThis.localStorage = { getItem: (key) => (key === "finance-m2-data-mode" ? "demo" : null), setItem: () => {} };
+globalThis.localStorage = { getItem: () => null, setItem: () => {} };
 globalThis.window = globalThis;
+globalThis.location = { ...globalThis.location, pathname: "/demo/" };
 globalThis.fetch = async (path) => {
   const bestand = bestandAntwort(path);
   if (bestand) return bestand;

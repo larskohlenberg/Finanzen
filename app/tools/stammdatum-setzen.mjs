@@ -9,7 +9,7 @@
 // Nicht hier: Buchungen (Fachwerkzeuge bestaetigen, agent_vorschlag, ...),
 // Regeln (regel_schreiben), Zeitwerte (zeitwert_anhaengen), Transfers.
 import { fileURLToPath } from "node:url";
-import { pflichtDatenroot } from "./data-root.mjs";
+import { cliFehler, pflichtDatenroot } from "./data-root.mjs";
 import { beginneLauf } from "./lib/fingerabdruck.mjs";
 import { meldeNachSchreiben, validatorBefunde } from "./lib/validator-befund.mjs";
 import { argJson, argWert, liesJsonListe, naechsteId, protokolliere, schreibeJsonListe } from "./lib/bestand-datei.mjs";
@@ -103,8 +103,5 @@ async function main() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main().catch((error) => {
-    console.error(error.message);
-    process.exitCode = 1;
-  });
+  main().catch((error) => cliFehler(error));
 }

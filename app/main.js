@@ -19,6 +19,8 @@ import { AKTIVITAETS_EREIGNISSE, PRUEF_INTERVALL_MS, erstelleSitzungswaechter, l
 import { erstelleStandWaechter } from "./stand-wechsel.mjs";
 import { oeffneSzenario, snapshotState, restoreState, commitNavigation, applyRoute } from "./verlauf.mjs";
 import { ladeVersion } from "./version.mjs";
+import { ladeVerwaltung, renderVerwaltung, verwaltungAendern, verwaltungEintragen, verwaltungEntfernen } from "./views/admin.mjs";
+import { renderZugaenge } from "./views/zugaenge.mjs";
 import { renderBelege, belegeBeiBedarfLaden, setBelegeSuche, setBelegeZwillinge } from "./views/belege.mjs";
 import { renderLiquiditaet } from "./views/liquiditaet.mjs";
 import { renderPlanIst } from "./views/plan-ist.mjs";
@@ -108,7 +110,7 @@ function render() {
     ${renderSidebar()}
     <main class="main" id="main-content" tabindex="-1">
       ${renderTopbar()}
-      ${renderValidationBanner()}
+      ${state.dataMode === "admin" ? "" : renderValidationBanner()}
       ${renderUiErrorBanner()}
       ${renderPromptFallback()}
       ${safeRender(renderView, "view:" + state.view)}
@@ -133,7 +135,7 @@ function render() {
   }
   zuletztGezeichnet = pfad;
   // Im Diffusor-Modus ohne Detail: Dateinamen gehoeren nicht in den Fenstertitel.
-  document.title = seitenTitel([seitenName(), state.diffusor ? "" : seitenDetail()], t("appTitle"));
+  document.title = seitenTitel([state.dataMode === "admin" ? t("chrome.verwaltung") : seitenName(), state.diffusor ? "" : seitenDetail()], t("appTitle"));
   announceStatus();
   if (state.view === "upload") inboxBeiBedarfLaden(render);
   if (state.view === "belege") belegeBeiBedarfLaden(render);
@@ -209,6 +211,8 @@ function setUiError(error, kontext = "aktion") {
 }
 
 function renderView() {
+  if (state.dataMode === "admin") return renderVerwaltung();
+  if (state.view === "zugaenge" && state.dataMode === "live") return renderZugaenge();
   if (state.view === "transactions") return renderTransactions();
   if (state.view === "liquiditaet") return renderLiquiditaet();
   if (state.view === "planIst") return renderPlanIst();
@@ -557,6 +561,7 @@ beiDatenwechsel(() => {
 });
 
 app.addEventListener("change", guard((event) => {
+  if (state.dataMode === "admin") return verwaltungAendern(event.target);
   const uploadInput = event.target.closest("[data-upload-input]");
   if (uploadInput) {
     dateienEinreihen(uploadInput.files, render);
@@ -616,6 +621,16 @@ app.addEventListener("change", guard((event) => {
   }
 }, setUiError, "change"));
 
+app.addEventListener("click", (event) => {
+  const knopf = event.target.closest("[data-admin-entfernen]");
+  if (knopf && state.dataMode === "admin") void verwaltungEntfernen(knopf.dataset.adminEntfernen);
+});
+app.addEventListener("submit", (event) => {
+  if (state.dataMode !== "admin" || !event.target.matches("[data-admin-eintragen]")) return;
+  event.preventDefault();
+  void verwaltungEintragen(event.target);
+});
+
 // Upload: Drop-Zone hebt sich beim Darueberziehen hervor (Klasse direkt am
 // Element, ohne Re-Render). Auf der Upload-Seite verhindert das Fenster, dass
 // eine daneben fallengelassene Datei den Browser von der App wegnavigiert.
@@ -670,7 +685,7 @@ async function handleAction(element) {
 // Filter und Auswahl bleiben; nur data und die Nachschlage-Maps werden ersetzt.
 const standWaechter = erstelleStandWaechter({
   stand: data.metadata?.stand,
-  holeStand: () => ladeStand(state.dataMode),
+  holeStand: () => ladeStand(),
   holeGrunddaten: (stand) => ladeGrunddaten({ dataMode: state.dataMode, stand }),
   uebernehme: (neu) => {
     if (sitzungGesperrt) return;
@@ -686,12 +701,13 @@ const standWaechter = erstelleStandWaechter({
 });
 
 function pruefeStand(optionen) {
-  if (sitzungGesperrt) return;
+  if (sitzungGesperrt || state.dataMode === "admin") return;
   // Nicht erreichbar oder kaputt: der bisherige Stand bleibt sichtbar, der
   // naechste Klick fragt erneut. Beim Fehler-Chip der Kopfleiste erscheint der
   // Fehler im Fehlerbanner.
   standWaechter.pruefe(optionen).catch((fehler) => {
-    if (optionen?.erzwingen) setUiError(fehler, "daten-neu-laden");
+    if (fehler?.status === 403 || fehler?.status === 404) sperreSitzung("zugang");
+    else if (optionen?.erzwingen) setUiError(fehler, "daten-neu-laden");
     else console.warn("Datenstand nicht pruefbar:", fehler?.message ?? fehler);
   });
 }
@@ -731,6 +747,7 @@ beiApiAntwort(() => render());
 applyRoute(parseRoute(location.hash));
 history.replaceState(snapshotState(), "", routeFromState(state));
 render();
+if (state.dataMode === "admin") void ladeVerwaltung().then(render);
 
 // Versionsstand nachladen; blockiert den Start nicht und scheitert still.
 ladeVersion().then((version) => {

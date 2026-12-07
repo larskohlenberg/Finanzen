@@ -45,21 +45,50 @@ Massstab ist ein moegliches spaeteres **Produkt**: Die Trennung muss in Architek
 - **MCP-Server** (`app/mcp/`): stdio, Protokoll bis 2025-06-18, je Prozess an genau einen Datenroot gebunden. Auf der VM ist er per SSH-Forced-Command mit `data/master --recht=schreiben` erreichbar, nur fuer den Eigentuemer.
 - **Projektregel** „keine Audit-Logs“ (AGENTS.md, CONTEXT.md). Sie wird fuer den Zugriffsbereich bewusst geaendert, siehe Sicherheitsprotokoll.
 
-## Erwogene Wege
+## Architektur
 
-**Mandanten**
-- *A. Zwei getrennte Instanzen* (je eigener Dienst mit eigenem `FINANZEN_DATEN`): fast kein Code, maximale Trennung. Aber kein Umschalter, Betrieb doppelt, und jede weitere Person braucht eine weitere Instanz. Verworfen, weil ausdruecklich ein Umschalter gewuenscht ist und weil es fuer viele Mandanten nicht traegt.
-- *B. Mandanten-Ordner und Schalter in einer Instanz*: mittlerer Umbau, ein Betrieb, beliebig viele Mandanten. **Gewaehlt.**
-- *C. Ein Bestand mit Mandantenfeld und Filter*: Regeln, Kategorien und Kennzahlen vermischen sich, und jede vergessene Filterstelle leckt. Verworfen.
+Jede Anfrage laeuft durch einen zentralen **Eingang**. Er ist die erste Schicht im App-Server bzw. im MCP-Dienst, kein eigener Prozess. Erst er gibt einen **Mandantenkontext** heraus. Dahinter arbeitet der Code nur mit diesem Kontext.
 
-**Rechte**
-- *Authelia-Gruppen* (`mandant-001`, `finanzen-admin`): Die App schreibt nichts Neues. Aber die Rechte stehen ausserhalb der App, und es gibt keine Selbstbedienung. Verworfen vom Eigentuemer.
-- *Rechte in der App, Authelia nur fuer die Anmeldung*: **Gewaehlt.** Der Preis ist eine zweite, eng begrenzte Schreib-Ausnahme der Web-App.
+```
+Browser ─► Caddy + Authelia ─► App-Server
+                                 │
+                                 ▼
+                     ┌──────────────────────────┐
+                     │ Eingang (Zugriffsmodul)  │
+                     │ 1. Wer?   Remote-User    │
+                     │ 2. Wohin? Mandant aus URL│
+                     │ 3. Darf er? zugang.json  │
+                     └────────────┬─────────────┘
+                     nein: 404 + Protokollzeile
+                                  │ ja
+                                  ▼
+                  Mandantenkontext MND-002
+                  data/master → …/mandanten/MND-002/master
+                  Belege/     → …/mandanten/MND-002/Belege
+                  data/inbox  → …/mandanten/MND-002/inbox
+                                  │
+                                  ▼
+          Ansichten, Belege, Export, Upload (unveraendert)
+```
 
-**MCP-Anmeldung**
-- *Nur persoenlicher Schluessel*: schnell gebaut, funktioniert aber nur in Programmen, die eine Marke von Hand annehmen.
-- *Nur OAuth 2.1*: der Standard, aber der Aufwand haengt am Aussteller der Marken.
-- *Beides, Schluessel zuerst*: **Gewaehlt.**
+- **Der Mandant steht als Praefix in der Adresse:** `/m/MND-002/…`. Hinter dem Praefix sind alle Adressen in jedem Mandanten gleich, zum Beispiel:
+  - `/m/MND-002/#/vermoegen` (Ansicht)
+  - `/m/MND-002/api/v1/…` (Lese-API)
+  - `/m/MND-002/Belege/…` (Belegdateien)
+  - `/m/MND-002/api/inbox/<datei>` (Upload)
+  - `/m/MND-002/api/export/…` (Export)
+
+  Es gibt keinen Mandanten im Sitzungs- oder Cookie-Zustand. Zwei Tabs mit zwei Mandanten arbeiten gefahrlos nebeneinander, Lesezeichen und Links sind eindeutig, und der Eingang prueft genau das, was in der Adresse steht.
+- **Ausserhalb eines Mandanten** liegen nur:
+  - die Startseite `/` mit Weiterleitung auf den zuletzt genutzten oder einzigen erlaubten Mandanten, sonst „Kein Zugang“;
+  - der Admin-Bereich `/admin/…`, nur fuer Admins;
+  - die Demo (`/demo/…`);
+  - die statischen App-Dateien (Module, Styles, Vendor).
+- **Upload und Export bleiben, wie sie sind, nur je Mandant:**
+  - Der Upload braucht `schreiben` und landet in der Inbox genau dieses Mandanten.
+  - Der Export braucht `lesen` und enthaelt Bestand und Belege genau dieses Mandanten, nie `zugang/` oder das Sicherheitsprotokoll. Diese sichert der Betrieb auf der VM.
+- **MCP laeuft durch denselben Eingang.** Die Identitaet kommt dort aus Schluessel oder OAuth-Marke statt aus `Remote-User`, der Mandant aus der Adresse `/mcp/MND-002`. Beim SSH-Zugang kommen beide aus dem Forced Command. Danach ist alles gleich.
+- **Die Ansichten im Browser** kennen den Mandanten nur als Praefix der Basisadresse. Ihr Code bleibt sonst unveraendert.
 
 ## Entwurf
 
@@ -100,7 +129,7 @@ pruefe({ identitaet, mandant, recht }) -> { ok: true, kontext } | { ok: false, g
 
 ### 3. Web-App
 
-- **Mandant je Anfrage:** Jede Daten-API, jede Belegdatei, Export, Stand, Grunddaten und die Inbox tragen den Mandanten mit und laufen durch das Zugriffsmodul.
+- **Mandant je Anfrage:** Jede Daten-API, jede Belegdatei, Export, Stand, Grunddaten und die Inbox tragen den Mandanten als Adresspraefix (siehe Architektur) und laufen durch das Zugriffsmodul.
 - **Kopfleiste:** Die Mandantenauswahl zeigt nur erlaubte Mandanten. Bei genau einem erlaubten Mandanten ist sie ausgeblendet. Ein Wechsel behaelt Seite und Reiter und verwirft die Auswahl, wie heute beim Moduswechsel (`hashNachModuswechsel`). Der Echt/Demo-Schalter bleibt daneben.
 - **Admin-Bereich** (eigene Ansicht, nur fuer Admins):
   - Benutzer eintragen, mit dem Authelia-Benutzernamen und einem Anzeigenamen.
@@ -212,7 +241,6 @@ pruefe({ identitaet, mandant, recht }) -> { ok: true, kontext } | { ok: false, g
 
 ## Dem Bauenden ueberlassen
 
-- Wie der Mandant in Adressen der Web-App steht, als Pfadpraefix oder als Parameter. Bedingung: Auch statische Belegadressen tragen ihn und laufen durch das Zugriffsmodul.
 - Wie sich die Schreibrechte des Webdienstes in systemd ausdruecken lassen. Bedingung: nur `zugang/` und die Inboxen. Notfalls liegen die Inboxen dafuer an einem gemeinsamen Ort je Mandant ausserhalb von `mandanten/`.
 - Die Ablage bei lokaler Entwicklung ohne `FINANZEN_DATEN`. Bedingung: gitignored, nie im versionierten Baum.
 - Die Caddy-Route fuer `/mcp/*`, also vorbei am Authelia-Browser-Login, mit TLS und Groessenbegrenzung. Bis Etappe 4 bleibt sie wie alles andere auf Heimnetz und VPN beschraenkt.
@@ -232,3 +260,11 @@ pruefe({ identitaet, mandant, recht }) -> { ok: true, kontext } | { ok: false, g
 - **Betriebszugaenge ohne angemeldeten Benutzer.** Der SSH-Forced-Command nennt neben dem Mandanten auch den Benutzer (`--benutzer=<Authelia-Name>`) und laeuft durch `pruefe()`. Ein SSH-Schluessel kann damit nie mehr als sein Benutzer. CLIs, die ein Betreiber direkt auf der VM aufruft, und die Skripte fuer Deploy, Sicherung und Restore-Probe laufen mit der ausdruecklichen Identitaet `betrieb` und werden protokolliert. Die Regel „Kontext nur aus dem Zugriffsmodul“ gilt an den Grenzen (Web, MCP uebers Netz, MCP per SSH). Werkzeuge und Tests nehmen intern weiter einen Datenroot, muessen fuer Echtbestaende aber den Mandanten nennen.
 - **Protokollversionen am Netz-Endpunkt.** Er spricht 2026-07-28 und zusaetzlich den vorigen Streamable-HTTP-Ablauf (mit `initialize` und Sitzungskennung) fuer Programme, die die neue Fassung noch nicht koennen. Welche das sind, wird zu Beginn von Etappe 3a mit Claude Code, Claude Desktop und Codex ausprobiert. Die verbindliche Fassung der Spezifikation wird mit Versionsdatum und Link in der ADR festgehalten.
 - **Neuinstallation und lokaler Betrieb.** `neuer-bestand` legt bei einer neuen Installation MND-001 und `zugang.json` mit einem ersten Admin an, der Einrichtungsweg in AGENTS.md wird entsprechend angepasst. Ohne Proxy startet der Server nur mit der ausdruecklichen Option `--lokal`. Er laeuft dann mit der Identitaet `lokal` (Admin, alle Mandanten) und schreibt das ins Startprotokoll. Ohne die Option und ohne Proxy-Angabe startet er nicht. Es gibt also keinen stillen Rueckfall.
+
+## Bewusst nicht so bauen
+
+Leitplanken, damit die Umsetzung nicht zu verworfenen Wegen zurueckkehrt. Die Begruendungen kommen in die ADRs der Etappen.
+
+- Keine zweite App-Instanz je Mandant. Es gibt eine Instanz mit Mandantenschalter.
+- Kein gemeinsamer Bestand mit Mandantenfeld und Filter. Jeder Mandant hat seinen eigenen Ordner.
+- Keine Rechte ueber Authelia-Gruppen. Authelia meldet nur an, die Rechte stehen in der App.

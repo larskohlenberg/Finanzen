@@ -32,9 +32,10 @@ export function zerlegeAdresse(rohPfad) {
   let teile;
   try { teile = roh.map((teil) => decodeURIComponent(teil)); } catch { return ungueltig; }
   if (teile.some((teil, i) => (teil === '' && i !== teile.length - 1) || teil === '.' || teil === '..' || /[/\\\u0000-\u001f\u007f]/.test(teil))) return ungueltig;
+  if (roh[0] !== teile[0]) return ungueltig;
   const rest = (ab) => roh.length <= ab ? '/' : '/' + roh.slice(ab).join('/');
   if (teile[0] === 'm') {
-    if (!teile[1] || !istMandantenKennung(teile[1])) return ungueltig;
+    if (roh[1] !== teile[1] || !istMandantenKennung(teile[1])) return ungueltig;
     return { bereich: 'mandant', mandant: teile[1], rest: rest(2) };
   }
   if (teile[0] === 'demo' || teile[0] === 'admin') return { bereich: teile[0], rest: rest(1) };

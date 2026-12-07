@@ -57,3 +57,29 @@ test("Upload-Ansicht ist im Menue und in main.js verdrahtet", async () => {
   assert.match(view, /accept="\$\{escapeHtml\(ACCEPT\)\}"/);
   assert.match(view, /ERLAUBTE_ENDUNGEN\.map/, "accept folgt den gemeinsamen Upload-Regeln (inkl. Bilder)");
 });
+
+test("Leser sehen die Inbox ohne Upload-Bedienung", async (t) => {
+  const { bestandAntwort } = await import("./hilfe-bestand.mjs");
+  const vorher = { document: globalThis.document, location: globalThis.location, localStorage: globalThis.localStorage, fetch: globalThis.fetch };
+  t.after(() => Object.assign(globalThis, vorher));
+  globalThis.document = { querySelector: () => null };
+  globalThis.location = { pathname: "/m/MND-001/" };
+  globalThis.localStorage = { getItem: () => null, setItem: () => {} };
+  const ich = { admin: false, mandanten: [{ id: "MND-001", recht: "lesen" }, { id: "MND-002", recht: "schreiben" }] };
+  globalThis.fetch = async (pfad) => {
+    if (pfad === "./api/ich") return Response.json(ich);
+    if (pfad === "./api/inbox") return Response.json({
+      dateien: [{ name: "probe.csv", groesse: 12, geaendert: "2026-01-01T00:00:00Z" }],
+    });
+    if (pfad === "./api/v1/importe") return Response.json({ auftraege: [] });
+    return bestandAntwort(pfad);
+  };
+  const { ladeInbox, renderUpload } = await import("../app/views/upload.mjs");
+  await ladeInbox(() => {});
+  assert.match(renderUpload(), /probe\.csv/);
+  assert.doesNotMatch(renderUpload(), /data-upload-drop|data-upload-input|upload-choose/);
+  ich.mandanten[0].recht = "schreiben";
+  const { state } = await import("../app/runtime.mjs");
+  state.ich = ich;
+  assert.match(renderUpload(), /data-upload-input/);
+});

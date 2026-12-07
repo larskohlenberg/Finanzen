@@ -80,3 +80,56 @@ test("ohne schreibbares Protokoll bleiben die Zugangsdateien bytegleich", async 
   assert.equal((await r.json()).grund, "protokoll-nicht-schreibbar");
   assert.equal(await readFile(datei, "utf8"), vorher);
 });
+
+test("reiner Admin wird von der Wurzel zur Verwaltung geleitet", async (t) => {
+  const { s } = await mitServer(t);
+  const r = await hole(s, "/", { als: "verwalter", redirect: "manual" });
+  assert.equal(r.status, 302);
+  assert.equal(r.headers.get("location"), "/admin/");
+});
+
+test("fehlende oder falsch typisierte Rechte ergeben 422 ohne Aenderung", async (t) => {
+  const { s } = await mitServer(t);
+  const { stand } = await (await zugang(s)).json();
+  for (const rechte of [undefined, null, [], "lesen", 1]) {
+    const r = await post(s, { ...setzen(stand), rechte });
+    assert.equal(r.status, 422, String(JSON.stringify(rechte)));
+    assert.equal((await r.json()).grund, "ungueltig");
+  }
+  assert.equal((await (await zugang(s)).json()).stand, stand);
+});
+
+test("Benutzerentfernung protokolliert jede bisherige Mandantenzuordnung", async (t) => {
+  const { s } = await mitServer(t);
+  const { stand } = await (await zugang(s)).json();
+  const mitRechten = await post(s, {
+    ...setzen(stand), rechte: { "MND-001": "lesen", "MND-002": "schreiben" },
+  });
+  assert.equal(mitRechten.status, 200);
+  const danach = await mitRechten.json();
+  const ohneRechte = await post(s, {
+    stand: danach.stand, aktion: "setzen", name: "eigentuemer", anzeigename: "Eigentuemer", admin: false, rechte: {},
+  });
+  assert.equal(ohneRechte.status, 200);
+  let aktuell = await ohneRechte.json();
+  for (const name of ["eltern", "eigentuemer"]) {
+    const r = await post(s, { stand: aktuell.stand, aktion: "entfernen", name });
+    assert.equal(r.status, 200);
+    aktuell = await r.json();
+  }
+  const { zeilen } = await (await hole(s, "/admin/api/protokoll", { als: "verwalter" })).json();
+  const entfernt = zeilen.filter((z) => z.ereignis === "benutzer-entfernt");
+  for (const [name, erwartet] of [["eltern", ["MND-001", "MND-002"]], ["eigentuemer", [null]]]) {
+    assert.deepEqual(entfernt.filter((z) => z.grund === name).map((z) => z.mandant).sort(), erwartet);
+  }
+});
+
+test("ungueltige Seitenpraefixe zeigen die Seite Kein Zugang", async (t) => {
+  const { s } = await mitServer(t);
+  for (const pfad of ["/unbekannt/", "/%64emo/", "/m/%4dND-001/"]) {
+    const r = await hole(s, pfad, { als: "mitglied", kopf: { Accept: "text/html" } });
+    assert.equal(r.status, 404);
+    assert.match(r.headers.get("content-type"), /^text\/html/);
+    assert.match(await r.text(), /<h1>Kein Zugang<\/h1>/);
+  }
+});

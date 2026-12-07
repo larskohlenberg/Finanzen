@@ -16,6 +16,41 @@ test("Mandant und SSH-Identitaet muessen ausdruecklich angegeben werden", (t) =>
   }
 });
 
+test("SSH-Start weist fehlendes Recht, fehlenden Registereintrag und fehlenden Ordner gleich ab", (t) => {
+  const abzug = legeAbzugAn();
+  t.after(abzug.aufraeumen);
+  const ordner = join(abzug.app, "data", "zugang");
+  mkdirSync(ordner);
+  const mandant = { id: "MND-001", name: "Haushalt", angelegt: "2026-12-07" };
+  const eigentuemer = { name: "eigentuemer", anzeigename: "Eigentuemer", admin: true, rechte: {} };
+  const eltern = { name: "eltern", anzeigename: "Eltern", admin: false, rechte: {} };
+  const konfiguriere = (mandanten, rechte) => {
+    writeFileSync(join(ordner, "mandanten.json"), JSON.stringify({ format: 1, mandanten }));
+    writeFileSync(join(ordner, "zugang.json"), JSON.stringify({ format: 1, benutzer: [eigentuemer, { ...eltern, rechte }] }));
+  };
+  const start = () => {
+    const r = spawnSync(process.execPath, [join(abzug.app, "mcp", "server.mjs"), "data/master", "--mandant=MND-001", "--benutzer=eltern"], {
+      env: { ...process.env, ...abzug.umgebung },
+      input: '{"jsonrpc":"2.0","id":1,"method":"initialize"}\n',
+      encoding: "utf8",
+    });
+    assert.ifError(r.error);
+    return { status: r.status, stdout: r.stdout, stderr: r.stderr };
+  };
+  konfiguriere([mandant], {});
+  const ohneRecht = start();
+  konfiguriere([], {});
+  const ohneEintrag = start();
+  konfiguriere([mandant], { "MND-001": "lesen" });
+  renameSync(abzug.master, join(abzug.mandantenpfad, "beiseite"));
+  const ohneOrdner = start();
+  const abweisung = { status: 2, stdout: "", stderr: "[finanzen-mcp] Kein Zugriff auf diesen Mandanten\n" };
+  assert.deepEqual([ohneRecht, ohneEintrag, ohneOrdner], [abweisung, abweisung, abweisung]);
+  const protokoll = readFileSync(join(ordner, "sicherheit.jsonl"), "utf8").trim().split("\n").map((zeile) => JSON.parse(zeile));
+  assert.equal(protokoll.length, 3);
+  assert.ok(protokoll.every((z) => z.ereignis === "abgewiesen" && z.benutzer === "eltern" && z.mandant === "MND-001"));
+});
+
 test("SSH-Sitzung prueft Recht und Entzug je Werkzeugaufruf", async (t) => {
   const abzug = legeAbzugAn();
   t.after(abzug.aufraeumen);

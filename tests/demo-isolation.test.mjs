@@ -120,8 +120,10 @@ test("demo-modus: URLs je Modus", () => {
     assert.equal(exportUrl(art, "live"), `./api/export/${art}`);
     assert.equal(exportUrl(art, "demo"), `./api/export/${art}`);
   }
-  assert.equal(uploadMoeglich("live"), true);
-  assert.equal(uploadMoeglich("demo"), false);
+  assert.equal(uploadMoeglich("live", "schreiben"), true);
+  assert.equal(uploadMoeglich("live", "lesen"), false);
+  assert.equal(uploadMoeglich("live"), false);
+  assert.equal(uploadMoeglich("demo", "schreiben"), false);
 });
 
 test("hashNachModuswechsel: Auswahl faellt weg, die Seite bleibt", () => {

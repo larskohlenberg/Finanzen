@@ -1,5 +1,5 @@
 import { once } from "node:events";
-import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { appendFile, cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,12 +17,22 @@ export async function legeDatenortAn({ mandanten = ["MND-001"], zugang = null, m
     }];
   }));
   try {
-    for (const ort of Object.values(orte)) {
+    for (const [id, ort] of Object.entries(orte)) {
       for (const pfad of Object.values(ort)) await mkdir(pfad, { recursive: true });
       if (mitDemoKopie) {
         await cp(join(app, "data", "demo"), ort.master, { recursive: true });
         await cp(join(app, "data", "demo-belege"), ort.belege, { recursive: true });
-        await writeFile(join(ort.belege, "beleg.pdf"), "%PDF-1.4 Testbeleg\n");
+        const quelle = join(ort.master, "transaktionen.jsonl");
+        const muster = JSON.parse((await readFile(quelle, "utf8")).split("\n", 1)[0]);
+        await appendFile(quelle, JSON.stringify({
+          ...muster,
+          transaktion_id: `TXN-00000000-0000-4000-8000-00000000a${id.slice(-3)}`,
+          dedupe_hash: `matrix-testbuchung-${id}`,
+          verwendungszweck: `Matrix-Testbuchung ${id}`,
+        }) + "\n");
+        await writeFile(join(ort.belege, "beleg.pdf"), `%PDF-1.4 Testbeleg ${id}\n`);
+        await writeFile(join(ort.belege, `${id}.pdf`), `%PDF-1.4 Zweiter Testbeleg ${id}\n`);
+        await writeFile(join(ort.inbox, `probe-${id}.csv`), `probe\n${id}\n`);
       }
     }
     const zugangDir = join(wurzel, "zugang");

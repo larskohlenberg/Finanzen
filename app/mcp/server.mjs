@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import { dataRootFromArg } from "../tools/data-root.mjs";
 import { DatenortFehler, datenortWurzel, logisch, mandantenOrdner, pruefeDatenort, zugangOrdner } from "../tools/lib/datenort.mjs";
 import { metadatenLog } from "./metadaten-log.mjs";
+import { pruefeSuchbasis } from "./pfade.mjs";
 import { verarbeiteZeile } from "./protokoll.mjs";
 import { releaseKennung } from "./version.mjs";
 
@@ -70,27 +71,47 @@ async function kontext(argv) {
     if (benutzer) process.env.FINANZEN_BENUTZER = benutzer;
     process.env.FINANZEN_ZUGANGSWEG = weg;
   }
-  let ort, datenroot;
+  let ort;
   try {
     ort = pruefeDatenort(app);
-    datenroot = path.resolve(fileURLToPath(dataRootFromArg(rootArg)));
   } catch (error) {
     if (error instanceof DatenortFehler) abbruch(error.message);
     throw error;
   }
-  const erwartet = demo ? path.join(app, "data", "demo") : path.join(mandantenOrdner(app, mandant), "master");
-  if (datenroot !== erwartet) abbruch("Datenbestand passt nicht zur Sitzung");
-  if (!(await stat(datenroot).catch(() => null))?.isDirectory()) abbruch("Datenroot existiert nicht");
-  log(ort);
+  const datenroot = demo ? path.join(app, "data", "demo") : path.join(mandantenOrdner(app, mandant), "master");
   const ctx = { app, repo, datenroot, datenrootRel: logisch(app, datenroot), recht, mandant, release: releaseKennung(app) };
-  if (demo) return ctx;
 
+  if (!demo) {
+    const pruefeSitzung = zugriffspruefung(ctx, { benutzer, betrieb, weg });
+    if (benutzer !== null && !await pruefeSitzung(false)) abbruch("Kein Zugriff auf diesen Mandanten");
+    ctx.pruefeZugriff = async (schreibend) => {
+      const zugriff = await pruefeSitzung(schreibend);
+      if (zugriff) await zugriff.melde("mandant-geoeffnet", "ok");
+      return zugriff;
+    };
+  }
+  try {
+    if (path.resolve(fileURLToPath(dataRootFromArg(rootArg))) !== datenroot) abbruch("Datenbestand passt nicht zur Sitzung");
+  } catch (error) {
+    if (error instanceof DatenortFehler) abbruch(error.message);
+    throw error;
+  }
+  if (benutzer === null && !(await stat(datenroot).catch(() => null))?.isDirectory()) abbruch("Datenroot existiert nicht");
+  ctx.suchbasis = await pruefeSuchbasis(datenroot);
+  log(ort);
+  return ctx;
+}
+
+function zugriffspruefung({ datenroot, mandant, recht }, { benutzer, betrieb, weg }) {
   const zugang = zugangOrdner(app);
   const ablage = erstelleZugangsAblage(zugang);
   const protokoll = erstelleSicherheitsprotokoll(path.join(zugang, "sicherheit.jsonl"), { log });
   const identitaet = { weg, benutzer };
-  const hatZugang = Boolean(await lstat(zugang).catch(() => null));
-  ctx.pruefeZugriff = async (schreibend) => {
+  const hatZugang = lstat(zugang).then(() => true, () => false);
+  const melde = async (ereignis, ergebnis, grund) => {
+    if (!betrieb || await hatZugang) await protokoll.melde({ ...identitaet, ereignis, mandant, ergebnis, grund });
+  };
+  return async (schreibend) => {
     const { daten } = await ablage.lies();
     const registry = daten?.mandanten.mandanten.find((m) => m.id === mandant);
     // Ein ausdruecklicher Betriebszugang bleibt zur Reparatur nutzbar.
@@ -98,31 +119,32 @@ async function kontext(argv) {
       ? { zugang: { benutzer: [] }, mandanten: { mandanten: [{ id: mandant, name: mandant }] } }
       : daten;
     const erlaubnis = zugangsdaten && pruefe({ identitaet, mandant, recht: schreibend ? "schreiben" : "lesen" }, zugangsdaten);
+    if (!erlaubnis?.ok || (schreibend && recht !== "schreiben")) {
+      await melde("abgewiesen", "abgewiesen", erlaubnis?.detail ?? (!zugangsdaten ? "zugang-unlesbar" : "nur-lesen"));
+      return null;
+    }
+
     const basis = await realpath(datenortWurzel(app)).catch(() => null);
     const ordner = mandantenOrdner(app, mandant);
     const echt = basis && path.join(basis, "mandanten", mandant);
     const master = await realpath(datenroot).catch(() => null);
-    let ortOk = Boolean(echt && await realpath(ordner).catch(() => null) === echt && master?.startsWith(echt + path.sep));
+    let ortOk = Boolean(echt && await realpath(ordner).catch(() => null) === echt
+      && master?.startsWith(echt + path.sep) && (await stat(master).catch(() => null))?.isDirectory());
     if (ortOk) {
       for (const name of ["inbox", "import-profile", "Belege", "papierkorb"]) {
         const eintrag = await lstat(path.join(ordner, name)).catch((fehler) => {
           if (fehler.code === "ENOENT") return null;
-          throw fehler;
+          return false;
         });
-        if (eintrag && !eintrag.isDirectory()) { ortOk = false; break; }
+        if (eintrag === false || (eintrag && !eintrag.isDirectory())) { ortOk = false; break; }
       }
     }
-    const melde = (ereignis, ergebnis, grund) => hatZugang || !betrieb
-      ? protokoll.melde({ ...identitaet, ereignis, mandant, ergebnis, grund })
-      : Promise.resolve();
-    if (!erlaubnis?.ok || !ortOk || (schreibend && recht !== "schreiben")) {
-      await melde("abgewiesen", "abgewiesen", erlaubnis?.detail ?? (!zugangsdaten ? "zugang-unlesbar" : !ortOk ? "unbekannter-mandant" : "nur-lesen"));
+    if (!ortOk) {
+      await melde("abgewiesen", "abgewiesen", "unbekannter-mandant");
       return null;
     }
-    await melde("mandant-geoeffnet", "ok");
     return { recht: recht === "schreiben" ? erlaubnis.kontext.recht : "lesen", mandantenname: registry?.name ?? mandant, melde };
   };
-  return ctx;
 }
 
 async function main() {

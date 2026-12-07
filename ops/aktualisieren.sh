@@ -13,7 +13,7 @@
 #      FINANZEN_SPERRE_MINUTEN in /etc/finanzen/app.env), Dienst neu starten
 #   5. Rauchtests: Dienst aktiv, HTTP antwortet lokal (ohne Proxy-Header 403),
 #      Daten-Rauchtest mit dem nun laufenden Code
-#   6. Scheitert 4 oder 5: automatischer Ruecksprung auf den vorherigen Commit,
+#   6. Scheitert 4 oder 5: vorherigen Commit und systemd-Drop-in wiederherstellen,
 #      Neustart, Pruefung; Exitcode 1 (Ruecksprung ebenfalls gescheitert: 2)
 # Daten werden dabei nie veraendert; der Ruecksprung braucht darum keine Migration.
 #
@@ -147,6 +147,8 @@ g() { als_nutzer git -C "$VERZ" "$@"; }
 
 # --- Zustand fuer Aufraeumen und Ruecksprung --------------------------------
 pruefkopie=""
+dropin_sicherung=""
+dropin_gewechselt=""
 SPERREN=()
 sperre_werkzeug=""
 umgeschaltet=""
@@ -224,6 +226,17 @@ dienst_neu_starten() {
   http_rauchtest
 }
 
+dropin_zuruecksetzen() {
+  if [[ -z "$dropin_gewechselt" ]]; then return 0; fi
+  local alt="$dropin_sicherung/alt.conf"
+  if [[ -e "$alt" || -L "$alt" ]]; then
+    mv -f "$alt" "$DROPIN/schreibrechte.conf" || return 1
+  else
+    rm -f "$DROPIN/schreibrechte.conf" || return 1
+  fi
+  systemctl daemon-reload
+}
+
 ruecksprung() {
   echo "RUECKSPRUNG auf $alt ..." >&2
   local ok=1
@@ -235,7 +248,11 @@ ruecksprung() {
   if [[ -n "$ok" ]]; then
     schreibe_version "$alt_commit" "$(g log -1 --format=%cs "$alt_commit")" "$alt_ref" || ok=""
     schreibe_sitzung || ok=""
-    dienst_neu_starten || ok=""
+    if dropin_zuruecksetzen; then
+      dienst_neu_starten || ok=""
+    else
+      ok=""
+    fi
   fi
   if [[ -n "$ok" ]]; then
     echo "Ruecksprung ok: wieder auf $alt, $DIENST aktiv. Das Update ist NICHT eingespielt." >&2
@@ -258,6 +275,15 @@ aufraeumen() {
   done
   if [[ -n "$pruefkopie" ]]; then
     als_nutzer rm -rf "$pruefkopie"
+  fi
+  if [[ -n "$dropin_sicherung" ]]; then
+    local alt="$dropin_sicherung/alt.conf"
+    if [[ $status -eq 2 && -n "$dropin_gewechselt" && ( -e "$alt" || -L "$alt" ) ]]; then
+      echo "Vorheriges Drop-in liegt unter $alt." >&2
+    else
+      rm -f "$alt" "$dropin_sicherung/neu.conf"
+      rmdir "$dropin_sicherung"
+    fi
   fi
   if [[ -z "$fertig" && $status -eq 0 ]]; then status=1; fi
   exit "$status"
@@ -352,15 +378,21 @@ schreibe_sitzung
 # --- 5. Schreibrechte, Neustart und Rauchtests -------------------------------
 DROPIN="$SYSTEMD_DIR/$DIENST.service.d"
 install -d -m 755 "$DROPIN"
-temp="$(mktemp "$DROPIN/.schreibrechte.XXXXXX")"
+# Root-eigene Sicherung neben dem Drop-in, damit der Ruecksprung es atomar
+# zuruecklegen kann. Ohne alt.conf war das Drop-in noch nicht vorhanden.
+dropin_sicherung="$(mktemp -d "$DROPIN/.schreibrechte.XXXXXX")"
+if [[ -e "$DROPIN/schreibrechte.conf" || -L "$DROPIN/schreibrechte.conf" ]]; then
+  cp -pP "$DROPIN/schreibrechte.conf" "$dropin_sicherung/alt.conf"
+fi
 {
-  printf '[Service]\nReadWritePaths=\nReadWritePaths=%s/zugang\n' "$DATENORT"
+  printf '[Service]\nReadWritePaths=\nReadWritePaths=-%s/zugang\n' "$DATENORT"
   for MANDANT in "${MANDANTEN[@]}"; do
-    printf 'ReadWritePaths=%s/mandanten/%s/inbox\n' "$DATENORT" "$MANDANT"
+    printf 'ReadWritePaths=-%s/mandanten/%s/inbox\n' "$DATENORT" "$MANDANT"
   done
-} >"$temp"
-chmod 644 "$temp"
-mv -f "$temp" "$DROPIN/schreibrechte.conf"
+} >"$dropin_sicherung/neu.conf"
+chmod 644 "$dropin_sicherung/neu.conf"
+dropin_gewechselt=1
+mv -f "$dropin_sicherung/neu.conf" "$DROPIN/schreibrechte.conf"
 systemctl daemon-reload
 if ! dienst_neu_starten; then
   exit 1

@@ -242,3 +242,21 @@ test("MCP-Lesewerkzeuge und CLIs lesen den Generationsbestand ueber data/master"
     abzug.aufraeumen();
   }
 });
+
+test("MCP-Dateisuche behandelt einen Inbox-Unterordner als normalen Ordner", async (t) => {
+  const abzug = legeAbzugAn();
+  t.after(abzug.aufraeumen);
+  const unterordner = join(abzug.inbox, "ablage");
+  const leer = join(abzug.wurzel, "leerer-testordner");
+  await mkdir(join(unterordner, "generationen"), { recursive: true });
+  await mkdir(leer);
+  symlinkSync(leer, join(unterordner, "aktuell"));
+  await writeFile(join(unterordner, "notiz.txt"), "Ablage im Testbestand\n");
+  const s = starteServer(abzug);
+  try {
+    const treffer = await s.werkzeug("dateien_suchen", { muster: "data/inbox/ablage/**" });
+    assert.equal(treffer.text, "data/inbox/ablage/notiz.txt");
+  } finally {
+    await s.beenden();
+  }
+});

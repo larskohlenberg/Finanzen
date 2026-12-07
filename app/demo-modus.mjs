@@ -19,8 +19,8 @@ export function exportUrl(art) {
   return `./api/export/${art}`;
 }
 
-export function uploadMoeglich(dataMode) {
-  return dataMode === "live";
+export function uploadMoeglich(dataMode, recht) {
+  return dataMode === "live" && recht === "schreiben";
 }
 
 export function zielBeimBestandswechsel({ setting, value, dataMode, mandant, mandanten, zuletzt, hash }) {

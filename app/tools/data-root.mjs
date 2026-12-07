@@ -1,6 +1,7 @@
+import { realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { DatenortFehler, MandantFehler, physisch } from "./lib/datenort.mjs";
+import { DatenortFehler, MandantFehler, datenortWurzel, physisch } from "./lib/datenort.mjs";
 
 // Das Argument ist ein Dateisystempfad, keine URL: Prozentzeichen u. ae. bleiben
 // woertlich (pathToFileURL), "data/..." ist relativ zum App-Raum, alles andere
@@ -19,7 +20,32 @@ export function dataRootFromArg(arg, fallbackRoot, appRoot = new URL("../", impo
   const imCheckout = absolut.startsWith(`${path.join(app, "data")}${path.sep}`);
   const imMandantenordner = !value.startsWith("data/") && absolut.startsWith(`${path.join(app, "data", "mandanten")}${path.sep}`);
   const ziel = imCheckout && !imMandantenordner ? logischerOrt(app, absolut, value) : absolut;
+  pruefeBestandsmandant(datenortWurzel(app), ziel);
   return pathToFileURL(`${ziel}${path.sep}`);
+}
+
+function realerPfad(pfad) {
+  try {
+    return realpathSync.native(pfad);
+  } catch (fehler) {
+    if (fehler.code !== "ENOENT" && fehler.code !== "ENOTDIR") throw fehler;
+    // Ein Werkzeug kann einen noch fehlenden Bestand anlegen. Den
+    // vorhandenen Elternpfad trotzdem aufloesen.
+    const elternpfad = path.dirname(pfad);
+    return elternpfad === pfad ? pfad : path.join(realerPfad(elternpfad), path.basename(pfad));
+  }
+}
+
+function pruefeBestandsmandant(wurzel, ziel) {
+  const mandant = process.env.FINANZEN_MANDANT;
+  // Sowohl der benannte Mandantenordner als auch das aufgeloeste Ziel muessen
+  // zur gesetzten Mandantenkennung passen.
+  for (const [basis, pfad] of [[wurzel, ziel], [realerPfad(wurzel), realerPfad(ziel)]]) {
+    const [bereich, kennung] = path.relative(basis, pfad).split(path.sep);
+    if (bereich === "mandanten" && kennung && kennung !== mandant) {
+      throw new MandantFehler(`Mandantenpfad erfordert FINANZEN_MANDANT=${kennung}.`);
+    }
+  }
 }
 
 function logischerOrt(app, absolut, value) {

@@ -41,6 +41,7 @@ async function ladeIch() {
 async function bootstrap() {
   try {
     const { dataMode, mandant } = modus;
+    if (!dataMode) throw Object.assign(new Error("Kein Zugang"), { status: 404 });
     const [loadedData, ich] = await Promise.all([
       dataMode === "admin" ? {} : loadFinanceData({ dataMode }), ladeIch(),
     ]);

@@ -11,6 +11,7 @@ import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { legeDatenortAn } from "./hilfe-datenort.mjs";
 
 const skript = fileURLToPath(new URL("../ops/aktualisieren.sh", import.meta.url));
 const echterHelfer = fileURLToPath(new URL("../app/tools/deploy-pruefung.mjs", import.meta.url));
@@ -99,6 +100,12 @@ function umgebung({ mandanten = ["MND-001"], altesLayout = false } = {}) {
   if (altesLayout) cpSync(demo, join(daten, "master"), { recursive: true });
   else {
     mkdirSync(join(daten, "zugang"), { recursive: true });
+    writeFileSync(join(daten, "zugang", "zugang.json"), JSON.stringify({
+      format: 1, benutzer: [{ name: "eigentuemer", anzeigename: "Eigentuemer", admin: true, rechte: {} }],
+    }));
+    writeFileSync(join(daten, "zugang", "mandanten.json"), JSON.stringify({
+      format: 1, mandanten: mandanten.map((id) => ({ id, name: id, angelegt: "2026-12-07" })),
+    }));
     for (const id of mandanten) {
       const mandant = join(daten, "mandanten", id);
       cpSync(demo, join(mandant, "master"), { recursive: true });
@@ -119,6 +126,7 @@ function umgebung({ mandanten = ["MND-001"], altesLayout = false } = {}) {
     kopf: () => git(opt, env, "rev-parse", "HEAD"),
     neustarts: () => (existsSync(join(w, "systemctl.log")) ? readFileSync(join(w, "systemctl.log"), "utf8").split("\n").filter((z) => z.startsWith("restart")).length : 0),
     version: () => JSON.parse(readFileSync(join(opt, "app", "version.json"), "utf8")),
+    dropin: join(env.FINANZEN_SYSTEMD_DIR, "finanzen-app.service.d", "schreibrechte.conf"),
     sperrdatei: join(opt, "app", "data", "mandanten", "MND-001", "master", ".schreibsperre"),
     pruefkopien: () => readdirSync(join(w, "tmp")),
     kaputt: (...commits) => writeFileSync(join(w, "kaputt"), commits.map((c) => c.slice(0, 7)).join("\n")),
@@ -236,11 +244,42 @@ test("HTTP-Rauchtest scheitert: Ruecksprung auf den alten Commit und Neustart", 
     assert.equal(u.git("rev-parse", "--abbrev-ref", "HEAD"), "main");
     assert.equal(u.neustarts(), 2);
     assert.equal(existsSync(u.sperrdatei), false);
+    assert.equal(existsSync(u.dropin), false);
+    assert.deepEqual(readFileSync(join(u.w, "systemctl.log"), "utf8").trim().split("\n"), [
+      "daemon-reload", "restart finanzen-app", "is-active --quiet finanzen-app",
+      "daemon-reload", "restart finanzen-app", "is-active --quiet finanzen-app",
+    ]);
     // Spaeterer, reparierter Stand spult wieder vor.
     const c3 = u.veroeffentliche("drei", (q) => writeFileSync(join(q, "app", "neu.txt"), "y"));
     const r2 = u.lauf("main");
     assert.equal(r2.status, 0, r2.stderr);
     assert.equal(u.kopf(), c3);
+  } finally {
+    u.weg();
+  }
+});
+
+test("Ruecksprung laedt das vorherige Drop-in vor dem alten Dienststart", { skip: ohneBash }, () => {
+  const u = umgebung();
+  try {
+    mkdirSync(join(u.dropin, ".."), { recursive: true });
+    const alt = "[Service]\nReadWritePaths=/bisheriger/pfad\n";
+    writeFileSync(u.dropin, alt);
+    writeFileSync(join(u.w, "bin", "systemctl"), `#!/bin/sh
+echo "$*" >> "$W/systemctl.log"
+if [ "$1" = restart ]; then cat "${u.dropin}" > "$W/dropin-beim-neustart"; fi
+exit 0
+`);
+    const c2 = u.veroeffentliche("zwei", (q) => writeFileSync(join(q, "app", "neu.txt"), "x"));
+    u.kaputt(c2);
+    const r = u.lauf("main");
+    assert.equal(r.status, 1, r.stderr);
+    assert.equal(readFileSync(u.dropin, "utf8"), alt);
+    assert.equal(readFileSync(join(u.w, "dropin-beim-neustart"), "utf8"), alt);
+    assert.deepEqual(readFileSync(join(u.w, "systemctl.log"), "utf8").trim().split("\n"), [
+      "daemon-reload", "restart finanzen-app", "is-active --quiet finanzen-app",
+      "daemon-reload", "restart finanzen-app", "is-active --quiet finanzen-app",
+    ]);
   } finally {
     u.weg();
   }
@@ -368,11 +407,47 @@ test("Deploy prueft zwei Mandanten und erzeugt Schreibrechte fuer beide Inboxen"
     assert.deepEqual(aufrufe, ["MND-001", "MND-001", "MND-002", "MND-002"]);
     const eintraege = readFileSync(join(u.w, "systemd", "finanzen-app.service.d", "schreibrechte.conf"), "utf8");
     for (const ordner of ["zugang", "mandanten/MND-001/inbox", "mandanten/MND-002/inbox"]) {
-      assert.ok(eintraege.includes(`ReadWritePaths=${u.opt}/app/data/${ordner}\n`));
+      assert.ok(eintraege.includes(`ReadWritePaths=-${u.opt}/app/data/${ordner}\n`));
     }
     assert.match(readFileSync(join(u.w, "systemctl.log"), "utf8"), /daemon-reload\nrestart/);
   } finally {
     u.weg();
+  }
+});
+
+test("HTTP-Standtest verlangt intakte Zugangsdateien und einen Mandanten im Register", async (t) => {
+  await t.test("gueltige Ablage", async () => {
+    const d = await legeDatenortAn();
+    try {
+      const r = spawnSync(process.execPath, [echterHelfer, "http-stand"], {
+        env: { ...process.env, ...d.env, FINANZEN_MANDANT: "MND-001" }, encoding: "utf8",
+      });
+      assert.equal(r.status, 0, r.stderr);
+      assert.match(r.stdout, /HTTP-Rauchtest ok/);
+    } finally {
+      await d.aufraeumen();
+    }
+  });
+  for (const [datei, inhalt, erwartung] of [
+    ["zugang.json", "{", /zugang\.json.*ungueltiges JSON/],
+    ["mandanten.json", "{", /mandanten\.json.*ungueltiges JSON/],
+    ["mandanten.json", JSON.stringify({ format: 1, mandanten: [] }), /MND-001.*Register/],
+  ]) {
+    await t.test(`${datei} (${erwartung.source})`, async () => {
+      const d = await legeDatenortAn({
+        zugang: { benutzer: [{ name: "eigentuemer", anzeigename: "Eigentuemer", admin: true, rechte: {} }] },
+      });
+      try {
+        writeFileSync(join(d.zugangDir, datei), inhalt);
+        const r = spawnSync(process.execPath, [echterHelfer, "http-stand"], {
+          env: { ...process.env, ...d.env, FINANZEN_MANDANT: "MND-001" }, encoding: "utf8",
+        });
+        assert.equal(r.status, 1, r.stdout + r.stderr);
+        assert.match(r.stderr, erwartung);
+      } finally {
+        await d.aufraeumen();
+      }
+    });
   }
 });
 

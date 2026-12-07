@@ -28,10 +28,17 @@ function aenderung(pfad, rumpf, daten) {
   const vorher = daten.zugang.benutzer.find((b) => b.name === rumpf.name);
   if (rumpf.aktion === "entfernen") {
     const neu = entferneBenutzer(daten, rumpf.name);
-    return { neu, meldungen: [{ ereignis: "benutzer-entfernt", grund: rumpf.name }] };
+    const mandanten = Object.keys(vorher.rechte);
+    const meldungen = (mandanten.length ? mandanten : [null]).map((mandant) => ({
+      ereignis: "benutzer-entfernt", mandant, grund: rumpf.name,
+    }));
+    return { neu, meldungen };
   }
   if (rumpf.aktion !== "setzen") throw new ZugangFehler("Unbekannte Aktion");
   const { name, anzeigename, admin, rechte } = rumpf;
+  if (typeof rechte !== "object" || rechte === null || Array.isArray(rechte)) {
+    throw new ZugangFehler("Rechte muessen als Objekt angegeben werden");
+  }
   const neu = setzeBenutzer(daten, { name, anzeigename, admin, rechte });
   const meldungen = [];
   const alteRechte = vorher?.rechte ?? {};

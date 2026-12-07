@@ -7,6 +7,7 @@ import { bestandAntwort } from "./hilfe-bestand.mjs";
 globalThis.document = { querySelector: () => ({ innerHTML: "" }) };
 globalThis.localStorage = { getItem: () => null, setItem: () => {} };
 globalThis.window = globalThis;
+globalThis.location = { ...globalThis.location, pathname: "/m/MND-001/" };
 globalThis.fetch = async (pfad) => {
   const bestand = bestandAntwort(pfad);
   if (bestand) return bestand;

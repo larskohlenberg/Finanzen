@@ -49,7 +49,7 @@ export function modusAusAdresse(pathname = "") {
   const mandant = pathname.match(/^\/m\/(MND-\d{3})(?:\/|$)/)?.[1] ?? null;
   if (/^\/demo(?:\/|$)/.test(pathname)) return { dataMode: "demo", mandant: null };
   if (/^\/admin(?:\/|$)/.test(pathname)) return { dataMode: "admin", mandant: null };
-  return { dataMode: "live", mandant };
+  return { dataMode: mandant ? "live" : null, mandant };
 }
 
 export function normalizeDataMode(value) {

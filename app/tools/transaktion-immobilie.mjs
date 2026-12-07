@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFile, rename, unlink } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { cliFehler, dataRootFromArg } from "./data-root.mjs";
+import { cliFehler, pflichtDatenroot } from "./data-root.mjs";
 import { beginneLauf } from "./lib/fingerabdruck.mjs";
 import { schreibeNeuSynchron, synchronisiereOrdner } from "./lib/datei.mjs";
 import { loadMasterData, validateMasterData } from "./validator.mjs";
@@ -389,11 +389,7 @@ function parseArgs(argv) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const dataRoot = dataRootFromArg(
-    args.root,
-    new URL("../data/master/", import.meta.url),
-    new URL("../", import.meta.url),
-  );
+  const dataRoot = pflichtDatenroot(args.root);
   // Schreibsperre und ggf. Fingerabdruck-Pruefung fuer den ganzen Lauf
   // (Lesen bis Schreiben); die Vorschau nennt den Fingerabdruck.
   await beginneLauf(fileURLToPath(dataRoot), args.schreiben, undefined, { okCodes: [0, 2] });

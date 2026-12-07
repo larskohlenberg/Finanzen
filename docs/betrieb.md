@@ -25,7 +25,7 @@ Der Webdienst liest `FINANZEN_DATEN` aus `/etc/finanzen/app.env`. Er bestimmt de
   `restrict,command="/usr/bin/env FINANZEN_DATEN=/var/lib/finanzen /usr/bin/node /opt/finanzen/app/mcp/server.mjs data/master --mandant=MND-001 --benutzer=<name> --recht=schreiben" ssh-ed25519 <schluessel>`.
 - `--betrieb` ist der ausdrückliche Betriebszugang für lokale Werkzeuge. Für personenbezogene Schlüssel gilt immer `--benutzer=<Authelia-Name>`.
 
-Das Deploy prüft und sperrt jeden Bestand einzeln. Sein systemd-Drop-in gibt genau `zugang/` und die Mandanten-Inboxen zum Schreiben frei. Der HTTP-Test prüft den laufenden Proxy-Dienst auf Erreichbarkeit und startet zusätzlich kurz dieselbe App auf Loopback. Dort ruft er den aktuellen Stand jedes Mandanten ab.
+Das Deploy prüft und sperrt jeden Bestand einzeln. Sein systemd-Drop-in gibt genau `zugang/` und die Mandanten-Inboxen zum Schreiben frei. Das Minuszeichen in `ReadWritePaths=-<Pfad>` erlaubt systemd den Start, wenn einer dieser Ordner fehlt. Der HTTP-Test prüft den laufenden Proxy-Dienst auf Erreichbarkeit und liest das Zugangsregister. Den aktuellen Stand jedes Mandanten ruft er über einen kurzlebigen Unix-Socket in einem privaten temporären Ordner ab. Beim automatischen Rücksprung stellt das Deploy das vorherige Drop-in wieder her und lädt systemd vor dem Neustart neu.
 
 ### Umzug auf Mandanten
 
@@ -39,7 +39,7 @@ Das Deploy prüft und sperrt jeden Bestand einzeln. Sein systemd-Drop-in gibt ge
    Der Umzug verschiebt die Ordner auf demselben Dateisystem. Prüfe danach, dass der Zeiger auf die bisherige Generation zeigt und die Validator-Befunde stimmen. Bei einem harten Fehler stellt das Werkzeug das alte Layout wieder her.
 4. **SSH umstellen.** Die Forced Commands je Person auf `server.mjs data/master --mandant=MND-001 --benutzer=<name> --recht=schreiben` umstellen. Erst nach der Abnahme wieder aktivieren.
 5. **Dienst einrichten.** Die neue Unit und die geprüfte, root-eigene Skriptfassung aus dem neuen Stand installieren. `sudo finanzen-aktualisieren` prüft die Bestände und erzeugt das systemd-Drop-in vor dem Neustart.
-6. **Abnahme.** Ein Mitglied mit Zugang zu MND-001 sieht in der Auswahl nur seinen Mandanten. Lege für die Probe einen zusätzlichen Mandanten per `neuer-mandant.mjs` an. Für das Mitglied liefern dessen Startseite und die URL eines vorhandenen Testbelegs jeweils 404. Die Verwaltung zeigt die Abweisung im Sicherheitsprotokoll. Archivieren oder entfernen lässt sich anschließend der Testordner nach dem Stillstand. Die Kennung im Register lassen, damit sie nicht erneut vergeben wird.
+6. **Abnahme.** Ein Mitglied mit Zugang zu MND-001 sieht in der Auswahl nur seinen Mandanten. Lege für die Probe einen zusätzlichen Mandanten per `neuer-mandant.mjs` an. Für das Mitglied liefern dessen Startseite und die URL eines vorhandenen Testbelegs jeweils 404. Die Verwaltung zeigt die Abweisung im Sicherheitsprotokoll. Archivieren oder entfernen lässt sich anschließend der Testordner nach dem Stillstand. Die Kennung im Register lassen, damit sie nicht erneut vergeben wird. Danach `sudo finanzen-aktualisieren` ausführen, um das Drop-in an die vorhandenen Ordner anzupassen.
 7. **Rückweg.** Dienst und SSH-Sitzungen wieder stoppen. Vor späteren Schreibvorgängen lässt sich das gesicherte alte Layout wiederherstellen. Andernfalls zuerst den neuen Stand sichern und die Ordner des ersten Mandanten mit der Generationsbasis zurück an die alten Orte verschieben. Alten Checkout, alte Unit und alte Forced Commands wiederherstellen, das Mandanten-Drop-in entfernen und systemd neu laden. Vor der Wiederfreigabe den alten Dienst und die Daten prüfen.
 
 ## Sicherung und Wiederherstellung (Review D.1)
@@ -75,6 +75,8 @@ node app/tools/validator.mjs /tmp/probe/master
 ```
 
 Die erste Zeile prueft jede Datei gegen ihre CRC und gegen das Manifest. Die zweite packt im Aufbau eines Datenorts aus (nur in einen leeren Ordner). Die dritte prueft den ausgepackten Bestand. Für eine Wiederherstellung nach Sicherung und Stillstand den ausgepackten Bestand und seine Ablagen kontrolliert in den Ordner des gewünschten Mandanten übernehmen. Das getrennte Zugangsregister aus der VM-Sicherung wiederherstellen. Bei Bedarf mit ausdrücklich gesetztem `FINANZEN_MANDANT` erneut Generationen einrichten.
+
+Beim Umzug und bei der Wiederherstellung dürfen Bestände außer dem Generationszeiger `aktuell` keine symbolischen Links enthalten.
 
 ### VM-Backup als Restore-Probe
 

@@ -1,7 +1,7 @@
 // @ts-check
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile, readFile, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { erstelleSicherheitsprotokoll } from '../app/zugang/sicherheit.mjs';
@@ -28,6 +28,40 @@ test('aelter als 365 Tage wird gekuerzt', () => umgebung(async (datei) => {
   const p = erstelleSicherheitsprotokoll(datei, { jetzt: zeit }); await p.melde({ ereignis: 'schreiben' });
   assert.equal((await p.lies({ seitTagen: 1000 })).length, 1);
   assert.equal((await readFile(datei, 'utf8')).trim().split('\n').length, 1);
+}));
+test('normale Ereignisse und die Schreibprobe behalten den Inode', () => umgebung(async (datei) => {
+  await writeFile(datei, JSON.stringify({ zeit: '2025-11-02T10:00:00.000Z' }) + '\n');
+  const p = erstelleSicherheitsprotokoll(datei, { jetzt: zeit });
+  await p.melde({ ereignis: 'schreiben' });
+  const inode = (await stat(datei)).ino;
+  await p.melde({ ereignis: 'abgewiesen' });
+  assert.equal((await stat(datei)).ino, inode);
+  await p.probe();
+  assert.equal((await stat(datei)).ino, inode);
+  assert.deepEqual((await p.lies()).map((z) => z.ereignis), ['schreiben', 'abgewiesen']);
+}));
+test('eine neue Protokolldatei bekommt auch bei restriktiver umask den Modus 0640', () => umgebung(async (datei) => {
+  const vorher = process.umask(0o077);
+  try {
+    const p = erstelleSicherheitsprotokoll(datei, { jetzt: zeit });
+    await p.melde({ ereignis: 'schreiben' });
+    assert.equal((await stat(datei)).mode & 0o777, 0o640);
+  } finally { process.umask(vorher); }
+}));
+test('zwei Instanzen kuerzen dieselbe Datei am selben Kalendertag hoechstens einmal', () => umgebung(async (datei) => {
+  let jetzt = zeit();
+  await writeFile(datei, JSON.stringify({ zeit: '2025-12-07T10:01:00.000Z' }) + '\n');
+  const erstes = erstelleSicherheitsprotokoll(datei, { jetzt: () => jetzt });
+  const zweites = erstelleSicherheitsprotokoll(datei, { jetzt: () => jetzt });
+  await erstes.melde({ ereignis: 'schreiben' });
+  const inode = (await stat(datei)).ino;
+  jetzt = new Date('2026-12-07T10:02:00Z');
+  await zweites.melde({ ereignis: 'abgewiesen' });
+  assert.equal((await stat(datei)).ino, inode);
+  assert.equal((await zweites.lies({ seitTagen: 1000 })).length, 3);
+  jetzt = new Date('2026-12-08T10:00:00Z');
+  await erstes.melde({ ereignis: 'schreiben' });
+  assert.deepEqual((await erstes.lies({ seitTagen: 1000 })).map((z) => z.ereignis), ['schreiben', 'abgewiesen', 'schreiben']);
 }));
 test('unbekanntes Ereignis und Ergebnis werfen', () => umgebung(async (datei) => {
   const p = erstelleSicherheitsprotokoll(datei, { jetzt: zeit });

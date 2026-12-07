@@ -7,6 +7,9 @@ test("Modus und Mandant kommen aus der Adresse", () => {
   assert.deepEqual(modusAusAdresse("/m/MND-002/"), { dataMode: "live", mandant: "MND-002" });
   assert.deepEqual(modusAusAdresse("/demo/"), { dataMode: "demo", mandant: null });
   assert.deepEqual(modusAusAdresse("/admin/"), { dataMode: "admin", mandant: null });
+  for (const pfad of ["/", "/unbekannt/", "/%64emo/", "/m/%4dND-001/"]) {
+    assert.deepEqual(modusAusAdresse(pfad), { dataMode: null, mandant: null }, pfad);
+  }
 });
 
 test("parseJsonl parses non-empty lines and ignores blanks", () => {
@@ -112,4 +115,19 @@ test("ladeStand liest die Kennung je Bestand", async (t) => {
   assert.deepEqual(aufrufe.map((a) => a.pfad), ["./api/v1/stand", "./api/v1/stand"]);
   mitFetch(t, () => ok({}));
   await assert.rejects(ladeStand("live"), /keine Standkennung/);
+});
+
+test("unbekannter Browserpfad zeigt Kein Zugang und laedt keinen Bestand", async (t) => {
+  const vorher = { window: globalThis.window, document: globalThis.document, localStorage: globalThis.localStorage, fetch: globalThis.fetch };
+  t.after(() => Object.assign(globalThis, vorher));
+  const app = { innerHTML: "" };
+  globalThis.window = { location: { pathname: "/unbekannt/" } };
+  globalThis.document = { querySelector: () => app };
+  globalThis.localStorage = { getItem: () => null };
+  let abrufe = 0;
+  globalThis.fetch = async () => { abrufe += 1; throw new Error("Unerwarteter Abruf"); };
+  await import("../app/i18n.js");
+  await assert.rejects(import("../app/runtime.mjs"), { status: 404 });
+  assert.match(app.innerHTML, /Kein Zugang/);
+  assert.equal(abrufe, 0);
 });

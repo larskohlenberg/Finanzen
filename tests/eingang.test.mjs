@@ -12,7 +12,7 @@ test('zerlegeAdresse', () => {
   assert.deepEqual(zerlegeAdresse('/m/MND-001'), { bereich: 'mandant', mandant: 'MND-001', rest: '/' });
   assert.deepEqual(zerlegeAdresse('/demo'), { bereich: 'demo', rest: '/' });
   assert.deepEqual(zerlegeAdresse('/m/MND-001/Belege/a%20b.pdf'), { bereich: 'mandant', mandant: 'MND-001', rest: '/Belege/a%20b.pdf' });
-  for (const p of ['//m/MND-001/', '/m/MND-001//x', '/m/MND-001%2f', '/m/MND-001/a%0ab']) {
+  for (const p of ['//m/MND-001/', '/m/MND-001//x', '/m/MND-001%2f', '/m/MND-001/a%0ab', '/%64emo/', '/%6d/MND-001/', '/m/%4dND-001/', '/%61dmin/']) {
     assert.deepEqual(zerlegeAdresse(p), { bereich: 'ungueltig' }, p);
   }
   assert.deepEqual(zerlegeAdresse('/m/MND-001/%252e%252e/MND-002/x'), {

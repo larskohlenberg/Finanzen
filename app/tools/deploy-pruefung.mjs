@@ -12,15 +12,24 @@
 //     Laedt den Bestand, validiert und rechnet die Kennzahlen der Uebersicht
 //     (wie das MCP-Tool kennzahlen). Ausgabe nur Mengen, keine Betraege.
 //     Absturz: Exitcode 1.
+//   node deploy-pruefung.mjs http-stand
+//     Prueft das Zugangsregister und den HTTP-Stand fuer FINANZEN_MANDANT.
 import { once } from "node:events";
+import { mkdtemp, rm } from "node:fs/promises";
+import { get } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { kennzahlenText } from "../mcp/kennzahlen.mjs";
 import { localTodayIso } from "../liquiditaet.mjs";
 import { cliFehler, pflichtDatenroot } from "./data-root.mjs";
+import { zugangOrdner } from "./lib/datenort.mjs";
 import { findeBasis } from "./lib/generationen.mjs";
 import { mitLesestand } from "./lib/lesestand.mjs";
 import { gibSperreFrei, nimmSperre, SperreBelegt } from "./lib/schreibsperre.mjs";
 import { loadMasterData, validateMasterData } from "./validator.mjs";
+import { istMandantenKennung } from "../zugang/kennung.mjs";
+import { erstelleZugangsAblage } from "../zugang/zugang-ablage.mjs";
 
 function option(args, name) {
   const treffer = args.find((a) => a.startsWith(`--${name}=`));
@@ -47,21 +56,39 @@ export async function rauchtest(root, stichtag = localTodayIso()) {
 }
 
 async function httpStand(mandant) {
-  const { istMandantenKennung } = await import("../zugang/kennung.mjs");
-  const { createAppServer } = await import("../server.mjs");
   if (!istMandantenKennung(mandant)) throw new Error("FINANZEN_MANDANT fehlt oder ist ungueltig");
   const appDir = fileURLToPath(new URL("../", import.meta.url));
+  const zugang = await erstelleZugangsAblage(zugangOrdner(appDir)).lies();
+  if ("fehler" in zugang) throw new Error(zugang.fehler);
+  if (!zugang.daten.mandanten.mandanten.some(({ id }) => id === mandant)) {
+    throw new Error(`Mandant ${mandant} fehlt im Register`);
+  }
+
+  const { createAppServer } = await import("../server.mjs");
   const pfad = `/m/${mandant}/api/v1/stand`;
-  const server = createAppServer({ appDir, lokal: true, log: () => {} });
+  const host = "localhost";
+  const server = createAppServer({ appDir, lokal: true, origins: [`http://${host}`], log: () => {} });
+  // Unix-Socket-Pfade duerfen auf macOS nur 103 Bytes lang sein.
+  const temp = tmpdir();
+  const kurz = Buffer.byteLength(join(temp, "fh-123456", "s")) <= 103 ? temp : "/tmp";
+  const ordner = await mkdtemp(join(kurz, "fh-"));
+  const socketPath = join(ordner, "s");
   try {
-    server.listen(0, "127.0.0.1");
+    server.listen(socketPath);
     await once(server, "listening");
-    const r = await fetch(`http://127.0.0.1:${server.address().port}${pfad}`, { signal: AbortSignal.timeout(5000) });
-    const body = await r.json();
-    if (!r.ok || typeof body.stand !== "string" || !body.stand) throw new Error(`HTTP-Rauchtest fuer ${pfad} gescheitert`);
+    const r = await new Promise((resolve, reject) => {
+      get({ socketPath, path: pfad, headers: { Host: host }, agent: false, signal: AbortSignal.timeout(5000) }, resolve)
+        .once("error", reject);
+    });
+    let text = "";
+    r.setEncoding("utf8");
+    for await (const teil of r) text += teil;
+    const body = JSON.parse(text);
+    if (r.statusCode !== 200 || typeof body.stand !== "string" || !body.stand) throw new Error(`HTTP-Rauchtest fuer ${pfad} gescheitert`);
     console.log(`HTTP-Rauchtest ok: ${pfad}`);
   } finally {
     if (server.listening) await new Promise((resolve) => server.close(resolve));
+    await rm(ordner, { recursive: true, force: true });
   }
 }
 

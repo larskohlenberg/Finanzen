@@ -248,7 +248,10 @@ export function createAppServer({ appDir, env = process.env, proxyIp = null, lok
     const rohPfad = fragezeichen < 0 ? req.url : req.url.slice(0, fragezeichen);
     const query = fragezeichen < 0 ? "" : req.url.slice(fragezeichen);
     const adresse = zerlegeAdresse(rohPfad);
-    if (adresse.bereich === "ungueltig") return nichtGefunden(res);
+    if (adresse.bereich === "ungueltig") {
+      const html = req.headers.accept?.split(",").some((typ) => typ.split(";", 1)[0].trim() === "text/html");
+      return html ? keinZugang(res, 404) : nichtGefunden(res);
+    }
     const gelesen = await ablage.lies();
     let daten = gelesen.daten;
     if (gelesen.fehler) {
@@ -271,8 +274,9 @@ export function createAppServer({ appDir, env = process.env, proxyIp = null, lok
     }
     if (adresse.bereich === "wurzel") {
       const erster = erlaubteMandanten(identitaet, daten)[0];
-      if (!erster) return keinZugang(res, 403);
-      res.writeHead(302, { Location: `/m/${erster.id}/` });
+      const ziel = erster ? `/m/${erster.id}/` : istAdmin(identitaet, daten) ? "/admin/" : null;
+      if (!ziel) return keinZugang(res, 403);
+      res.writeHead(302, { Location: ziel });
       return res.end();
     }
 
@@ -306,7 +310,9 @@ export function createAppServer({ appDir, env = process.env, proxyIp = null, lok
       const tage = Number(new URLSearchParams(query).get("tage") ?? 30);
       if (!Number.isInteger(tage) || tage < 1 || tage > 365) return abgelehnt(res, 400, "tage-ungueltig");
       const zeilen = await protokoll.lies({ seitTagen: tage, mandant: kontext.mandant });
-      return sendeJson(res, 200, { zeilen });
+      return sendeJson(res, 200, {
+        zeilen: istAdmin(identitaet, daten) ? zeilen : zeilen.filter((z) => z.benutzer === identitaet.benutzer),
+      });
     }
     if (adresse.bereich === "admin") {
       if (!istAdmin(identitaet, daten)) {

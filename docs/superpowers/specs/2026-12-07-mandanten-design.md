@@ -195,7 +195,7 @@ pruefe({ identitaet, mandant, recht }) -> { ok: true, kontext } | { ok: false, g
   - erste Nutzung eines Schluessels je Tag und jeder schreibende MCP-Aufruf;
   - OAuth-Verbindung hergestellt oder getrennt.
 - **Nie im Protokoll:** Finanzinhalte, Betraege, Dateinamen von Belegen oder Schluessel.
-- **Einsicht:** Admins sehen alles. Benutzer sehen in der Selbstbedienung die Ereignisse ihres Mandanten.
+- **Einsicht:** Admins sehen alles. Andere Benutzer sehen in der Selbstbedienung nur ihre eigenen Ereignisse des Mandanten.
 - **Aufbewahrung** 12 Monate, aeltere Zeilen werden beim Schreiben abgeschnitten.
 - **AGENTS.md und CONTEXT.md:** „Keine Audit-Logs“ gilt weiter fuer Finanzdaten. Der Zugriffsbereich hat bewusst ein Sicherheitsprotokoll (eigene ADR).
 

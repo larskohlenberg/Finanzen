@@ -5,11 +5,15 @@
 // im ALTEN Format werden ersetzt, bereits migrierte bleiben unangetastet.
 // agent_log.jsonl wird bewusst NICHT angefasst (historische Alt-IDs, informativ).
 //
-// Aufruf: node app/tools/migrate-ids-uuid.mjs [pfad-zum-master-dir]
+// Aufruf: node app/tools/migrate-ids-uuid.mjs DATENBESTAND [--schreiben] [--fingerabdruck=...]
 import { readFile, copyFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { cliFehler, pflichtDatenroot } from "./data-root.mjs";
 import { ersetzeDatei } from "./lib/datei.mjs";
+import { DatenortFehler } from "./lib/datenort.mjs";
+import { beginneLauf } from "./lib/fingerabdruck.mjs";
+import { mitLesestand } from "./lib/lesestand.mjs";
 
 const ALT_TXN = /^TXN-\d{8}-\d{6}$/;
 const ALT_TRF = /^TRF-\d{8}-\d{3}$/;
@@ -28,7 +32,7 @@ async function readJsonl(url) {
   return text.split(/\r?\n/).filter((l) => l.trim().length > 0).map((l) => JSON.parse(l));
 }
 
-export async function migrate(masterDir) {
+export async function migrate(masterDir, { schreiben = false } = {}) {
   const txnUrl = new URL("transaktionen.jsonl", masterDir);
   const trfUrl = new URL("transfers.json", masterDir);
 
@@ -52,19 +56,31 @@ export async function migrate(masterDir) {
     }
   }
 
-  // Backup vor dem Schreiben (lokal, im gitignorierten Datenraum).
-  await copyFile(txnUrl, new URL("transaktionen.jsonl.pre-uuid.bak", masterDir)).catch(() => {});
-  await copyFile(trfUrl, new URL("transfers.json.pre-uuid.bak", masterDir)).catch(() => {});
+  if (schreiben) {
+    // Backup im Entwurf, bevor dessen Daten ersetzt werden.
+    await copyFile(txnUrl, new URL("transaktionen.jsonl.pre-uuid.bak", masterDir));
+    await copyFile(trfUrl, new URL("transfers.json.pre-uuid.bak", masterDir));
 
-  await ersetzeDatei(txnUrl, transaktionen.map((tx) => JSON.stringify(tx)).join("\n") + "\n");
-  await ersetzeDatei(trfUrl, JSON.stringify(transfers, null, 2) + "\n");
+    await ersetzeDatei(txnUrl, transaktionen.map((tx) => JSON.stringify(tx)).join("\n") + "\n");
+    await ersetzeDatei(trfUrl, JSON.stringify(transfers, null, 2) + "\n");
+  }
 
   return { transaktionen: transaktionen.length, transfers: transfers.length, refUpdates };
 }
 
+async function main(argv) {
+  const [arg, ...optionen] = argv.filter((part) => !part.startsWith("--"));
+  if (!arg) throw new DatenortFehler("Datenbestand fehlt: ausdruecklich angeben, z. B. data/master oder data/demo.");
+  if (optionen.length || argv.some((part) => part.startsWith("--") && part !== "--schreiben" && !part.startsWith("--fingerabdruck="))) {
+    throw new DatenortFehler("Aufruf: migrate-ids-uuid.mjs DATENBESTAND [--schreiben] [--fingerabdruck=...]");
+  }
+  const root = pflichtDatenroot(arg);
+  const schreiben = argv.includes("--schreiben");
+  await beginneLauf(fileURLToPath(root), schreiben, argv);
+  const r = schreiben ? await migrate(root, { schreiben }) : await mitLesestand(root, ({ url }) => migrate(url));
+  console.log(`${schreiben ? "Migriert" : "Vorschau"}: ${r.transaktionen} Transaktionen, ${r.transfers} Transfers, ${r.refUpdates} Referenz-Updates`);
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const dir = process.argv[2] ? new URL(`${process.argv[2].replace(/\/?$/, "/")}`, `file://${process.cwd()}/`) : new URL("../data/master/", import.meta.url);
-  migrate(dir)
-    .then((r) => console.log(`Migriert: ${r.transaktionen} Transaktionen, ${r.transfers} Transfers, ${r.refUpdates} Referenz-Updates`))
-    .catch((e) => { console.error(e); process.exitCode = 1; });
+  main(process.argv.slice(2)).catch(cliFehler);
 }

@@ -19,7 +19,8 @@
 #
 # FINANZEN_DATEN nennt die Datenwurzel, sonst <Checkout>/app/data.
 # Pruefung und Schreibsperre gelten je Mandant. Das systemd-Drop-in gibt nur
-# zugang/ und die Inboxen zum Schreiben frei.
+# zugang/ und die Inboxen zum Schreiben frei; die zentrale Logo-Bibliothek
+# logos/ liest der Webdienst nur (geschrieben wird sie per CLI/MCP, ADR 0043).
 #
 # Installation als root-eigene Kopie, damit der fachliche User das Skript, das
 # root ausfuehrt, nicht aendern kann. Erst in eine root-eigene Datei holen,

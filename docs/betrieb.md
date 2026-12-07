@@ -15,6 +15,7 @@ Ohne Umgebungseinstellung liegen die Daten unter `app/data/`. Auf dem Server gib
     MND-001/
       master/                 Bestand und Generationen (ggf. master -> master.gen/aktuell)
       inbox/  import-profile/  papierkorb/  Belege/
+  logos/                      zentrale Logo-Bibliothek: logos.json und <domain>.png (ADR 0043)
   logs/                       MCP-Metadaten
 ```
 
@@ -26,6 +27,19 @@ Der Webdienst liest `FINANZEN_DATEN` aus `/etc/finanzen/app.env`. Er bestimmt de
 - `--betrieb` ist der ausdrückliche Betriebszugang für lokale Werkzeuge. Für personenbezogene Schlüssel gilt immer `--benutzer=<Authelia-Name>`.
 
 Das Deploy prüft und sperrt jeden Bestand einzeln. Sein systemd-Drop-in gibt genau `zugang/` und die Mandanten-Inboxen zum Schreiben frei. Das Minuszeichen in `ReadWritePaths=-<Pfad>` erlaubt systemd den Start, wenn einer dieser Ordner fehlt. Der HTTP-Test prüft den laufenden Proxy-Dienst auf Erreichbarkeit und liest das Zugangsregister. Den aktuellen Stand jedes Mandanten ruft er über einen kurzlebigen Unix-Socket in einem privaten temporären Ordner ab. Beim automatischen Rücksprung stellt das Deploy das vorherige Drop-in wieder her und lädt systemd vor dem Neustart neu.
+
+### Logo-Bibliothek
+
+Alle Logos liegen zentral unter `<Datenort>/logos/` (ohne Datenort `app/data/logos/`, von Git ausgeschlossen), fuer alle Mandanten gemeinsam (ADR 0043). `logos.json` im Bestand eines Mandanten nennt nur seine Abweichungen (Zusatzmuster, Ausblendungen). Der Webdienst liest `logos/` nur; das Drop-in gibt dort kein Schreibrecht. Geschrieben wird die Bibliothek ueber das Werkzeug `logos` (CLI oder MCP) als fachlicher Benutzer, atomar und unter der Sperre `logos/.schreibsperre`. Zentrale Eintraege schreibt nur ein Admin aus `zugang.json` oder der Betrieb (`--betrieb` bzw. CLI ohne Benutzer); andere Benutzer nur Zuordnungen in ihrem Mandanten, und nur fuer Logos, die sie dort schon sehen. Einem Mandanten liefert der Server nur die Eintraege und Bilder, deren Muster seine Daten treffen; alles andere ist 404. Die Demo nutzt die Bibliothek nicht. Fehlt `logos/`, ist die Liste leer; Dienst und Rauchtest laufen weiter.
+
+Einmaliger Umzug der bisherigen Logos eines Mandanten (aus `master/logos.json` und `master/logos/`), nach dem Deploy des neuen Stands, je Mandant:
+
+```sh
+sudo -u finanzen env FINANZEN_DATEN=/var/lib/finanzen FINANZEN_MANDANT=MND-001 node app/tools/logos-zentralisieren.mjs
+sudo -u finanzen env FINANZEN_DATEN=/var/lib/finanzen FINANZEN_MANDANT=MND-001 node app/tools/logos-zentralisieren.mjs --schreiben
+```
+
+Gibt es eine Domain schon zentral, bleibt der zentrale Eintrag samt Bild, und die Muster werden vereinigt (der Bericht nennt das als `muster-vereinigt`). Danach ist `logos.json` des Mandanten `[]` und `master/logos/` faellt aus dem Bestand (neue Generation; die alten behalten ihn). Ein zweiter Lauf meldet „nichts zu tun“. Bis zum Umzug zeigt die App fuer diesen Mandanten Kuerzel statt Logos.
 
 ### Umzug auf Mandanten
 
@@ -64,7 +78,7 @@ Eine ZIP (ohne Kompression) mit:
 | `Importprofile/` | Importprofile | `<Datenort>/import-profile/` |
 | `SICHERUNG.json` | Manifest: Zeitpunkt, Generation (`stand`), Code-Stand, Validator-Ergebnis derselben Generation, Bereiche, jede Datei mit Groesse | – |
 
-Der Bestand stammt aus einer einzigen Generation (konsistenter Stand, ADR 0035); das Pruefergebnis im Manifest gilt fuer genau diese Generation. Belege und Inbox werden waehrend des Downloads gelesen; entsteht in dieser Zeit eine neue Generation (Import, Ablage), bricht der Download ohne gueltige ZIP ab. Dann einfach erneut exportieren. Nicht enthalten: Papierkorb, alte Generationen (Verlauf), Zugangsregister und Sicherheitsprotokoll, Server-Konfiguration (`/etc/finanzen`, Unit, SSH-Schluessel). Die stecken im VM-Backup.
+Der Bestand stammt aus einer einzigen Generation (konsistenter Stand, ADR 0035); das Pruefergebnis im Manifest gilt fuer genau diese Generation. Belege und Inbox werden waehrend des Downloads gelesen; entsteht in dieser Zeit eine neue Generation (Import, Ablage), bricht der Download ohne gueltige ZIP ab. Dann einfach erneut exportieren. Nicht enthalten: Papierkorb, alte Generationen (Verlauf), zentrale Logo-Bibliothek (`logos/`, gemeinsam fuer alle Mandanten), Zugangsregister und Sicherheitsprotokoll, Server-Konfiguration (`/etc/finanzen`, Unit, SSH-Schluessel). Die stecken im VM-Backup.
 
 ### App-Sicherung pruefen und probeweise wiederherstellen
 

@@ -20,7 +20,8 @@ Restart=on-failure
 RestartSec=5
 
 # Haertung: Schreibrechte fuer zugang/ und je Mandanten-Inbox kommen
-# aus dem von finanzen-aktualisieren erzeugten Drop-in.
+# aus dem von finanzen-aktualisieren erzeugten Drop-in. Die zentrale
+# Logo-Bibliothek <Datenort>/logos/ braucht der Dienst nur lesend.
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true

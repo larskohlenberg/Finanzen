@@ -10,7 +10,8 @@
 //     Gibt genau diese Sperre frei; eine fremde bleibt liegen.
 //   node deploy-pruefung.mjs rauchtest <datenroot>
 //     Laedt den Bestand, validiert und rechnet die Kennzahlen der Uebersicht
-//     (wie das MCP-Tool kennzahlen). Ausgabe nur Mengen, keine Betraege.
+//     (wie das MCP-Tool kennzahlen) und die Logos, die der Mandant aus der
+//     zentralen Bibliothek bekaeme (fehlt sie: 0). Ausgabe nur Mengen, keine Betraege.
 //     Absturz: Exitcode 1.
 //   node deploy-pruefung.mjs http-stand
 //     Prueft das Zugangsregister und den HTTP-Stand fuer FINANZEN_MANDANT.
@@ -26,6 +27,8 @@ import { cliFehler, pflichtDatenroot } from "./data-root.mjs";
 import { zugangOrdner } from "./lib/datenort.mjs";
 import { findeBasis } from "./lib/generationen.mjs";
 import { mitLesestand } from "./lib/lesestand.mjs";
+import { bibliothekOrdner, leseBibliothek } from "./lib/logo-bibliothek.mjs";
+import { genutzteLogos, wirksameLogos } from "../logos.mjs";
 import { gibSperreFrei, nimmSperre, SperreBelegt } from "./lib/schreibsperre.mjs";
 import { loadMasterData, validateMasterData } from "./validator.mjs";
 import { istMandantenKennung } from "../zugang/kennung.mjs";
@@ -41,9 +44,11 @@ function ganzzahl(wert, name) {
   return Number(wert);
 }
 
-export async function rauchtest(root, stichtag = localTodayIso()) {
+export async function rauchtest(root, stichtag = localTodayIso(), env = process.env) {
   // Aus einer Lease: bei Generationen genau die aktuelle Generation.
   const daten = await mitLesestand(root, (leser) => loadMasterData(leser.url));
+  // Wie die Grunddaten des Mandanten (stand.mjs); ohne Bibliothek eine leere Liste.
+  const logos = genutzteLogos(wirksameLogos(await leseBibliothek(bibliothekOrdner(env)), daten.logos), daten).length;
   const validation = validateMasterData(daten);
   Object.assign(daten, { validation, checks: [], importfehler: [] });
   const text = kennzahlenText(daten, stichtag);
@@ -51,6 +56,7 @@ export async function rauchtest(root, stichtag = localTodayIso()) {
   return {
     buchungen: daten.transaktionen.length,
     konten: daten.konten.length,
+    logos,
     fehler: validation.errors.length,
   };
 }
@@ -118,7 +124,7 @@ async function main(argv) {
   }
   if (befehl === "rauchtest") {
     const r = await rauchtest(root);
-    console.log(`Daten-Rauchtest ok: ${r.buchungen} Buchungen, ${r.konten} Konten, Validator ${r.fehler} Fehler`);
+    console.log(`Daten-Rauchtest ok: ${r.buchungen} Buchungen, ${r.konten} Konten, ${r.logos} Logos, Validator ${r.fehler} Fehler`);
     return;
   }
   throw new Error(`Unbekannter Befehl: ${befehl ?? "(keiner)"} (sperre, freigeben, rauchtest, http-stand)`);

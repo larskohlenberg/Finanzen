@@ -9,6 +9,7 @@
 - Nach jedem Schreiben laeuft der Validator; bei neuen Fehlern oder einem Werkzeugfehler wird nichts uebernommen. Ergebnisse tragen structuredContent (ok, modus, fingerabdruck, fehler, Befunde mit Code, Objekt und Feld).
 - Buchungen, Transfers, Regeln und Agentenprotokoll nur ueber die Fachwerkzeuge aendern (datei_schreiben/datei_ersetzen weisen sie ab); bestaetigen nur nach ausdruecklicher Entscheidung des Nutzers.
 - Regeln nur mit Beleg (Belegleiter E1-E4). Einzelbuchungen ohne Beleg schaetzt der Agent: plausibelste Kategorie als Einzelvorschlag (agent_vorschlag); KAT-012 nur, wenn keine Kategorie plausibel ist.
+- Mandant und Datenbestand ausdruecklich benennen. Jede Verbindung ist an einen Mandanten oder an die Demo gebunden. Wissen ueber Personen und Regeln nur in dessen agent_log.jsonl festhalten. Globales Gedaechtnis und AGENTS.local.md bleiben Arbeitsweise und Betrieb vorbehalten.
 - Echte Namen, Betraege, IBANs, Bank- und Haendlernamen gehoeren nie in Repo, Doku oder Commit-Texte; konkrete Werte ins Agentenprotokoll (protokoll_eintrag).
 
 Werkzeuge nach Aufgaben: **Auswerten** (status, kennzahlen, plan_ist, transaktionen_abfragen, pruefbericht, verlauf); **Lesen** (datei_lesen, dateien_suchen); **Importieren** (inbox, import, transfers, transfer_extern, regelzahlungen_zuordnen, personenbezug, immobilienbezug, inbox_verwerfen, inbox_zurueckholen); **Kategorisieren** (regel_vorschlag, regel_probelauf, regel_schreiben, nachkategorisieren, agent_vorschlag, freigabe, bestaetigen, lernen); **Stammdaten** (stammdatum_setzen, zeitwert_anhaengen, logos); **Belege** (beleg_ablegen, beleg_teilen, beleg_ergaenzen, beleg_verwerfen, belege_umziehen, belege_text); **Protokoll und Rueckgaengig** (protokoll_eintrag, rueckgaengig); **Dateien (Inbox, Importprofile, uebrige)** (datei_schreiben, datei_ersetzen).
@@ -29,22 +30,24 @@ sind app-relativ:
 - `docs/skills/...` fuer workflow-spezifische Betriebsanweisungen.
 
 Die App liest Daten, validiert und zeigt Arbeitsstaende. Sie schreibt keine
-Masterdaten. Schreibende Aenderungen laufen ueber Agenten und Betriebstools.
+Masterdaten. Die Web-App nimmt Inbox-Uploads an und verwaltet Zugangsrechte. Aenderungen am Bestand laufen ueber Agenten und Betriebstools.
 
 ## Datenmodus-Startcheck
 
 Vor jeder Agentenarbeit stehen `DATENMODUS` und `DATENROOT` ausdruecklich fest:
-`live` = `data/master` (Echtdaten) oder `demo` = `data/demo` (Demodaten), aus dem App-Prompt, der
+`live` = `data/master` (Echtdaten mit ausdruecklicher Kennung, z. B. `FINANZEN_MANDANT=MND-001`) oder `demo` = `data/demo` (Demodaten), aus dem App-Prompt, der
 Nutzeranweisung oder ueber MCP aus dem Serveraufruf (Tool `status` nennt ihn).
 Fehlt er: **Abbruch statt Raten**, nachfragen. Ein Schreibziel ausserhalb des
 Bestands ist ein Fehler; nennt ein Skill feste Pfade, gilt der aktive
 `DATENROOT`.
 
+**Wissen trennen.** Fakten ueber einen Mandanten gehoeren ausschliesslich in dessen Bestand und `agent_log.jsonl`. Globales Gedaechtnis und `AGENTS.local.md` enthalten nur Arbeitsweise und Betrieb. Jede MCP-Verbindung ist an einen Mandanten gebunden.
+
 ## Betrieb ueber MCP
 
 Ist der MCP-Server `finanzen` (`mcp/server.mjs`, stdio) eingebunden, greifen
 Agenten **ausschliesslich** darueber auf die Echtdaten zu, nicht per Shell.
-Gestartet wird er lokal (`node app/mcp/server.mjs data/master --recht=schreiben`)
+Gestartet wird er lokal (`node app/mcp/server.mjs data/master --mandant=MND-001 --benutzer=<name> --recht=schreiben`)
 oder per SSH auf einem eigenen Server, wenn die Produktivdaten dort liegen; was
 fuer die Installation gilt, steht in ihren Betriebsregeln. Wo ein Skill
 `node tools/<x>.mjs DATENROOT` oder `npm run <x>` nennt, ist im Betrieb das
@@ -56,6 +59,8 @@ ohne MCP.
 | Uebersicht der Web-App | `kennzahlen` (dieselben Kennzahlen wie die Uebersicht, frisch gerechnet; optional `stichtag`; erste Wahl fuer "Wie stehen wir?"; listet auch die anstehenden Fristen aus `anstehendeFristen` und die Absicherung je versicherter Person) |
 | Seite Plan & Ist der Web-App | `plan_ist` (Plan aus den Regelzahlungen gegen das Ist der Buchungen, je Kategorie mit Regelzahlungen, Einzelposten ab 400 Euro und Terminen ohne Buchung; `zeitraum` gesamt, 12m, Jahr, Quartal oder Monat; optional `verlauf` und `darstellung`). Die Kurzfassung der letzten zwoelf Monate steht auch in `kennzahlen`. |
 | Fristen anlegen, abhaken | `stammdatum_setzen` mit `typ: "frist"` (Validator laeuft danach) |
+| `tools/neuer-mandant.mjs` | — (CLI des Betriebs: legt Mandant und Bestand, bei der Ersteinrichtung den ersten Admin an. Erst Vorschau.) |
+| `tools/mandanten-umzug.mjs` | — (einmaliger Umzug durch den Betrieb bei Stillstand. Erst Vorschau.) |
 | `tools/neuer-bestand.mjs` | — (nur CLI: legt einmalig einen leeren Datenbestand mit Grundkategorien an, bevor es einen MCP-Server gibt) |
 | `tools/demo-erzeugen.mjs` | — (nur CLI fuer Entwickler: erzeugt den erfundenen Demobestand `data/demo` neu aus seinem Drehbuch; nie auf `data/master`) |
 | `tools/generationen-einrichten.mjs` | — (nur CLI, vom Nutzer auf der VM: stellt einen einfachen Bestandsordner einmalig auf Generationen um, mit Sicherung, Byte-Vergleich und Rueckweg; kein Agentenwerkzeug) |
@@ -172,8 +177,8 @@ Freigabe, Schreiben); Auswertungen und Statusfragen gehen direkt ans Tool.
   Recht, `SSH_ORIGINAL_COMMAND` wird ignoriert:
 
   ```
-  restrict,command="<node> <checkout>/app/mcp/server.mjs data/master --recht=schreiben" ssh-ed25519 <schluessel> claude-code
-  restrict,command="<node> <checkout>/app/mcp/server.mjs data/master --recht=lesen" ssh-ed25519 <schluessel> codex
+  restrict,command="<node> <checkout>/app/mcp/server.mjs data/master --mandant=MND-001 --benutzer=<name> --recht=schreiben" ssh-ed25519 <schluessel> claude-code
+  restrict,command="<node> <checkout>/app/mcp/server.mjs data/master --mandant=MND-001 --benutzer=<name> --recht=lesen" ssh-ed25519 <schluessel> codex
   ```
 
 ## Werkzeugvertrag und Uebergang

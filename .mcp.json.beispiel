@@ -2,7 +2,7 @@
   "mcpServers": {
     "finanzen": {
       "command": "node",
-      "args": ["app/mcp/server.mjs", "data/master", "--recht=schreiben"]
+      "args": ["app/mcp/server.mjs", "data/master", "--mandant=MND-001", "--benutzer=eigentuemer", "--recht=schreiben"]
     }
   }
 }

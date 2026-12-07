@@ -4,84 +4,43 @@ Fuer eine Installation, bei der die App auf einem eigenen Server (z. B. einer VM
 
 **Nach jedem Merge nach `main` wird der Server aktualisiert:** `sudo finanzen-aktualisieren` (auf der VM, bei uns per `ssh finanzen-vm`). Das Skript prueft Validator und Rauchtest und startet den Dienst neu. Der Agent macht das ohne Ansage direkt nach dem Merge.
 
-## Datenort (ADR 0036)
+## Datenort und Mandanten
 
-Ohne Einstellung liegen die Echtdaten im Checkout (`app/data/master`, `app/data/master.gen`, `app/data/inbox`, `app/data/import-profile`, `app/data/papierkorb`, `app/Belege`). Mit `FINANZEN_DATEN=/var/lib/finanzen` liegen sie dort:
+Ohne Umgebungseinstellung liegen die Daten unter `app/data/`. Auf dem Server gibt `FINANZEN_DATEN` die Datenwurzel vor (ADR 0036 und 0041).
 
 ```
-/var/lib/finanzen/
-  master -> master.gen/aktuell
-  master.gen/
-  inbox/  import-profile/  papierkorb/  logs/  Belege/
+<Datenort>/
+  zugang/                     zugang.json, mandanten.json, sicherheit.jsonl
+  mandanten/
+    MND-001/
+      master/                 Bestand und Generationen (ggf. master -> master.gen/aktuell)
+      inbox/  import-profile/  papierkorb/  Belege/
+  logs/                       MCP-Metadaten
 ```
 
-Die Variable muss jeder Prozess sehen, der Daten anfasst:
+Der Webdienst liest `FINANZEN_DATEN` aus `/etc/finanzen/app.env`. Er bestimmt den Mandanten je Anfrage aus `/m/<Kennung>/`. Die Demo liegt unter `/demo/` und die Verwaltung unter `/admin/`. Bei einem externen Datenort darf keine zweite produktive Ablage im Checkout liegen.
 
-| Wer | Wo |
-|---|---|
-| Webdienst | `FINANZEN_DATEN=...` in `/etc/finanzen/app.env` (EnvironmentFile der Unit) |
-| Deploy-Skript | liest dieselbe Env-Datei und gibt den Wert an jedes Node-Werkzeug weiter |
-| MCP | im Forced Command: `command="/usr/bin/env FINANZEN_DATEN=/var/lib/finanzen /usr/bin/node /opt/finanzen/app/mcp/server.mjs data/master --recht=schreiben"` |
-| CLI von Hand | `sudo -u finanzen env FINANZEN_DATEN=/var/lib/finanzen node app/tools/<werkzeug>.mjs data/master` |
+- CLI: `FINANZEN_DATEN=/var/lib/finanzen FINANZEN_MANDANT=MND-001 node app/tools/<werkzeug>.mjs data/master`.
+- Personenbezogener SSH-Zugang: ein Schlüssel je Verbindung und Mandant. Beispiel für den Forced Command in `authorized_keys`:
+  `restrict,command="/usr/bin/env FINANZEN_DATEN=/var/lib/finanzen /usr/bin/node /opt/finanzen/app/mcp/server.mjs data/master --mandant=MND-001 --benutzer=<name> --recht=schreiben" ssh-ed25519 <schluessel>`.
+- `--betrieb` ist der ausdrückliche Betriebszugang für lokale Werkzeuge. Für personenbezogene Schlüssel gilt immer `--benutzer=<Authelia-Name>`.
 
-Fehlt die Variable, sucht ein Prozess die Daten im Checkout und findet nach dem Umzug keinen Bestand (MCP bricht mit „Datenroot existiert nicht“ ab). Liegt umgekehrt im Checkout noch ein eigener `app/data/master`, brechen MCP- und Webserver mit „Doppelter Bestand“ ab.
+Das Deploy prüft und sperrt jeden Bestand einzeln. Sein systemd-Drop-in gibt genau `zugang/` und die Mandanten-Inboxen zum Schreiben frei. Der HTTP-Test prüft den laufenden Proxy-Dienst auf Erreichbarkeit und startet zusätzlich kurz dieselbe App auf Loopback. Dort ruft er den aktuellen Stand jedes Mandanten ab.
 
-### Umzug in einen externen Datenort
+### Umzug auf Mandanten
 
-Voraussetzungen, alles als Admin auf dem Server; die App ist einige Minuten offline:
-- Der Stand mit ADR 0036 ist deployt (`sudo finanzen-aktualisieren`).
-- Die root-eigene Kopie des Deploy-Skripts ist auf diesem Stand. Sonst kennt sie `FINANZEN_DATEN` nicht und jedes Deploy nach dem Umzug bricht ab. Uebernehmen wie im Kopf von `ops/aktualisieren.sh` beschrieben (`git show <commit>:ops/aktualisieren.sh` nach `/root/aktualisieren.neu`, `diff`, `install`).
-- Der Bestand ist auf Generationen umgestellt (`data/master` ist ein Symlink auf `master.gen/aktuell`, ADR 0035). Bei einem einfachen Ordner `master` statt `master.gen` kopieren und vergleichen.
-
-1. **Sicherung.** Frisches Backup der ganzen VM (Hypervisor) und zusaetzlich ein Archiv der Daten:
+1. **Sicherung.** VM-Backup und Datenarchiv mit Generationen, Hardlinks, Belegen und Inbox erstellen. Den aktuellen Checkout-Stand, die Unit und den bisherigen Forced Command für den Rückweg festhalten.
+2. **Stillstand.** Webdienst stoppen, personenbezogene MCP-Zeilen auskommentieren und laufende MCP-Sitzungen beenden, sobald ihre Schreibsperren frei sind. Währenddessen keine Deploys auslösen.
+3. **Vorschau und Umzug.** Im Checkout des neuen Releases als fachlicher Benutzer ausführen. Die Umgebungsvariable `FINANZEN_DATEN` wie beim Dienst setzen. `--mitglieder` ist optional und akzeptiert eine kommaseparierte Liste der Authelia-Benutzernamen.
+   ```sh
+   node app/tools/mandanten-umzug.mjs --admin=<name> --mitglieder=<a,b>
+   node app/tools/mandanten-umzug.mjs --admin=<name> --mitglieder=<a,b> --schreiben
    ```
-   sudo install -d -m 700 /var/backups/finanzen-umzug
-   cd /opt/finanzen/app
-   sudo tar -cpf /var/backups/finanzen-umzug/daten-vorher.tar data Belege
-   ```
-   Ganz `data/` samt Altlasten wie `master.ordner-*`: Schritt 6 raeumt alle ignorierten Dateien im Checkout.
-2. **Stillstand.** Vorher sicherstellen, dass keine andere Sitzung oder kein anderer Agent deployt: `finanzen-aktualisieren` startet den Dienst neu, auch mitten im Umzug. `sudo systemctl stop finanzen-app`. MCP-Zugang sperren: die Zeile in `/home/finanzen/.ssh/authorized_keys` mit `#` auskommentieren, laufende Instanzen beenden (`sudo pkill -TERM -u finanzen -f mcp/server.mjs`, vorher auf Schreibsperren im Bestand pruefen) und pruefen (`pgrep -u finanzen -af mcp/server.mjs`, muss leer sein).
-3. **Zielordner.** `sudo install -d -o finanzen -g finanzen -m 750 /var/lib/finanzen`
-4. **Kopie** in einem Aufruf (so bleiben die Hardlinks zwischen den Generationen erhalten, Symlinks bleiben relativ):
-   ```
-   cd /opt/finanzen/app
-   sudo -u finanzen cp -a data/master data/master.gen data/inbox data/import-profile data/papierkorb data/logs Belege /var/lib/finanzen/
-   ```
-   Ordner, die es nicht gibt (z. B. `papierkorb`), weglassen. `logs` ist das MCP-Protokoll (`<Datenort>/logs`).
-5. **Byte-Vergleich.** Jeder Ordner muss gleich sein, Symlinks werden als Links verglichen:
-   ```
-   for o in master.gen inbox import-profile papierkorb logs; do sudo diff -r --no-dereference data/$o /var/lib/finanzen/$o && echo "$o gleich"; done
-   sudo diff -r --no-dereference Belege /var/lib/finanzen/Belege && echo "Belege gleich"
-   readlink /var/lib/finanzen/master          # master.gen/aktuell
-   ```
-   Dazu der fachliche Vergleich: gleiche Generation, gleiche Befunde.
-   ```
-   sudo -u finanzen node /opt/finanzen/app/tools/verlauf.mjs data/master --anzahl=1
-   sudo -u finanzen env FINANZEN_DATEN=/var/lib/finanzen node /opt/finanzen/app/tools/verlauf.mjs data/master --anzahl=1
-   sudo -u finanzen env FINANZEN_DATEN=/var/lib/finanzen node /opt/finanzen/app/tools/validator.mjs data/master
-   sudo -u finanzen env FINANZEN_DATEN=/var/lib/finanzen node /opt/finanzen/app/tools/deploy-pruefung.mjs rauchtest /var/lib/finanzen/master
-   ```
-   Weicht etwas ab: Abbruch, `/var/lib/finanzen` wieder entfernen, Dienst starten (Schritt 9 entfaellt).
-6. **Alte Orte raeumen.** Die Daten im Checkout sind durch Schritt 1 gesichert. Nur die ignorierten Dateien gehen weg, versionierte (`.gitkeep`, `README.md`, Demodaten) bleiben:
-   ```
-   sudo -u finanzen git -C /opt/finanzen clean -ndX -- app/data app/Belege    # Liste ansehen
-   sudo -u finanzen git -C /opt/finanzen clean -fdX -- app/data app/Belege
-   sudo -u finanzen git -C /opt/finanzen status --short                        # muss leer sein
-   ```
-   Achtung: Die Liste darf nur Echtdaten nennen. Unter `app/data/demo` sind nur die Laufzeitordner `inbox/`, `import-profile/`, `papierkorb/` und Sperrdateien erlaubt, keine Demodaten.
-7. **Webdienst.** In `/etc/finanzen/app.env` `FINANZEN_DATEN=/var/lib/finanzen` ergaenzen. Die Unit aus der Vorlage mit `ReadWritePaths=/var/lib/finanzen/inbox` statt des alten Inbox-Pfads, dann `sudo systemctl daemon-reload`:
-   ```
-   sed 's#^ReadWritePaths=/opt/finanzen/app/data/inbox$#ReadWritePaths=/var/lib/finanzen/inbox#' /opt/finanzen/ops/systemd/finanzen-app.service | sudo tee /etc/systemd/system/finanzen-app.service >/dev/null
-   ```
-   Das Deploy-Skript vergleicht die Unit mit genau dieser Fassung und meldet sonst „weicht ab“.
-8. **MCP.** Forced Command wie in der Tabelle oben, Zeile wieder aktivieren.
-9. **Start und Probe.** `sudo systemctl restart finanzen-app` (nicht `start`: lief der Dienst doch wieder, aendert `start` nichts), `journalctl -u finanzen-app -n 5` zeigt „Datenort /var/lib/finanzen“. Dann `sudo finanzen-aktualisieren` (prueft Validator und Rauchtest gegen den neuen Ort), eine MCP-Sitzung mit `status`, in der App Uebersicht, ein Beleg und ein Probe-Upload in die Inbox.
-
-### Rueckweg
-
-Solange nach dem Umzug nichts geschrieben wurde: Dienst stoppen, MCP-Zeile auskommentieren, `FINANZEN_DATEN` aus der Env-Datei, alte `ReadWritePaths` und alten Forced Command zuruecksetzen, `cd /opt/finanzen/app && sudo tar -xpf /var/backups/finanzen-umzug/daten-vorher.tar`, `daemon-reload`, starten.
-
-Wurde am neuen Ort schon geschrieben, statt des Archivs den neuen Stand zurueckkopieren: `cd /var/lib/finanzen && sudo -u finanzen cp -a master master.gen inbox import-profile papierkorb /opt/finanzen/app/data/ && sudo -u finanzen cp -a Belege /opt/finanzen/app/`, dann wie oben vergleichen.
+   Der Umzug verschiebt die Ordner auf demselben Dateisystem. Prüfe danach, dass der Zeiger auf die bisherige Generation zeigt und die Validator-Befunde stimmen. Bei einem harten Fehler stellt das Werkzeug das alte Layout wieder her.
+4. **SSH umstellen.** Die Forced Commands je Person auf `server.mjs data/master --mandant=MND-001 --benutzer=<name> --recht=schreiben` umstellen. Erst nach der Abnahme wieder aktivieren.
+5. **Dienst einrichten.** Die neue Unit und die geprüfte, root-eigene Skriptfassung aus dem neuen Stand installieren. `sudo finanzen-aktualisieren` prüft die Bestände und erzeugt das systemd-Drop-in vor dem Neustart.
+6. **Abnahme.** Ein Mitglied mit Zugang zu MND-001 sieht in der Auswahl nur seinen Mandanten. Lege für die Probe einen zusätzlichen Mandanten per `neuer-mandant.mjs` an. Für das Mitglied liefern dessen Startseite und die URL eines vorhandenen Testbelegs jeweils 404. Die Verwaltung zeigt die Abweisung im Sicherheitsprotokoll. Archivieren oder entfernen lässt sich anschließend der Testordner nach dem Stillstand. Die Kennung im Register lassen, damit sie nicht erneut vergeben wird.
+7. **Rückweg.** Dienst und SSH-Sitzungen wieder stoppen. Vor späteren Schreibvorgängen lässt sich das gesicherte alte Layout wiederherstellen. Andernfalls zuerst den neuen Stand sichern und die Ordner des ersten Mandanten mit der Generationsbasis zurück an die alten Orte verschieben. Alten Checkout, alte Unit und alte Forced Commands wiederherstellen, das Mandanten-Drop-in entfernen und systemd neu laden. Vor der Wiederfreigabe den alten Dienst und die Daten prüfen.
 
 ## Sicherung und Wiederherstellung (Review D.1)
 
@@ -90,7 +49,7 @@ Zwei Ebenen, die sich ergaenzen:
 | Ebene | Was | Wie oft |
 |---|---|---|
 | Ganze VM | Hypervisor-Backup (z. B. Proxmox `vzdump`): System, Code, Daten, Konfiguration | taeglich, automatisch |
-| App-Sicherung | Export „komplett“ (App: Export, oder `GET /api/export/komplett`): alles, was fuer einen Wiederanlauf noetig ist | vor jedem groesseren Eingriff (Umzug, Migration), sonst nach Bedarf |
+| App-Sicherung | Export „komplett“ (App: Export, oder `GET /m/<Kennung>/api/export/komplett`): alles, was fuer einen Wiederanlauf noetig ist | vor jedem groesseren Eingriff (Umzug, Migration), sonst nach Bedarf |
 
 ### Was die App-Sicherung enthaelt
 
@@ -105,17 +64,17 @@ Eine ZIP (ohne Kompression) mit:
 | `Importprofile/` | Importprofile | `<Datenort>/import-profile/` |
 | `SICHERUNG.json` | Manifest: Zeitpunkt, Generation (`stand`), Code-Stand, Validator-Ergebnis derselben Generation, Bereiche, jede Datei mit Groesse | – |
 
-Der Bestand stammt aus einer einzigen Generation (konsistenter Stand, ADR 0035); das Pruefergebnis im Manifest gilt fuer genau diese Generation. Belege und Inbox werden waehrend des Downloads gelesen; entsteht in dieser Zeit eine neue Generation (Import, Ablage), bricht der Download ohne gueltige ZIP ab. Dann einfach erneut exportieren. Nicht enthalten: Papierkorb, alte Generationen (Verlauf), Server-Konfiguration (`/etc/finanzen`, Unit, SSH-Schluessel). Die stecken im VM-Backup.
+Der Bestand stammt aus einer einzigen Generation (konsistenter Stand, ADR 0035); das Pruefergebnis im Manifest gilt fuer genau diese Generation. Belege und Inbox werden waehrend des Downloads gelesen; entsteht in dieser Zeit eine neue Generation (Import, Ablage), bricht der Download ohne gueltige ZIP ab. Dann einfach erneut exportieren. Nicht enthalten: Papierkorb, alte Generationen (Verlauf), Zugangsregister und Sicherheitsprotokoll, Server-Konfiguration (`/etc/finanzen`, Unit, SSH-Schluessel). Die stecken im VM-Backup.
 
 ### App-Sicherung pruefen und probeweise wiederherstellen
 
 ```
 node app/tools/sicherung-pruefen.mjs finanzen-backup-<datum>.zip
 node app/tools/sicherung-pruefen.mjs finanzen-backup-<datum>.zip --auspacken=/tmp/probe
-FINANZEN_DATEN=/tmp/probe node app/tools/validator.mjs data/master
+node app/tools/validator.mjs /tmp/probe/master
 ```
 
-Die erste Zeile prueft jede Datei gegen ihre CRC und gegen das Manifest. Die zweite packt im Aufbau eines Datenorts aus (nur in einen leeren Ordner). Die dritte prueft den ausgepackten Bestand. Fuer eine echte Wiederherstellung den ausgepackten Ordner als Datenort einsetzen (Abschnitt „Umzug“, ab Schritt 2) und danach bei Bedarf wieder auf Generationen umstellen (`node app/tools/generationen-einrichten.mjs data/master --schreiben`).
+Die erste Zeile prueft jede Datei gegen ihre CRC und gegen das Manifest. Die zweite packt im Aufbau eines Datenorts aus (nur in einen leeren Ordner). Die dritte prueft den ausgepackten Bestand. Für eine Wiederherstellung nach Sicherung und Stillstand den ausgepackten Bestand und seine Ablagen kontrolliert in den Ordner des gewünschten Mandanten übernehmen. Das getrennte Zugangsregister aus der VM-Sicherung wiederherstellen. Bei Bedarf mit ausdrücklich gesetztem `FINANZEN_MANDANT` erneut Generationen einrichten.
 
 ### VM-Backup als Restore-Probe
 
@@ -126,10 +85,10 @@ So erprobt, ohne die laufende VM anzufassen (Platzhalter: `<vmid>` laufende VM, 
 3. `qm start <probe-id>`, warten, bis der Gast-Agent antwortet (`qm agent <probe-id> ping`).
 4. Daten pruefen, ohne Netz, ueber den Gast-Agenten:
    ```
-   qm guest exec <probe-id> --timeout 300 -- sudo -u finanzen node /opt/finanzen/app/tools/validator.mjs data/master
-   qm guest exec <probe-id> --timeout 300 -- sudo -u finanzen node /opt/finanzen/app/tools/deploy-pruefung.mjs rauchtest /opt/finanzen/app/data/master
+   qm guest exec <probe-id> --timeout 300 -- sudo -u finanzen env FINANZEN_MANDANT=MND-001 node /opt/finanzen/app/tools/validator.mjs data/master
+   qm guest exec <probe-id> --timeout 300 -- sudo -u finanzen env FINANZEN_MANDANT=MND-001 node /opt/finanzen/app/tools/deploy-pruefung.mjs rauchtest data/master
    ```
-   Mit externem Datenort jeweils `env FINANZEN_DATEN=<Datenort>` vor `node` setzen. Erwartet: „validation passed“ und dieselbe Buchungs- und Kontenzahl wie auf der echten VM.
+   Mit externem Datenort jeweils zusätzlich `FINANZEN_DATEN=<Datenort>` vor `node` setzen. Erwartet: „validation passed“ und dieselbe Buchungs- und Kontenzahl wie auf der echten VM.
 5. Aufraeumen: `qm stop <probe-id> && qm destroy <probe-id> --purge 1`.
 
 ## MCP-Protokoll
@@ -151,4 +110,4 @@ Der App-Server liefert Finanzdaten, Lese-APIs, Belege, Inbox, Logos, `index.html
 - `index.html` haengt an ihre Einstiegsdateien `?v=<Inhaltshash>`. Passt der Parameter zum aktuellen Inhalt der Datei: `private, max-age=31536000, immutable`. Weil der Hash am Inhalt haengt, nicht am Commit, kann auch ein Deploy-Ruecksprung keinen falschen Stand festschreiben.
 - Alle anderen Code-Assets: `no-cache` mit Inhalts-ETag; der Browser fragt jedes Mal kurz nach und bekommt `304` ohne Inhalt, solange sich die Datei nicht geaendert hat.
 
-Komprimieren uebernimmt der Reverse-Proxy (z. B. Caddy `encode`); der App-Server komprimiert nicht. Haengt der Proxy beim Komprimieren etwas an den ETag, liefert die Revalidierung statt `304` jedes Mal `200`: kein Fehler, nur weniger Ersparnis (pruefen: `curl -sI -H 'Accept-Encoding: gzip' <url>/views/<modul>.mjs`, dann mit `If-None-Match`).
+Komprimieren uebernimmt der Reverse-Proxy (z. B. Caddy `encode`); der App-Server komprimiert nicht. Haengt der Proxy beim Komprimieren etwas an den ETag, liefert die Revalidierung statt `304` jedes Mal `200`: kein Fehler, nur weniger Ersparnis (pruefen: `curl -sI -H 'Accept-Encoding: gzip' <url>/m/<Kennung>/views/<modul>.mjs`, dann mit `If-None-Match`).

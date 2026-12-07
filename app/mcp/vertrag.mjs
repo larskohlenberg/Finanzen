@@ -23,6 +23,7 @@ export const PFLICHT = Object.freeze([
   { id: "validator", text: "Nach jedem Schreiben laeuft der Validator; bei neuen Fehlern oder einem Werkzeugfehler wird nichts uebernommen. Ergebnisse tragen structuredContent (ok, modus, fingerabdruck, fehler, Befunde mit Code, Objekt und Feld)." },
   { id: "fachwerkzeuge", text: "Buchungen, Transfers, Regeln und Agentenprotokoll nur ueber die Fachwerkzeuge aendern (datei_schreiben/datei_ersetzen weisen sie ab); bestaetigen nur nach ausdruecklicher Entscheidung des Nutzers." },
   { id: "kategorie", text: KATEGORIE_REGEL },
+  { id: "mandant", text: "Mandant und Datenbestand ausdruecklich benennen. Jede Verbindung ist an einen Mandanten oder an die Demo gebunden. Wissen ueber Personen und Regeln nur in dessen agent_log.jsonl festhalten. Globales Gedaechtnis und AGENTS.local.md bleiben Arbeitsweise und Betrieb vorbehalten." },
   { id: "echtdaten", text: "Echte Namen, Betraege, IBANs, Bank- und Haendlernamen gehoeren nie in Repo, Doku oder Commit-Texte; konkrete Werte ins Agentenprotokoll (protokoll_eintrag)." },
 ]);
 
@@ -44,9 +45,9 @@ export function aufgabeVon(name) {
   return AUFGABEN.find((a) => a.werkzeuge.includes(name)) ?? null;
 }
 
-/** @param {{ datenrootRel: string, recht: string }} ctx */
+/** @param {{ datenrootRel: string, recht: string, mandant?: string|null }} ctx */
 export function pflichtAnleitung(ctx) {
-  return [`Finanzmodell, Datenroot ${ctx.datenrootRel}, Recht: ${ctx.recht}.`, ...PFLICHT.map((r) => r.text)].join(" ");
+  return [`Finanzmodell, Datenroot ${ctx.datenrootRel}${ctx.mandant ? `, Mandant ${ctx.mandant}` : ""}, Recht: ${ctx.recht}.`, ...PFLICHT.map((r) => r.text)].join(" ");
 }
 
 const START = "<!-- vertrag:pflicht:start (erzeugt aus app/mcp/vertrag.mjs) -->";

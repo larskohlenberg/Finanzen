@@ -49,6 +49,8 @@ app/data/demo/papierkorb/
 # auch .gitkeep/README.md darin gehoeren nicht ins Repo. Ein ignorierter Ordner
 # wird nicht betreten, die Ausnahmen oben greifen darin also nicht.
 app/data/master
+app/data/mandanten/
+app/data/zugang/
 app/data/*.gen/
 app/data/*.ordner-*/
 app/data/*.zurueck/

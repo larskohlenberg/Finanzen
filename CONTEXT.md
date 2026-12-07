@@ -4,7 +4,13 @@ Glossar der fachlichen Begriffe. Keine Implementierungsdetails, keine Schemas, k
 
 ## Pfadkonvention
 
-Produktive App-Daten, Belege, Schemas, Tools und Agenten-Skills liegen fuehrend im App-Raum unter `app/`. Fachliche Pfade in diesem Glossar sind app-relativ: `data/master/...` meint physisch `app/data/master/...`, `data/inbox/...` meint `app/data/inbox/...`, `schemas/...` meint `app/schemas/...` und `tools/...` meint `app/tools/...`.
+Produktive App-Daten und Belege liegen je Mandant unter `<Datenort>/mandanten/<Kennung>/`. Fachliche Pfade sind logisch. `data/master/…` und `Belege/…` beziehen sich auf den ausdrücklich gewählten Mandanten. Schemas und Werkzeuge liegen im App-Raum.
+
+- **Mandant** – ein eigenständiges Finanzmodell mit eigener neutraler Kennung, eigenem Bestand und eigenen Ablagen.
+- **Benutzer** – eine über die Anmeldung identifizierte Person. Der Authelia-Benutzername verbindet Anmeldung und App-Eintrag.
+- **Recht** – `lesen` oder `schreiben` für einen bestimmten Mandanten. Schreiben schließt Lesen ein.
+- **Admin** – darf Benutzer und Rechte verwalten. Mandantenrechte werden separat vergeben.
+- **Sicherheitsprotokoll** – Ereignisse über Zugriff und Rechteänderungen. Die Protokolldatei gehört zum Zugriffsbereich.
 
 ## Person
 
@@ -96,7 +102,7 @@ Die **Erst-Kategorisierung** geschieht beim Import (deterministischer Categorize
 
 Orthogonal zum Status steht die **Herkunft** einer Kategorie (`kategorie_herkunft`): `regel` (vom Categorizer abgeleitet), `agent` (Einzelvorschlag des Agenten ohne Regel, ohne Beleg eine Schaetzung) oder `manuell` (ausdrueckliche Nutzerentscheidung — es gibt keine UI-Bearbeitung, siehe ADR 0006). Die Herkunft bleibt bei Bestaetigung erhalten; nur eine Korrektur auf eine andere Kategorie wird `manuell`. Die Herkunft entscheidet, ob die Nach-Kategorisierung einen Eintrag anfassen darf: `regel`-Eintraege werden neu bewertet, `agent`-Einzelvorschlaege, `manuell`-Eintraege und `abgelehnt` bleiben von Regellaeufen unangetastet.
 
-Korrekturen sind in-place Updates — eine Kategorie aendern heisst: ueberschreiben. Die Git-History ist Spur genug; kein Audit-Log, keine Versionierung.
+Korrekturen sind in-place Updates — eine Kategorie aendern heisst: ueberschreiben. Die Git-History ist Spur genug; kein Audit-Log für Finanzdaten, keine fachliche Versionierung.
 
 ## Daten und Zeitstempel
 

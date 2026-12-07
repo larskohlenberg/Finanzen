@@ -222,3 +222,7 @@ ueber der Liste.
   (`app/termine-modell.mjs`). Ohne zugeordnete Buchung keine Aussage.
 - Ein Konto hat genau ein Detail: Vermoegen -> Konten. Die Administration listet
   die Konten nur; alte Links `#/konten/<ID>` fuehren dorthin.
+
+## Verwaltung und Zugänge
+
+In der Verwaltung sind die Kacheln **Benutzer** und **Mandanten** anfangs offen. Das **Sicherheitsprotokoll** ist geschlossen. Unter **Zugänge** ist das Protokoll des aktuellen Mandanten anfangs offen.

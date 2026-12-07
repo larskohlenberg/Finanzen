@@ -28,7 +28,8 @@ const ATTRAPPEN = {
   curl: '#!/bin/sh\nkurz=$(sed -n \'s/.*"kurz": "\\([0-9a-f]*\\)".*/\\1/p\' "$FINANZEN_VERZ/app/version.json" 2>/dev/null)\nif [ -n "$kurz" ] && grep -q "$kurz" "$W/kaputt" 2>/dev/null; then printf 000; exit 7; fi\nprintf 403\n',
 };
 
-const VALIDATOR = `import { existsSync, readFileSync, writeFileSync } from "node:fs";
+const VALIDATOR = `import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+appendFileSync(process.env.W + "/validator.log", (process.env.FINANZEN_MANDANT ?? "") + "\\n");
 if (process.env.FINANZEN_DATEN) writeFileSync(process.env.W + "/datenort.txt", process.env.FINANZEN_DATEN);
 const datei = new URL("../fehler.txt", import.meta.url);
 const fehler = existsSync(datei) ? readFileSync(datei, "utf8").split("\\n").filter(Boolean) : [];
@@ -51,7 +52,7 @@ function git(cwd, env, ...args) {
   return r.stdout.trim();
 }
 
-function umgebung() {
+function umgebung({ mandanten = ["MND-001"], altesLayout = false } = {}) {
   const w = realpathSync(mkdtempSync(join(tmpdir(), "finanzen-deploy-")));
   const bin = join(w, "bin");
   mkdirSync(bin);
@@ -69,6 +70,7 @@ function umgebung() {
     GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "test@example.org",
     GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: join(w, "gitconfig"),
     FINANZEN_VERZ: join(w, "opt"),
+    FINANZEN_SYSTEMD_DIR: join(w, "systemd"),
     FINANZEN_ENV_DATEI: join(w, "app.env"),
     FINANZEN_NUTZER: "finanzen",
     FINANZEN_SPERRE_WARTEN: "1",
@@ -93,7 +95,16 @@ function umgebung() {
   const c1 = commit("eins");
   spawnSync("git", ["clone", "-q", "--bare", quelle, join(w, "origin.git")], { env });
   spawnSync("git", ["clone", "-q", join(w, "origin.git"), env.FINANZEN_VERZ], { env });
-  cpSync(demo, join(env.FINANZEN_VERZ, "app", "data", "master"), { recursive: true });
+  const daten = join(env.FINANZEN_VERZ, "app", "data");
+  if (altesLayout) cpSync(demo, join(daten, "master"), { recursive: true });
+  else {
+    mkdirSync(join(daten, "zugang"), { recursive: true });
+    for (const id of mandanten) {
+      const mandant = join(daten, "mandanten", id);
+      cpSync(demo, join(mandant, "master"), { recursive: true });
+      mkdirSync(join(mandant, "inbox"));
+    }
+  }
   const veroeffentliche = (nachricht, aendern) => {
     const c = commit(nachricht, aendern);
     const r = g("push", "-q", join(w, "origin.git"), "HEAD:main");
@@ -108,7 +119,7 @@ function umgebung() {
     kopf: () => git(opt, env, "rev-parse", "HEAD"),
     neustarts: () => (existsSync(join(w, "systemctl.log")) ? readFileSync(join(w, "systemctl.log"), "utf8").split("\n").filter((z) => z.startsWith("restart")).length : 0),
     version: () => JSON.parse(readFileSync(join(opt, "app", "version.json"), "utf8")),
-    sperrdatei: join(opt, "app", "data", "master", ".schreibsperre"),
+    sperrdatei: join(opt, "app", "data", "mandanten", "MND-001", "master", ".schreibsperre"),
     pruefkopien: () => readdirSync(join(w, "tmp")),
     kaputt: (...commits) => writeFileSync(join(w, "kaputt"), commits.map((c) => c.slice(0, 7)).join("\n")),
     weg: () => rmSync(w, { recursive: true, force: true }),
@@ -139,17 +150,16 @@ test("externer Datenort (FINANZEN_DATEN in der Env-Datei): Bestand dort, Werkzeu
   const u = umgebung();
   try {
     const daten = join(u.w, "var-lib-finanzen");
-    mkdirSync(daten);
-    renameSync(join(u.opt, "app", "data", "master"), join(daten, "master"));
+    renameSync(join(u.opt, "app", "data"), daten);
     appendFileSync(join(u.w, "app.env"), `FINANZEN_DATEN=${daten}\n`);
     const c2 = u.veroeffentliche("zwei", (q) => writeFileSync(join(q, "app", "neu.txt"), "x"));
     const r = u.lauf("main");
     assert.equal(r.status, 0, r.stderr + r.stdout);
     assert.equal(u.kopf(), c2);
-    assert.match(r.stdout, new RegExp(`gegen ${daten}/master`));
+    assert.match(r.stdout, new RegExp(`gegen ${daten}/mandanten/MND-001/master`));
     assert.match(r.stdout, /Daten-Rauchtest ok: \d+ Buchungen/);
     assert.equal(readFileSync(join(u.w, "datenort.txt"), "utf8"), daten);
-    assert.equal(existsSync(join(daten, "master", ".schreibsperre")), false);
+    assert.equal(existsSync(join(daten, "mandanten", "MND-001", "master", ".schreibsperre")), false);
   } finally {
     u.weg();
   }
@@ -345,5 +355,35 @@ test("deploy-pruefung: Sperre mit fremder PID, nur eigene Kennung gibt frei, tot
     assert.equal(helfer("sperre", root, "--pid=abc").status, 1);
   } finally {
     rmSync(w, { recursive: true, force: true });
+  }
+});
+
+test("Deploy prueft zwei Mandanten und erzeugt Schreibrechte fuer beide Inboxen", { skip: ohneBash }, () => {
+  const u = umgebung({ mandanten: ["MND-001", "MND-002"] });
+  try {
+    u.veroeffentliche("zwei", (q) => writeFileSync(join(q, "app", "neu.txt"), "x"));
+    const r = u.lauf("main");
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+    const aufrufe = readFileSync(join(u.w, "validator.log"), "utf8").trim().split("\n");
+    assert.deepEqual(aufrufe, ["MND-001", "MND-001", "MND-002", "MND-002"]);
+    const eintraege = readFileSync(join(u.w, "systemd", "finanzen-app.service.d", "schreibrechte.conf"), "utf8");
+    for (const ordner of ["zugang", "mandanten/MND-001/inbox", "mandanten/MND-002/inbox"]) {
+      assert.ok(eintraege.includes(`ReadWritePaths=${u.opt}/app/data/${ordner}\n`));
+    }
+    assert.match(readFileSync(join(u.w, "systemctl.log"), "utf8"), /daemon-reload\nrestart/);
+  } finally {
+    u.weg();
+  }
+});
+
+test("Altes Layout bricht mit Hinweis auf Umzug ab", { skip: ohneBash }, () => {
+  const u = umgebung({ altesLayout: true });
+  try {
+    const r = u.lauf("main");
+    assert.equal(r.status, 1, r.stderr + r.stdout);
+    assert.match(r.stderr, /mandanten-umzug\.mjs/);
+    assert.equal(u.neustarts(), 0);
+  } finally {
+    u.weg();
   }
 });

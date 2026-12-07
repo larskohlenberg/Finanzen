@@ -6,7 +6,7 @@ Ziel: Eine geschuetzte Web-App, die ueber einen Webserver aus dem Verzeichnis `a
 
 - Keine Build-Pipeline.
 - Keine externen Runtime-Abhaengigkeiten.
-- Fuehrende Daten liegen unter `data/master/` im App-Raum; der Browser holt per `fetch()` die Grunddaten (ohne Buchungen und Transfers) und je Ansicht die schmalen Lese-APIs vom App-Server.
+- Fuehrende Daten liegen je Mandant unter `<Datenort>/mandanten/<Kennung>/master/`; der Browser holt per `fetch()` die Grunddaten (ohne Buchungen und Transfers) und je Ansicht die schmalen Lese-APIs vom App-Server.
 - Inhalte unter `data/` und `Belege/` bleiben lokal und werden nicht versioniert; im Repository liegt nur die Ordnerstruktur.
 - Die App schreibt keine Masterdaten; Agenten und Betriebstools schreiben gegen Schemas und Validator. Einziger Schreibweg der App ist **Hochladen** in `data/inbox/` (ADR 0028).
 - Persistenz fuer Finanzdaten erfolgt nicht ueber versteckte Browser-Speicher.
@@ -23,7 +23,7 @@ app/data-loader.mjs
 app/stand.mjs
 app/stand-wechsel.mjs
 app/i18n.js
-app/data/master/
+app/data/mandanten/<Kennung>/master/
 app/tools/
 app/schemas/
 ```
@@ -32,15 +32,13 @@ app/schemas/
 
 Die App läuft **nur über einen Webserver**, nicht per `file://`-Doppelklick: `main.js` ist ein ES-Modul und lädt Masterdaten per `fetch()`. Browser blockieren diese Betriebsart unter `file://`.
 
-Webserver ist der App-Server `app/server.mjs` (nur Node-Bordmittel). Er liefert `app/` ohne Cache aus und nimmt Uploads aus dem Menuepunkt „Hochladen" entgegen, die er ausschliesslich nach `data/inbox/` legt. Verarbeitet werden sie im Import-Durchlauf mit dem Agenten.
+Der App-Server liefert die Oberfläche und Bestands-APIs unter `/m/<Kennung>/` aus. Uploads gehen in die Inbox dieses Mandanten. Die Verwaltung liegt unter `/admin/`.
 
 ```bash
-node app/server.mjs
+node app/server.mjs --lokal
 ```
 
-Lokal ist das der Entwicklungsbetrieb mit Demodaten. Produktiv laeuft der App-Server auf einer eigenen VM hinter Reverse Proxy mit Auth-Dienst (zweiter Faktor) und Heimnetz-Sperre; Agenten arbeiten dort ueber MCP per SSH. Der gesamte App-Raum, inklusive direkter Dateiaufrufe unter `data/`, `Belege/`, `schemas/` und `tools/`, ist nur hinter diesem Schutz erreichbar. Hintergrund: ADR 0008 (Webserver zulässig), ADR 0009 (Zugriffsschutz), ADR 0012 (App als ES-Modul), ADR 0015 (App als deploybarer Datenraum), ADR 0028 (Betrieb auf eigener VM). Das fruehere Setup ueber Synology Web Station und `serve_app.py` ist historisch.
-
-Aktualisiert wird die VM mit `sudo finanzen-aktualisieren [branch]` (Default `main`), einer root-eigenen Kopie von `ops/aktualisieren.sh` unter `/usr/local/sbin` (Installation steht im Skriptkopf; neue Fassungen im Repo meldet das Skript nur): Es prueft den neuen Stand vor dem Umschalten (Validator mit altem und neuem Code gegen `data/master`, neue Fehler brechen ab; Kennzahlen-Rauchtest mit dem neuen Code), haelt dabei die Schreibsperre des Bestands (laufende Schreibvorgaenge werden abgewartet, neue abgewiesen), spult dann per Fast-Forward auf `origin/<branch>` vor, startet den Dienst neu und prueft HTTP und Daten; scheitert das, springt es automatisch auf den vorherigen Commit zurueck (Exitcode 1; scheitert auch der Ruecksprung, 2). Es schreibt `app/version.json` (gitignored), deren Stand die App unten in der Sidebar zeigt (Kurz-Hash mit Link zum Commit, Datum, Branch ausser `main`); ohne die Datei steht dort „lokal“.
+Die Demo lässt sich unter `http://127.0.0.1:8000/demo/` öffnen. Im Serverbetrieb liefert der Reverse Proxy die Anmeldung, die App prüft die Rechte je Anfrage. Der SSH-Einstieg für Agenten bindet jede Sitzung an einen Benutzer und Mandanten. Die Versionsanzeige in der Seitenleiste liest den beim Deploy geschriebenen Stand. [Betrieb und Umzug](../docs/betrieb.md)
 
 ### Sitzungsschutz
 

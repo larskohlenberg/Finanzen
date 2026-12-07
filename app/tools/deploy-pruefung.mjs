@@ -12,10 +12,11 @@
 //     Laedt den Bestand, validiert und rechnet die Kennzahlen der Uebersicht
 //     (wie das MCP-Tool kennzahlen). Ausgabe nur Mengen, keine Betraege.
 //     Absturz: Exitcode 1.
+import { once } from "node:events";
 import { fileURLToPath } from "node:url";
 import { kennzahlenText } from "../mcp/kennzahlen.mjs";
 import { localTodayIso } from "../liquiditaet.mjs";
-import { pflichtDatenroot } from "./data-root.mjs";
+import { cliFehler, pflichtDatenroot } from "./data-root.mjs";
 import { findeBasis } from "./lib/generationen.mjs";
 import { mitLesestand } from "./lib/lesestand.mjs";
 import { gibSperreFrei, nimmSperre, SperreBelegt } from "./lib/schreibsperre.mjs";
@@ -45,8 +46,28 @@ export async function rauchtest(root, stichtag = localTodayIso()) {
   };
 }
 
+async function httpStand(mandant) {
+  const { istMandantenKennung } = await import("../zugang/kennung.mjs");
+  const { createAppServer } = await import("../server.mjs");
+  if (!istMandantenKennung(mandant)) throw new Error("FINANZEN_MANDANT fehlt oder ist ungueltig");
+  const appDir = fileURLToPath(new URL("../", import.meta.url));
+  const pfad = `/m/${mandant}/api/v1/stand`;
+  const server = createAppServer({ appDir, lokal: true, log: () => {} });
+  try {
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const r = await fetch(`http://127.0.0.1:${server.address().port}${pfad}`, { signal: AbortSignal.timeout(5000) });
+    const body = await r.json();
+    if (!r.ok || typeof body.stand !== "string" || !body.stand) throw new Error(`HTTP-Rauchtest fuer ${pfad} gescheitert`);
+    console.log(`HTTP-Rauchtest ok: ${pfad}`);
+  } finally {
+    if (server.listening) await new Promise((resolve) => server.close(resolve));
+  }
+}
+
 async function main(argv) {
   const [befehl, rootArg, ...rest] = argv;
+  if (befehl === "http-stand") return httpStand(process.env.FINANZEN_MANDANT);
   const root = pflichtDatenroot(rootArg);
   // Die Sperre gilt dem Bestand: bei Generationen liegt sie im Basisordner
   // (data/master ist dann ein Symlink auf <basis>/aktuell), wie bei jedem Schreiber.
@@ -73,12 +94,9 @@ async function main(argv) {
     console.log(`Daten-Rauchtest ok: ${r.buchungen} Buchungen, ${r.konten} Konten, Validator ${r.fehler} Fehler`);
     return;
   }
-  throw new Error(`Unbekannter Befehl: ${befehl ?? "(keiner)"} (sperre, freigeben, rauchtest)`);
+  throw new Error(`Unbekannter Befehl: ${befehl ?? "(keiner)"} (sperre, freigeben, rauchtest, http-stand)`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main(process.argv.slice(2)).catch((error) => {
-    console.error(error?.stack ?? String(error));
-    process.exitCode = 1;
-  });
+  main(process.argv.slice(2)).catch((error) => cliFehler(error, (e) => e?.stack ?? String(e)));
 }

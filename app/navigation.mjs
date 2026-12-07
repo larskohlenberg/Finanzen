@@ -163,6 +163,8 @@ const pfadVon = (route) => String(route ?? "").split("?")[0];
 // true: pushState (anderer Pfad = andere Seite, anderer Reiter, Detail);
 // false: replaceState (nur Filter in der Query geaendert oder gar nichts).
 export function neuerVerlaufseintrag(alteRoute, neueRoute) {
+  // Verwaltung: die Auswahl (Query) ist hier der Ort, nicht ein Filter.
+  if (String(neueRoute ?? "").startsWith("#/admin")) return alteRoute !== neueRoute;
   return pfadVon(alteRoute) !== pfadVon(neueRoute);
 }
 

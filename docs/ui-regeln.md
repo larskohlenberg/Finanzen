@@ -225,4 +225,8 @@ ueber der Liste.
 
 ## Verwaltung und Logs
 
-In der Verwaltung sind die Kacheln **Benutzer** und **Mandanten** anfangs offen. Das **Sicherheitsprotokoll** ist geschlossen. Unter **Logs** (im Menü direkt unter der Administration) ist das Protokoll des aktuellen Mandanten anfangs offen.
+In der Verwaltung sind die Kacheln **Benutzer** und **Mandanten** anfangs offen, beide als gefilterte Liste ohne Spalte je Mandant oder Benutzer (höchstens 100 Zeilen, der Rest über das Filterfeld). Ein Klick öffnet die **Detailansicht** des Benutzers (`#/admin?benutzer=<name>`) oder des Mandanten (`#/admin?mandant=<id>`) mit „Zurück zur Liste“; dort stehen nur die vorhandenen Rechte (lesen/schreiben, „Recht entziehen“) und ein Suchfeld mit Vorschlagsliste zum Hinzufügen. Rechte lassen sich von beiden Seiten ändern, jede Änderung speichert die vollständige Rechtekarte des Benutzers. Das **Sicherheitsprotokoll** ist geschlossen. Unter **Logs** (im Menü direkt unter der Administration) ist das Protokoll des aktuellen Mandanten anfangs offen.
+
+## Mandantenauswahl
+
+Die Auswahl des Mandanten steht links in der Seitenleiste zwischen Titel und Navigation, nicht im Zahnrad-Menü. Sie erscheint nur bei mehr als einem erlaubten Mandanten (sonst steht der Name im Fuß der Seitenleiste), ist bei eingeklappter Seitenleiste ausgeblendet und steht auf schmalen Bildschirmen oben im „Mehr“-Menü der Tab-Leiste. In Demo und Verwaltung zeigt sie die leere Vorauswahl „Mandant wählen …“.

@@ -5,6 +5,7 @@
 // nicht zu importieren (kein Kreis).
 export const ablauf = {
   render: () => {},
+  navigiere: () => {},
   setUiError: () => {},
   pruefeStand: () => {},
   oeffneSchnellsuche: () => {},

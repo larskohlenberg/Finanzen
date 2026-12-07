@@ -22,7 +22,7 @@ test("Rueckweg aus der Verwaltung fuehrt zum zuletzt genutzten erlaubten Mandant
   assert.equal(zielAusVerwaltung({ mandanten: [], zuletzt: "MND-001" }), "/demo/");
 });
 
-test("Kopfleiste zeigt die Gruppe Mandant nur bei mehreren erlaubten Mandanten", async () => {
+test("Mandantenauswahl steht in der Seitenleiste, nur bei mehreren erlaubten Mandanten", async () => {
   globalThis.document = { querySelector: () => null };
   globalThis.window = { location: { pathname: "/m/MND-001/" } };
   globalThis.localStorage = { getItem: () => null, setItem() {} };
@@ -30,12 +30,28 @@ test("Kopfleiste zeigt die Gruppe Mandant nur bei mehreren erlaubten Mandanten",
   globalThis.fetch = async (pfad) => pfad === "./api/ich"
     ? { ok: true, json: async () => ({ mandanten: [mandanten[0]], admin: true }) }
     : bestandAntwort(pfad);
-  const { renderTopbar } = await import("../app/rahmen.mjs");
+  const { renderTopbar, renderSidebar, renderTabbar } = await import("../app/rahmen.mjs");
   const { state, navItems, t } = await import("../app/runtime.mjs");
   state.settingsMenuOpen = true;
+  // Ein Mandant: keine Auswahl, der Name steht im Fuss der Seitenleiste.
+  assert.doesNotMatch(renderSidebar(), /data-setting="mandant"/);
+  assert.match(renderSidebar(), /Mandant · Haushalt/);
+  state.ich.mandanten = [...mandanten, { id: "MND-003", name: "Anderer" }];
+  const leiste = renderSidebar();
+  assert.match(leiste, /<select id="mandantenwahl-sidebar" data-setting="mandant">/);
+  // Sortiert nach Anzeigename, der aktive Mandant gewaehlt, kein Eintrag im Zahnrad, keine Fusszeile.
+  assert.match(leiste, /<option value="MND-003">Anderer<\/option>\s*<option value="MND-002">Eltern<\/option>\s*<option value="MND-001" selected>Haushalt<\/option>/);
+  assert.doesNotMatch(leiste, /Mandant · /);
+  assert.ok(leiste.indexOf('class="brand"') < leiste.indexOf("mandantenwahl") && leiste.indexOf("mandantenwahl") < leiste.indexOf('class="nav"'));
   assert.doesNotMatch(renderTopbar(), /data-setting="mandant"/);
-  state.ich.mandanten = mandanten;
-  assert.match(renderTopbar(), /data-setting="mandant" data-value="MND-002"[^>]*>Eltern</);
+  // Schmale Bildschirme: oben im Mehr-Menue der Tab-Leiste.
+  state.moreMenuOpen = true;
+  assert.match(renderTabbar(), /tabbar-more-menu">\s*<div class="mandantenwahl[^"]*">[\s\S]*?id="mandantenwahl-mobil"/);
+  state.moreMenuOpen = false;
+  // Demo: leere Vorauswahl.
+  state.dataMode = "demo";
+  assert.match(renderSidebar(), /<option value="" selected disabled>Mandant wählen …<\/option>/);
+  state.dataMode = "live";
   state.dataMode = "admin";
   assert.match(renderTopbar(), /<a href="\/m\/MND-001\/" class="chip neutral linkish">Zurück zur App<\/a>/);
   assert.doesNotMatch(renderTopbar(), /href="\/admin\/"/);

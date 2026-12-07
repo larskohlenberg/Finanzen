@@ -52,6 +52,7 @@ export function zeigeChecks() {
 export function snapshotState() {
   return {
     view: state.view,
+    adminAuswahl: state.adminAuswahl,
     transactionFilters: { ...state.transactionFilters },
     selectedTransactionId: state.selectedTransactionId,
     transactionPage: state.transactionPage,
@@ -75,6 +76,7 @@ export function snapshotState() {
 export function restoreState(snapshot) {
   if (!snapshot) return;
   state.view = snapshot.view || "overview";
+  state.adminAuswahl = snapshot.adminAuswahl ?? null;
   // History-Eintraege aus der Zeit vor der Seite Termine.
   if (state.view === "regelzahlungen") state.view = "termine";
   // History-Eintraege aus der Zeit, als Checks und Export eigene Seiten waren.
@@ -121,6 +123,12 @@ export function commitNavigation({ ersetzen = false } = {}) {
 // Datensatz sichtbar ist, und bei Transaktionen auf die richtige Seite springen.
 export function applyRoute(route) {
   if (!route || !route.view) return;
+  if (state.dataMode === "admin") {
+    state.view = "admin";
+    state.adminAuswahl = route.adminAuswahl ?? null;
+    return;
+  }
+  if (route.view === "admin") route = { view: "overview" };
   state.view = route.view;
   state.moreMenuOpen = false;
   if (route.masterSection) state.masterSection = route.masterSection;

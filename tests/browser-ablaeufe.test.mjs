@@ -152,9 +152,8 @@ describe("Ablaeufe im Browser", { skip: fehlt ?? false, timeout: 120000 }, () =>
 
   test("Mandantenwechsel behaelt die Vermoegensseite und zeigt den neuen Namen", async () => {
     await oeffne("#/vermoegen", "live");
-    await seite.klicke('[data-action="toggle-settings-menu"]');
-    await seite.klicke('[data-setting="mandant"][data-value="MND-002"]');
-    await seite.warteAuf('location.pathname === "/m/MND-002/" && location.hash.startsWith("#/vermoegen") && document.querySelector(".sidebar-meta")?.textContent.includes("Eltern")');
+    await seite.page.locator('.sidebar select[data-setting="mandant"]').selectOption("MND-002");
+    await seite.warteAuf(`location.pathname === "/m/MND-002/" && location.hash.startsWith("#/vermoegen") && document.querySelector('.sidebar select[data-setting="mandant"]')?.value === "MND-002"`);
   });
 
   test("Verwaltung setzt das Recht und zeigt das Ereignis", async (t) => {
@@ -170,11 +169,20 @@ describe("Ablaeufe im Browser", { skip: fehlt ?? false, timeout: 120000 }, () =>
     await kontext.setExtraHTTPHeaders({ "Remote-User": "verwalter" });
     t.after(() => kontext.setExtraHTTPHeaders({}));
     await seite.geheZu(`http://127.0.0.1:${verwaltung.address().port}/admin/`);
-    const fach = seite.page.locator('[data-admin-benutzer="eltern"][data-admin-recht="MND-002"]');
+    // Mandant MND-002 oeffnen und dort das Recht von eltern auf schreiben setzen.
+    await seite.page.locator('[data-admin-oeffne="mandant"][data-admin-id="MND-002"]').click();
+    await seite.warteAuf('location.hash === "#/admin?mandant=MND-002"');
+    const fach = seite.page.locator('select[data-admin-benutzer="eltern"][data-admin-recht="MND-002"]');
     assert.equal(await fach.inputValue(), "lesen");
     const gespeichert = seite.page.waitForResponse((r) => new URL(r.url()).pathname === "/admin/api/benutzer" && r.request().method() === "POST");
     await fach.selectOption("schreiben");
     assert.equal((await gespeichert).status(), 200);
+    // In der Detailansicht des Benutzers steht das Recht.
+    await seite.klicke("[data-admin-zurueck]");
+    await seite.klicke('[data-admin-oeffne="benutzer"][data-admin-id="eltern"]');
+    await seite.warteAuf('location.hash === "#/admin?benutzer=eltern"');
+    assert.equal(await seite.page.locator('select[data-admin-benutzer="eltern"][data-admin-recht="MND-002"]').inputValue(), "schreiben");
+    await seite.klicke("[data-admin-zurueck]");
     await seite.klicke('[data-kachel="admin-protokoll"]');
     await seite.warteAuf('document.body.textContent.includes("rechte-geaendert")');
     // Rueckweg: ein reiner Admin ohne Mandantenrecht landet in der Demo.

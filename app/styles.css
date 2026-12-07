@@ -135,8 +135,7 @@ button {
 
 .brand {
   position: relative;
-  padding: 0 10px 22px;
-  border-bottom: 1px solid var(--border);
+  padding: 0 10px 4px;
 }
 
 .brand-mark {
@@ -285,6 +284,22 @@ button {
   grid-auto-rows: min-content;
   gap: 6px;
   padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.mandantenwahl {
+  min-width: 0;
+  padding-inline: 10px;
+}
+
+@media (min-width: 1181px) {
+  .app-shell:not(.sidebar-collapsed) .sidebar:has(> .mandantenwahl) {
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
+
+  .sidebar-collapsed .mandantenwahl {
+    display: none;
+  }
 }
 
 .nav-button {
@@ -1625,6 +1640,10 @@ tr.angesteuert td:first-child {
     border-bottom: 1px solid var(--border);
   }
 
+  .sidebar:has(> .mandantenwahl) {
+    grid-template-columns: auto minmax(0, 200px) 1fr auto;
+  }
+
   .brand {
     display: flex;
     align-items: center;
@@ -1653,6 +1672,7 @@ tr.angesteuert td:first-child {
   .nav {
     display: flex;
     justify-content: flex-start;
+    border-top: 0;
     gap: 4px;
     padding-top: 0;
     overflow-x: auto;
@@ -1733,6 +1753,18 @@ tr.angesteuert td:first-child {
     display: none;
   }
 
+  .sidebar:has(> .mandantenwahl) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar:not(.sidebar-admin) > .mandantenwahl {
+    display: none;
+  }
+
+  .sidebar-admin > .mandantenwahl {
+    padding-inline: 0;
+  }
+
   /* Abmelden wandert ins Mehr-Menue der Tab-Bar. */
   .sidebar-fuss {
     display: none;
@@ -1801,6 +1833,10 @@ tr.angesteuert td:first-child {
     border-radius: var(--radius);
     background: var(--surface);
     box-shadow: var(--shadow);
+  }
+
+  .tabbar-more-menu > .mandantenwahl {
+    padding: 6px 12px;
   }
 
   .tabbar-more-item {

@@ -398,12 +398,14 @@ test("Flache Kacheln oben: monatliche Einnahmen und Ausgaben mit Kategorien und 
   assert.match(kachel("sparquote"), /class="info-tipp"[\s\S]*Sparquote = \(Einnahmen − Ausgaben\)/);
   assert.doesNotMatch(kachel("sparquote"), /flach-fuss/);
 
-  // Liquiditaet steht als erste Kachel in derselben Zeile; ohne Buchungen bleibt sie allein.
+  // Liquiditaet steht als erste Kachel in derselben Zeile; ohne Buchungen
+  // folgen die drei Monatskacheln mit Platzhalter und Hinweis.
   assert.ok(html.indexOf('aria-labelledby="kachel-liquiditaet"') < html.indexOf('aria-labelledby="kachel-einnahmen"'));
   data.transaktionen = [];
   const ohne = await gerenderteUebersicht();
   assert.match(ohne, /<div class="uebersicht-flach">\s*<section[^>]*aria-labelledby="kachel-liquiditaet"/);
-  assert.doesNotMatch(ohne, /uebersicht-flach-kachel/);
+  assert.equal((ohne.match(/uebersicht-flach-kachel/g) ?? []).length, 3);
+  assert.match(ohne, /Noch kein Monat auf allen Konten vollständig gebucht/);
 });
 
 test("Termine: Eintraege einzeilig, voller Text im Tooltip", async () => {
@@ -441,4 +443,20 @@ test("Testuhr: Depotstand gilt genau drei Monate nach dem Stand als veraltet (da
   assert.doesNotMatch(await zeile("2026-12-14"), /veraltet/);
   assert.match(await zeile("2026-12-15"), /belegt · 15\.9\.2026 · veraltet/);
   assert.match(await zeile("2026-12-16"), /veraltet/);
+});
+
+test("Leerer Bestand: Monatskacheln und Versicherungen erscheinen mit Hinweis statt gar nicht", async () => {
+  const vorher = { transaktionen: data.transaktionen, vorsorge: data.vorsorge };
+  try {
+    data.transaktionen = [];
+    data.vorsorge = [];
+    const html = await gerenderteUebersicht();
+    for (const id of ["einnahmen", "ausgaben", "sparquote"]) assert.match(html, new RegExp(`id="kachel-${id}"`));
+    assert.equal((html.match(/Noch kein Monat auf allen Konten vollständig gebucht\./g) ?? []).length, 3);
+    assert.match(html, /id="kachel-versicherungen"/);
+    assert.match(html, /Noch keine Kapital- oder Rentenversicherung erfasst\./);
+  } finally {
+    Object.assign(data, vorher);
+    verwerfeApiCaches();
+  }
 });

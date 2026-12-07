@@ -170,6 +170,7 @@ window.FINANCE_I18N = {
       zahlungen: "Zahlungen",
       monatlicheRenten: "Monatliche Renten",
       monatlicheEinnahmen: "Monatliche Einnahmen",
+      keinVollerMonat: "Noch kein Monat auf allen Konten vollständig gebucht.",
       monatlicheAusgaben: "Monatliche Ausgaben",
       mittelMonate: "Ø {n} Monate",
       mittelEins: "1 Monat",
@@ -189,6 +190,7 @@ window.FINANCE_I18N = {
       jeMonatKurz: "{betrag} / Monat",
       versicherung: {
         titel: "Kapital- und Rentenversicherungen",
+        keine: "Noch keine Kapital- oder Rentenversicherung erfasst.",
         vertrag: "Vertrag",
         rueckkauf: "Rückkauf heute",
         faellig: "Verfügbar ab",
@@ -1540,6 +1542,7 @@ window.FINANCE_I18N = {
       zahlungen: "Payments",
       monatlicheRenten: "Monthly pensions",
       monatlicheEinnahmen: "Monthly income",
+      keinVollerMonat: "No month fully booked on all accounts yet.",
       monatlicheAusgaben: "Monthly spending",
       mittelMonate: "Avg. {n} months",
       mittelEins: "1 month",
@@ -1559,6 +1562,7 @@ window.FINANCE_I18N = {
       jeMonatKurz: "{betrag} / month",
       versicherung: {
         titel: "Endowment and annuity insurance",
+        keine: "No endowment or annuity insurance recorded yet.",
         vertrag: "Contract",
         rueckkauf: "Surrender value today",
         faellig: "Available from",

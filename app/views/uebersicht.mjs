@@ -127,7 +127,7 @@ function rundeUnter(unter, zielCents) {
 // Flache Kachel: Kennzahl, darunter Trendpfeil und Plan in einer Zeile, dann
 // die Leiste und unter ihr die Legende. Zeitraum und Erlaeuterung (notiz, info)
 // stehen im Info-Zeichen am Titel. Teile mit negativem Betrag stehen nur in der Legende.
-function flacheKachel({ id, titel, info = "", wert, trend = "", notiz, plan = "", teile: roh, summe_cents }) {
+function flacheKachel({ id, titel, info = "", wert, trend = "", notiz, plan = "", hinweis = "", teile: roh, summe_cents }) {
   const infoText = [notiz, info].filter(Boolean).join("\n\n");
   const teile = summe_cents === undefined ? roh : rundeTeile(roh, summe_cents);
   const basis = Math.max(teile.filter((k) => k.mittel_cents > 0).reduce((a, k) => a + k.mittel_cents, 0), 1);
@@ -139,6 +139,7 @@ function flacheKachel({ id, titel, info = "", wert, trend = "", notiz, plan = ""
         ${zielElement(ZIEL.liquiditaet, `${iconSvg("liquiditaet")}<span>${escapeHtml(titel)}</span>${iconSvg("chevronRight")}`)}${infoTipp(infoText)}
       </h2>
       <div class="kpi-value">${wert}</div>
+      ${hinweis ? `<p class="kpi-note">${escapeHtml(hinweis)}</p>` : ""}
       ${trend || plan ? `<div class="kpi-plan">${[trend ? `<span class="kpi-trend">${trend}</span>` : "", plan].filter(Boolean).join(" · ")}</div>` : ""}
       ${teile.length ? `
       <div class="flach-inhalt">
@@ -165,7 +166,15 @@ function quotePfeil(sq, zeitraum) {
 function renderEinnahmenAusgaben(modell) {
   // Nur Monate, die auf allen Konten vollstaendig gebucht sind (Stand wie in der Liquiditaet).
   const { mittel, plan, trend } = modell;
-  if (!mittel.anzahl_monate) return "";
+  // Ohne vollstaendig gebuchten Monat (z. B. neuer Mandant): dieselben Kacheln
+  // mit Platzhalter und Hinweis, damit die Uebersicht gleich aufgebaut bleibt.
+  if (!mittel.anzahl_monate) {
+    const leer = (id, titel, info = "") => flacheKachel({ id, titel, info, wert: "–", notiz: "", hinweis: t("overview.keinVollerMonat"), teile: [] });
+    return `
+      ${leer("einnahmen", t("overview.monatlicheEinnahmen"))}
+      ${leer("ausgaben", t("overview.monatlicheAusgaben"))}
+      ${leer("sparquote", t("overview.sparquote"), t("overview.sparquoteInfo"))}`;
+  }
   const zeitraum = mittel.anzahl_monate === 1 ? formatMonatLang(mittel.monate[0]) : `${formatMonatLang(mittel.monate[0])} – ${formatMonatLang(mittel.monate.at(-1))}`;
   const basisNotiz = `${tf(mittel.anzahl_monate === 1 ? "overview.mittelEins" : "overview.mittelMonate", { n: mittel.anzahl_monate })} · ${zeitraum}.`;
   const jeMonat = (cents) => `${escapeHtml(geldOhneCent(cents))} <span class="betrag-einheit">${escapeHtml(t("vorsorge.jeMonat"))}</span>`;
@@ -383,7 +392,16 @@ function verweis(text, seite) {
 // Weiterzahlung der Rueckkaufswert von heute (mit Sternchen).
 function renderVersicherungenKachel(modell) {
   const v = modell.versicherungen;
-  if (!v.zeilen.length) return "";
+  const kopf = `
+      <h2 class="uebersicht-kachel-kopf" id="kachel-versicherungen">
+        ${zielElement(ZIEL.vorsorgeTab("lebensversicherungen"), `${iconSvg("vorsorge")}<span>${escapeHtml(t("overview.versicherung.titel"))}</span>${iconSvg("chevronRight")}`)}
+      </h2>`;
+  if (!v.zeilen.length) {
+    return `
+    <section class="panel panel-pad uebersicht-kachel uebersicht-versicherungen" aria-labelledby="kachel-versicherungen">${kopf}
+      <p class="muted">${escapeHtml(t("overview.versicherung.keine"))}</p>
+    </section>`;
+  }
   const leer = `<span class="muted">—</span>`;
   const gebunden = `<span class="muted" title="${escapeHtml(t("overview.versicherung.gebunden"))}">${escapeHtml(t("overview.versicherung.gebundenKurz"))}</span>`;
   const betrag = (w) => {
@@ -405,10 +423,7 @@ function renderVersicherungenKachel(modell) {
   const summeInfo = [t("overview.versicherung.summeInfo"), annahme ? `* ${t("overview.versicherung.annahme")}` : ""].filter(Boolean).join("\n\n");
   const summe = (label, cents) => `<div><span class="muted">${escapeHtml(label)}</span><strong>${escapeHtml(geldOhneCent(cents))}</strong></div>`;
   return `
-    <section class="panel panel-pad uebersicht-kachel uebersicht-versicherungen" aria-labelledby="kachel-versicherungen">
-      <h2 class="uebersicht-kachel-kopf" id="kachel-versicherungen">
-        ${zielElement(ZIEL.vorsorgeTab("lebensversicherungen"), `${iconSvg("vorsorge")}<span>${escapeHtml(t("overview.versicherung.titel"))}</span>${iconSvg("chevronRight")}`)}
-      </h2>
+    <section class="panel panel-pad uebersicht-kachel uebersicht-versicherungen" aria-labelledby="kachel-versicherungen">${kopf}
       <div class="versicherungen-summe">
         ${summe(spalten[0], v.rueckkauf_cents)}
         ${summe(spalten[2], v.beitragsfrei_cents)}

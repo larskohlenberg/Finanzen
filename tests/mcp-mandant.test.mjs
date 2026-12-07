@@ -77,3 +77,31 @@ test("SSH-Sitzung prueft Recht und Entzug je Werkzeugaufruf", async (t) => {
   const log = readFileSync(join(ordner, "sicherheit.jsonl"), "utf8");
   assert.match(log, /"ereignis":"abgewiesen".*"weg":"mcp-ssh"/);
 });
+
+test("logos: zentrale Eintraege nur fuer Admins, Zuordnungen fuer jeden mit Schreibrecht", async (t) => {
+  const abzug = legeAbzugAn();
+  t.after(abzug.aufraeumen);
+  const ordner = join(abzug.app, "data", "zugang");
+  mkdirSync(ordner);
+  writeFileSync(join(ordner, "mandanten.json"), JSON.stringify({ format: 1, mandanten: [{ id: "MND-001", name: "Haushalt", angelegt: "2026-12-07" }] }));
+  writeFileSync(join(ordner, "zugang.json"), JSON.stringify({ format: 1, benutzer: [
+    { name: "eigentuemer", anzeigename: "Eigentuemer", admin: true, rechte: { "MND-001": "schreiben" } },
+    { name: "eltern", anzeigename: "Eltern", admin: false, rechte: { "MND-001": "schreiben" } },
+  ] }));
+  const bild = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64").toString("base64");
+  const eintrag = { name: "Musterladen", domain: "musterladen.example", muster: "MUSTERLADEN", bild, quelle: "https://musterladen.example/logo.png" };
+  const eltern = starteServer(abzug, "schreiben", "data/master", {}, ["--mandant=MND-001", "--benutzer=eltern"]);
+  t.after(() => eltern.beenden());
+  const abgewiesen = await eltern.werkzeug("logos", { eintraege: [eintrag] });
+  assert.equal(abgewiesen.isError, true);
+  assert.match(abgewiesen.text, /Abgewiesen: zentrale Logo-Eintraege schreibt nur ein Admin oder der Betrieb/);
+  const bericht = await eltern.werkzeug("logos");
+  assert.ok(!bericht.isError, bericht.text);
+  assert.doesNotMatch(bericht.text, /zentrale_eintraege/);
+
+  const chef = starteServer(abzug, "schreiben", "data/master", {}, ["--mandant=MND-001", "--benutzer=eigentuemer"]);
+  t.after(() => chef.beenden());
+  const r = await chef.werkzeug("logos", { eintraege: [eintrag], schreiben: true });
+  assert.ok(!r.isError, r.text);
+  assert.equal(JSON.parse(readFileSync(join(abzug.app, "data", "logos", "logos.json"), "utf8"))[0].domain, "musterladen.example");
+});

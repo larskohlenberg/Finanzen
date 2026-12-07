@@ -415,9 +415,19 @@ test("logos: datei im Eintrag uebernimmt ein Bild aus der Inbox, Pfade ausserhal
     assert.match(draussen.text, /ausserhalb der erlaubten Wurzeln/);
     const r = await s.werkzeug("logos", { eintraege: [eintrag], schreiben: true });
     assert.ok(!r.isError, r.text);
-    const logos = JSON.parse(readFileSync(join(abzug.master, "logos.json"), "utf8"));
+    // Zentrale Bibliothek am Datenort (hier app/data/logos), nicht im Bestand.
+    const zentral = join(abzug.app, "data", "logos");
+    const logos = JSON.parse(readFileSync(join(zentral, "logos.json"), "utf8"));
     assert.equal(logos.find((l) => l.domain === "musterladen.example").quelle, "datei:beispiel-logo.png");
-    assert.ok(readFileSync(join(abzug.master, "logos", "musterladen.example.png")).length > 0);
+    assert.ok(readFileSync(join(zentral, "musterladen.example.png")).length > 0);
+    assert.deepEqual(JSON.parse(readFileSync(join(abzug.master, "logos.json"), "utf8")), []);
+
+    // Zuordnung schreibt in logos.json des Mandanten (Schreiblauf mit Validator).
+    const z = await s.werkzeug("logos", { zuordnungen: [{ domain: "musterladen.example", muster: "ML NORD" }], schreiben: true });
+    assert.ok(!z.isError, z.text);
+    assert.deepEqual(JSON.parse(readFileSync(join(abzug.master, "logos.json"), "utf8")), [{ domain: "musterladen.example", gegenpartei_pattern: "ML NORD" }]);
+    const falsch = await s.werkzeug("logos", { zuordnungen: [{ domain: "musterladen.example", farbe: "rot" }] });
+    assert.equal(falsch.isError, true);
   } finally {
     await s.beenden();
   }

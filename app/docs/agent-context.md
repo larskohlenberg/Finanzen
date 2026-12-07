@@ -1034,7 +1034,9 @@ Repo. Seit ADR 0043 liegen sie zentral fuer alle Mandanten:
   nur auf Logos, die der Mandant schon angezeigt bekommt, und der Bericht nennt
   nichts ueber die uebrige Bibliothek.
 - Die App bekommt nur die Eintraege und Bilder, deren Muster Daten des
-  Mandanten treffen (Gegenparteien, Regelzahlungen, Vertraege, Kontonamen).
+  Mandanten treffen (Gegenparteien, Regelzahlungen, Vertraege, Kontonamen),
+  und davon nur Domain, Name, Datei und die treffenden Musterteile.
+  `logos.json` ist Kerndatei: aendern nur ueber `logos`.
   Die Demo nutzt die zentrale Bibliothek nicht.
 - Regelzahlungen erben das Logo ueber ihre gebuchten Transaktionen
   (`regelzahlung_id`), Vorsorgevertraege ueber ihre Regelzahlungen

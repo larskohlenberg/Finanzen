@@ -30,7 +30,7 @@ Das Deploy prüft und sperrt jeden Bestand einzeln. Sein systemd-Drop-in gibt ge
 
 ### Logo-Bibliothek
 
-Alle Logos liegen zentral unter `<Datenort>/logos/` (ohne Datenort `app/data/logos/`, von Git ausgeschlossen), fuer alle Mandanten gemeinsam (ADR 0043). `logos.json` im Bestand eines Mandanten nennt nur seine Abweichungen (Zusatzmuster, Ausblendungen). Der Webdienst liest `logos/` nur; das Drop-in gibt dort kein Schreibrecht. Geschrieben wird die Bibliothek ueber das Werkzeug `logos` (CLI oder MCP) als fachlicher Benutzer, atomar und unter der Sperre `logos/.schreibsperre`. Zentrale Eintraege schreibt nur ein Admin aus `zugang.json` oder der Betrieb (`--betrieb` bzw. CLI ohne Benutzer); andere Benutzer nur Zuordnungen in ihrem Mandanten, und nur fuer Logos, die sie dort schon sehen. Einem Mandanten liefert der Server nur die Eintraege und Bilder, deren Muster seine Daten treffen; alles andere ist 404. Die Demo nutzt die Bibliothek nicht. Fehlt `logos/`, ist die Liste leer; Dienst und Rauchtest laufen weiter.
+Alle Logos liegen zentral unter `<Datenort>/logos/` (ohne Datenort `app/data/logos/`, von Git ausgeschlossen), fuer alle Mandanten gemeinsam (ADR 0043). `logos.json` im Bestand eines Mandanten nennt nur seine Abweichungen (Zusatzmuster, Ausblendungen). Der Webdienst liest `logos/` nur; das Drop-in gibt dort kein Schreibrecht. Geschrieben wird die Bibliothek ueber das Werkzeug `logos` (CLI oder MCP) als fachlicher Benutzer, atomar und unter der Sperre `logos/.schreibsperre`. Zentrale Eintraege schreibt nur ein Admin aus `zugang.json` oder der Betrieb (`--betrieb` bzw. CLI ohne Benutzer); andere Benutzer nur Zuordnungen in ihrem Mandanten, und nur fuer Logos, die sie dort schon sehen. Einem Mandanten liefert der Server nur die Eintraege und Bilder, deren Muster seine Daten treffen; alles andere ist 404. Ausgeliefert werden davon nur `domain`, `name`, `datei` und die treffenden Musterteile; die Standkennung haengt nur an diesem Ausschnitt. Die Demo nutzt die Bibliothek nicht. Fehlt `logos/`, ist die Liste leer. Ist `logos.json` unlesbar, zeigt der Dienst keine Logos und schreibt `logo-bibliothek ergebnis=warnung` ins Log; der Rauchtest im Deploy meldet `WARNUNG: zentrale Logo-Bibliothek ...`, bricht aber nicht ab.
 
 Einmaliger Umzug der bisherigen Logos eines Mandanten (aus `master/logos.json` und `master/logos/`), nach dem Deploy des neuen Stands, je Mandant:
 
@@ -39,7 +39,7 @@ sudo -u finanzen env FINANZEN_DATEN=/var/lib/finanzen FINANZEN_MANDANT=MND-001 n
 sudo -u finanzen env FINANZEN_DATEN=/var/lib/finanzen FINANZEN_MANDANT=MND-001 node app/tools/logos-zentralisieren.mjs --schreiben
 ```
 
-Gibt es eine Domain schon zentral, bleibt der zentrale Eintrag samt Bild, und die Muster werden vereinigt (der Bericht nennt das als `muster-vereinigt`). Danach ist `logos.json` des Mandanten `[]` und `master/logos/` faellt aus dem Bestand (neue Generation; die alten behalten ihn). Ein zweiter Lauf meldet „nichts zu tun“. Bis zum Umzug zeigt die App fuer diesen Mandanten Kuerzel statt Logos.
+Gibt es eine Domain schon zentral, bleibt der zentrale Eintrag samt Bild, und die Muster werden vereinigt (der Bericht nennt das als `muster-vereinigt`). Danach ist `logos.json` des Mandanten `[]` und `master/logos/` faellt aus dem Bestand (neue Generation; die alten behalten ihn). Ein zweiter Lauf meldet „nichts zu tun“. Bis zum Umzug liefert der Server die alten Eintraege samt Bildern aus `master/logos/` weiter aus; danach faellt das von selbst weg.
 
 ### Umzug auf Mandanten
 

@@ -30,9 +30,13 @@ Was ein Mandant sieht, darf nichts ueber andere Mandanten preisgeben.
 - **Ausgeliefert wird nur, was der Mandant nutzt.** Grunddaten und Bilder
   enthalten nur die Eintraege der wirksamen Liste, deren Muster einen Text
   seiner Daten trifft (Gegenparteien, Regelzahlungen, Vorsorgevertraege,
-  Kontonamen; `genutzteLogos`). Ein anderes Bild ist 404 wie ein fehlendes.
-  Der Stand der Bibliothek gehoert zur Standkennung, damit der Browser nach
-  einer Aenderung neu laedt.
+  Kontonamen), und davon nur `domain`, `name`, `datei` und die treffenden
+  Musterteile (`ausgelieferteLogos`); keine `logo_id`, `quelle` oder
+  Namensvarianten anderer Mandanten. Ein anderes Bild ist 404 wie ein
+  fehlendes; zentrale Bilder nur fuer Domains mit zentralem Eintrag. Die
+  Standkennung haengt an einem Hash dieses Ausschnitts samt Bildstand, nicht an
+  der ganzen Bibliothek. Eine unlesbare Bibliothek gilt als leer (Warnung im
+  Log), damit sie nicht alle Mandanten lahmlegt.
 - **Rechte:** Zentrale Eintraege schreibt nur ein Admin aus `zugang.json` oder
   der Betrieb. Andere Benutzer schreiben Zuordnungen in ihrem Mandanten, und
   nur fuer Logos, die sie dort schon angezeigt bekommen; fuer jede andere
@@ -41,10 +45,14 @@ Was ein Mandant sieht, darf nichts ueber andere Mandanten preisgeben.
   Domains. Sonst waere das Werkzeug ein Orakel ueber andere Mandanten.
 - **Die Demo nutzt die Bibliothek nicht.** Sie sieht jeder Angemeldete; sie
   behaelt ihr eigenes `logos.json` (leer).
+- **Schreibwege:** `logos.json` des Mandanten ist Kerndatei; nur das Werkzeug
+  `logos` (mit der Rechtepruefung) und der Umzug schreiben sie, kein Datei-Edit.
 - **Umzug:** `app/tools/logos-zentralisieren.mjs` uebernimmt die bisherigen
   Eintraege und Bilder eines Mandanten (gleiche Domain schon zentral: zentraler
   Eintrag bleibt, Muster werden vereinigt) und leert danach sein `logos.json`;
-  `master/logos/` faellt aus dem Bestand.
+  `master/logos/` faellt aus dem Bestand. Bis dahin wirken die alten
+  Vollform-Eintraege samt Bildern aus dem Bestand weiter (sie gehen dem
+  zentralen Eintrag derselben Domain vor).
 
 ## Verworfene Alternativen
 

@@ -12,6 +12,12 @@ test('zerlegeAdresse', () => {
   assert.deepEqual(zerlegeAdresse('/m/MND-001'), { bereich: 'mandant', mandant: 'MND-001', rest: '/' });
   assert.deepEqual(zerlegeAdresse('/demo'), { bereich: 'demo', rest: '/' });
   assert.deepEqual(zerlegeAdresse('/m/MND-001/Belege/a%20b.pdf'), { bereich: 'mandant', mandant: 'MND-001', rest: '/Belege/a%20b.pdf' });
+  for (const p of ['//m/MND-001/', '/m/MND-001//x', '/m/MND-001%2f', '/m/MND-001/a%0ab']) {
+    assert.deepEqual(zerlegeAdresse(p), { bereich: 'ungueltig' }, p);
+  }
+  assert.deepEqual(zerlegeAdresse('/m/MND-001/%252e%252e/MND-002/x'), {
+    bereich: 'mandant', mandant: 'MND-001', rest: '/%252e%252e/MND-002/x',
+  });
 });
 test('Remote-User nur vom Proxy', () => {
   const req = (ip, user) => ({ socket: { remoteAddress: ip }, headers: user === undefined ? {} : { 'remote-user': user } });
@@ -20,6 +26,7 @@ test('Remote-User nur vom Proxy', () => {
   assert.equal(ermittleIdentitaet(req('10.0.0.2', ' '), { proxyIp: '10.0.0.2' }), null);
   assert.equal(ermittleIdentitaet(req('10.0.0.2', 'a b'), { proxyIp: '10.0.0.2' }), null);
   assert.deepEqual(ermittleIdentitaet(req('::ffff:10.0.0.2', ' mitglied '), { proxyIp: '10.0.0.2' }), { weg: 'web', benutzer: 'mitglied' });
+  assert.deepEqual(ermittleIdentitaet(req('::FFFF:10.0.0.2', 'mitglied'), { proxyIp: '10.0.0.2' }), { weg: 'web', benutzer: 'mitglied' });
   assert.deepEqual(ermittleIdentitaet(req('10.0.0.9', []), { lokal: true }), { weg: 'lokal', benutzer: null });
   assert.equal(ermittleIdentitaet(req('10.0.0.2', 'mitglied')), null);
   assert.equal(ermittleIdentitaet(req('10.0.0.2', ['mitglied']), { proxyIp: '10.0.0.2' }), null);

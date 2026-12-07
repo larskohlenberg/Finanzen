@@ -20,15 +20,18 @@ export function ermittleIdentitaet(req, { proxyIp = null, lokal = false } = {}) 
   if (benutzer.length < 1 || benutzer.length > 100 || !/^[A-Za-z0-9._@-]+$/.test(benutzer)) return null;
   return { weg: 'web', benutzer };
 }
-/** @param {string} rohPfad */
+/**
+ * @param {string} rohPfad
+ * @returns {{ bereich: 'mandant', mandant: string, rest: string } | { bereich: 'demo', rest: string } | { bereich: 'admin', rest: string } | { bereich: 'wurzel' } | { bereich: 'ungueltig' }}
+ */
 export function zerlegeAdresse(rohPfad) {
-  const ungueltig = { bereich: 'ungueltig' };
+  const ungueltig = /** @type {const} */ ({ bereich: 'ungueltig' });
   if (!rohPfad.startsWith('/')) return ungueltig;
   if (rohPfad === '/') return { bereich: 'wurzel' };
   const roh = rohPfad.slice(1).split('/');
   let teile;
   try { teile = roh.map((teil) => decodeURIComponent(teil)); } catch { return ungueltig; }
-  if (teile.some((teil, i) => (teil === '' && i !== teile.length - 1) || teil === '.' || teil === '..' || /[/\\\0]/.test(teil))) return ungueltig;
+  if (teile.some((teil, i) => (teil === '' && i !== teile.length - 1) || teil === '.' || teil === '..' || /[/\\\u0000-\u001f\u007f]/.test(teil))) return ungueltig;
   const rest = (ab) => roh.length <= ab ? '/' : '/' + roh.slice(ab).join('/');
   if (teile[0] === 'm') {
     if (!teile[1] || !istMandantenKennung(teile[1])) return ungueltig;

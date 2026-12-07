@@ -187,7 +187,9 @@ test("Wirksame Liste: Ausblendung nimmt den zentralen Eintrag heraus, Zusatzmust
   assert.deepEqual(wirksameLogos(LOGOS, []), LOGOS);
   const eigen = { ...LOGOS[0], logo_id: "LOGO-009", domain: "eigen.example", datei: "logos/eigen.example.png" };
   assert.deepEqual(wirksameLogos([], [eigen, { ...LOGOS[1] }]).map((l) => l.logo_id), ["LOGO-009", "LOGO-002"]);
-  assert.deepEqual(wirksameLogos(LOGOS, [{ ...LOGOS[1], name: "alt" }]).map((l) => l.name), LOGOS.map((l) => l.name));
+  // Vollform (alter Bestand) gewinnt ueber den zentralen Eintrag derselben Domain:
+  // ob es die Domain zentral gibt, aendert an ihr nichts.
+  assert.deepEqual(wirksameLogos(LOGOS, [{ ...LOGOS[1], name: "alt" }]).map((l) => l.name), ["alt", "Musterladen", "Beispiel Versicherung"]);
 });
 
 test("Genutzte Logos: nur Eintraege, deren Muster Buchung, Regelzahlung, Vertrag oder Konto trifft", () => {
@@ -706,12 +708,12 @@ test("Schreiben: ein schon vorher vorhandener Validatorfehler macht den Lauf nic
   }
 });
 
-test("Grunddaten: geerbte Logos als Id, ein Vertrag erbt wie mit Buchungen das haeufigste", async () => {
+test("Grunddaten: geerbte Logos als Domain, ein Vertrag erbt wie mit Buchungen das haeufigste", async () => {
   const { logoVerzeichnis } = await import("../app/logos.mjs");
   const { grunddatenAus } = await import("../app/stand.mjs");
   const logos = [
-    { logo_id: "LOGO-001", name: "Alpha", gegenpartei_pattern: "Alpha Versicherung", datei: "logos/alpha.png" },
-    { logo_id: "LOGO-002", name: "Beta", gegenpartei_pattern: "Beta Versicherung", datei: "logos/beta.png" },
+    { logo_id: "LOGO-001", name: "Alpha", gegenpartei_pattern: "Alpha Versicherung", domain: "alpha.example", datei: "logos/alpha.example.png" },
+    { logo_id: "LOGO-002", name: "Beta", gegenpartei_pattern: "Beta Versicherung", domain: "beta.example", datei: "logos/beta.example.png" },
   ];
   const regelzahlungen = ["RZ-1", "RZ-2", "RZ-3"].map((id) => ({ regelzahlung_id: id, bezeichnung: `Beitrag ${id}`, vorsorge_id: "VS-1" }));
   regelzahlungen.push({ regelzahlung_id: "RZ-4", bezeichnung: "Ohne Buchung" });
@@ -720,9 +722,22 @@ test("Grunddaten: geerbte Logos als Id, ein Vertrag erbt wie mit Buchungen das h
   const vs = { vorsorge_id: "VS-1", name: "Vertrag" };
   const vorher = logoVerzeichnis({ logos, transaktionen, regelzahlungen });
   const { daten } = JSON.parse(JSON.stringify(grunddatenAus({ format: 1, stand: "s", validierung: {}, daten: { logos, transaktionen, regelzahlungen } })));
-  assert.deepEqual(daten.regelzahlung_logos, { "RZ-1": "LOGO-002", "RZ-2": "LOGO-001", "RZ-3": "LOGO-001", "RZ-4": null });
+  assert.deepEqual(daten.regelzahlung_logos, { "RZ-1": "beta.example", "RZ-2": "alpha.example", "RZ-3": "alpha.example", "RZ-4": null });
   const nachher = logoVerzeichnis({ logos: daten.logos, regelzahlungen: daten.regelzahlungen, regelzahlungLogos: daten.regelzahlung_logos });
-  assert.equal(nachher.fuerVorsorge(vs)?.logo_id, vorher.fuerVorsorge(vs)?.logo_id);
-  assert.equal(nachher.fuerVorsorge(vs)?.logo_id, "LOGO-001");
-  for (const rz of regelzahlungen) assert.equal(nachher.fuerRegelzahlung(rz)?.logo_id ?? null, vorher.fuerRegelzahlung(rz)?.logo_id ?? null, rz.regelzahlung_id);
+  assert.equal(nachher.fuerVorsorge(vs)?.domain, vorher.fuerVorsorge(vs)?.domain);
+  assert.equal(nachher.fuerVorsorge(vs)?.domain, "alpha.example");
+  for (const rz of regelzahlungen) assert.equal(nachher.fuerRegelzahlung(rz)?.domain ?? null, vorher.fuerRegelzahlung(rz)?.domain ?? null, rz.regelzahlung_id);
+});
+
+test("Auslieferung: nur domain, name, datei und die treffenden Musterteile", async () => {
+  const { ausgelieferteLogos } = await import("../app/logos.mjs");
+  const daten = { transaktionen: [{ gegenpartei: "ML Reisen Buchung" }], konten: [{ name: "Beispiel Vers Konto" }] };
+  assert.deepEqual(ausgelieferteLogos(LOGOS, daten), [
+    { domain: "ml-reisen.example", name: "Musterladen Reisen", datei: "logos/ml-reisen.example.png", gegenpartei_pattern: "ML REISEN" },
+    { domain: "beispiel-vers.example", name: "Beispiel Versicherung", datei: "logos/beispiel-vers.example.png", gegenpartei_pattern: "BEISPIEL VERS" },
+  ]);
+  // Die Auswahl bleibt dieselbe wie mit den vollen Mustern.
+  for (const text of ["ML Reisen Buchung", "Beispiel Vers Konto"]) {
+    assert.equal(logoFuerText(ausgelieferteLogos(LOGOS, daten), text)?.domain, logoFuerText(LOGOS, text)?.domain, text);
+  }
 });

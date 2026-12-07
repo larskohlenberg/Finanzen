@@ -1176,11 +1176,11 @@ async function planeBelegKorb(ctx, beleg) {
 // Stamm- und Bewegungsdaten, die einen Belegpfad als ganzen Pfad nennen
 // (agent_log.jsonl und importauftraege.jsonl ausgenommen: die Protokolle
 // halten fest, was damals war).
-async function datenMitVerweis(ctx, pfade) {
-  const namen = (await readdir(ctx.datenroot)).filter((n) => /\.(json|jsonl)$/.test(n) && n !== "agent_log.jsonl" && n !== "importauftraege.jsonl").sort();
+async function datenMitVerweis(datenordner, pfade) {
+  const namen = (await readdir(datenordner)).filter((n) => /\.(json|jsonl)$/.test(n) && n !== "agent_log.jsonl" && n !== "importauftraege.jsonl").sort();
   const treffer = [];
   for (const name of namen) {
-    const text = await readFile(path.join(ctx.datenroot, name), "utf8");
+    const text = await readFile(path.join(datenordner, name), "utf8");
     const { anzahl } = ersetzeVerweise(text, pfade.map((p) => [p, p]));
     if (anzahl) treffer.push({ name, text, anzahl });
   }
@@ -1313,6 +1313,28 @@ const belegTeilen = {
   },
 };
 
+// Verweise, Seiten und Papierkorbziele zusammen planen. Schreibende Aufrufe
+// lesen aus dem gesperrten Entwurf; eine Vorschau liest eine feste Generation.
+function belegMitVerweisen(plane) {
+  return async (ctx, args) => {
+    if (!args.schreiben) {
+      return mitLesestand(ctx.datenroot, async (leser) => {
+        const plan = await plane(ctx, args, leser.ordner);
+        return plan.schreiben ? ergebnis(plan.vorschau) : plan;
+      });
+    }
+    let abweisung;
+    const antwort = await mitVerschieben(ctx, async (s) => {
+      const plan = await plane(ctx, args, s.ordner).catch(fehlerErgebnis);
+      if (plan.schreiben) return plan.schreiben(s);
+      // Eine abgewiesene Planung hat nichts geschrieben oder verschoben.
+      abweisung = plan;
+      return plan;
+    });
+    return abweisung ?? antwort;
+  };
+}
+
 const belegErgaenzen = {
   name: "beleg_ergaenzen",
   description: "Nachgereichte Seiten (PDF) in einen schon abgelegten PDF-Beleg unter Belege/ einfuegen, z. B. eine beim Scannen vergessene Rueckseite. Die Quelle liegt in data/inbox/ (auch processed/, error/) oder ist selbst schon unter Belege/ abgelegt, etwa eine versehentlich als eigener Beleg abgelegte Seite; Verweise auf sie in Stamm- und Bewegungsdaten zeigen danach auf den Beleg. nach_seite: hinter welcher Seite des Belegs (0 = vorn, ohne Angabe = ans Ende). Der Beleg behaelt Pfad und Namen; die alte Fassung samt .txt-Zwilling und die Quelle samt Mitlaeufern wandern in den Papierkorb data/papierkorb/<JJJJ-MM-TT>/. Danach belege_text mit schreiben:true fuer den neuen Zwilling. Vorschau ist Default; wird bei einem Rollback nicht zurueckgenommen.",
@@ -1328,7 +1350,7 @@ const belegErgaenzen = {
     additionalProperties: false,
   },
   nurSchreiben: true,
-  async ausfuehren(ctx, args) {
+  ausfuehren: belegMitVerweisen(async (ctx, args, datenordner) => {
     const belege = belegeWurzel(ctx);
     const quelle = await loesePfad(ctx.app, args.quelle, [bestandWurzeln(ctx).inbox, belege]);
     const ziel = await loesePfad(ctx.app, args.ziel, [belege]);
@@ -1350,15 +1372,15 @@ const belegErgaenzen = {
     // Eine abgelegte Quelle verschwindet aus Belege/: ihre Verweise zeigen danach auf den Beleg.
     const zielZwilling = ziel.relativ.replace(/\.pdf$/i, ".txt");
     const ersetzungen = ausBelege ? quelleKorb.map(([q]) => [q.relativ, q.relativ.endsWith(".txt") ? zielZwilling : ziel.relativ]) : [];
-    const verweise = ersetzungen.length ? await datenMitVerweis(ctx, ersetzungen.map(([von]) => von)) : [];
+    const verweise = ersetzungen.length ? await datenMitVerweis(datenordner, ersetzungen.map(([von]) => von)) : [];
     const reihenfolge = nach === 0 ? "vorn" : nach === alt ? "am Ende" : `hinter Seite ${nach}`;
     const bericht = [
       `${ziel.relativ}: ${alt} + ${neu} = ${alt + neu} Seiten, ${quelle.relativ} ${reihenfolge}`,
       ...korb.map(([q, z]) => `${q.relativ} -> ${z.relativ}`),
       ...verweise.map((v) => `Verweise umgestellt in ${v.name}: ${v.anzahl}`),
     ].join("\n");
-    if (!args.schreiben) return ergebnis(`Vorschau (nichts geschrieben):\n${bericht}`);
-    return mitVerschieben(ctx, async (s) => {
+    const vorschau = `Vorschau (nichts geschrieben):\n${bericht}`;
+    async function schreiben(s) {
       const sha = ausBelege ? null : await pruefsummeVon(s.pfad(quelle.absolut));
       const ordner = await mkdtemp(path.join(tmpdir(), "finanzen-mcp-ergaenzen-"));
       try {
@@ -1391,8 +1413,9 @@ const belegErgaenzen = {
         notiz: `${neu} Seite(n) in ${ziel.relativ} eingefuegt, ${reihenfolge}`,
       });
       return ergebnis(`Ergaenzt:\n${bericht}\nNaechster Schritt: belege_text mit schreiben:true fuer den neuen Textzwilling.`);
-    });
-  },
+    }
+    return { vorschau, schreiben };
+  }),
 };
 
 const belegVerwerfen = {
@@ -1410,7 +1433,7 @@ const belegVerwerfen = {
     additionalProperties: false,
   },
   nurSchreiben: true,
-  async ausfuehren(ctx, args) {
+  ausfuehren: belegMitVerweisen(async (ctx, args, datenordner) => {
     const beleg = await loesePfad(ctx.app, args.pfad, [belegeWurzel(ctx)]);
     if (!(await istDatei(beleg.absolut))) return ergebnis(`${beleg.relativ} ist keine Datei`, true);
     const paare = await planeBelegKorb(ctx, beleg);
@@ -1426,10 +1449,10 @@ const belegVerwerfen = {
       const gleich = async (p) => { const q = await stat(p).catch(() => null); return Boolean(q && q.dev === e.dev && q.ino === e.ino); };
       if ((await Promise.all(paare.map(([q]) => gleich(q.absolut)))).some(Boolean)) return ergebnis("ersetzt_durch muss ein anderer Beleg sein (nicht der verworfene oder sein Zwilling)", true);
     }
-    const verweise = await datenMitVerweis(ctx, paare.map(([q]) => q.relativ));
+    const verweise = await datenMitVerweis(datenordner, paare.map(([q]) => q.relativ));
     // Umgestellt wird nur der Beleg selbst; verweist etwas auf seinen Zwilling, bleibt es bei der Abweisung.
     const umstellen = ersatz ? verweise.map((v) => ({ ...v, ...ersetzeVerweise(v.text, [[beleg.relativ, ersatz.relativ]]) })) : [];
-    const rest = ersatz ? await datenMitVerweis(ctx, paare.slice(1).map(([q]) => q.relativ)) : verweise;
+    const rest = ersatz ? await datenMitVerweis(datenordner, paare.slice(1).map(([q]) => q.relativ)) : verweise;
     if (rest.length) {
       return ergebnis(`${beleg.relativ} wird noch verwiesen — nichts verschoben:\n${rest.map((v) => `${v.name}: ${v.anzahl}`).join("\n")}${ersatz ? "" : "\nMit ersetzt_durch auf einen behaltenen Beleg umstellen."}`, true);
     }
@@ -1437,9 +1460,9 @@ const belegVerwerfen = {
       ...paare.map(([q, z]) => `${q.relativ} -> ${z.relativ}`),
       ...umstellen.map((v) => `${v.name}: ${v.anzahl} Verweis(e) -> ${ersatz.relativ}`),
     ].join("\n");
-    if (!args.schreiben) return ergebnis(`Vorschau (nichts verschoben):\n${bericht}`);
-    return mitVerschieben(ctx, async (s) => {
-      for (const v of umstellen) await ersetzeDatei(s.pfad(path.join(ctx.datenroot, v.name)), v.text);
+    const vorschau = `Vorschau (nichts verschoben):\n${bericht}`;
+    async function schreiben(s) {
+      for (const v of umstellen) await ersetzeDatei(path.join(s.ordner, v.name), v.text);
       await inDenPapierkorb(paare, s);
       await protokolliere(s, {
         anlass: "beleg-verwerfen",
@@ -1449,8 +1472,9 @@ const belegVerwerfen = {
         notiz: args.grund?.trim() || "Beleg verworfen",
       });
       return ergebnis(`Verworfen (Papierkorb):\n${bericht}`);
-    });
-  },
+    }
+    return { vorschau, schreiben };
+  }),
 };
 
 const inboxZurueckholen = {
@@ -1566,6 +1590,10 @@ export function werkzeugSchreibt(name, args) {
   return WERKZEUGE.some((w) => w.name === name && w.nurSchreiben) || args?.schreiben === true;
 }
 
+function fehlerErgebnis(error) {
+  return error instanceof PfadFehler ? ergebnis(`Pfad abgewiesen: ${error.message}`, true, { fehler: "pfad" }) : ergebnis(`Fehler: ${error.message}`, true, { fehler: "werkzeug" });
+}
+
 // Liefert ein MCP-CallToolResult oder null (unbekanntes Tool).
 export async function rufeWerkzeug(ctx, name, args = {}) {
   const werkzeug = WERKZEUGE.find((w) => w.name === name);
@@ -1599,6 +1627,6 @@ export async function rufeWerkzeug(ctx, name, args = {}) {
     const lauf = () => werkzeugName.run(name, () => erwarteterStand.run(args.fingerabdruck, () => werkzeug.ausfuehren(ctx, args)));
     return alsErgebnis(await (schreibt ? nacheinander(lauf) : lauf()));
   } catch (error) {
-    return alsErgebnis(error instanceof PfadFehler ? ergebnis(`Pfad abgewiesen: ${error.message}`, true, { fehler: "pfad" }) : ergebnis(`Fehler: ${error.message}`, true, { fehler: "werkzeug" }));
+    return alsErgebnis(fehlerErgebnis(error));
   }
 }

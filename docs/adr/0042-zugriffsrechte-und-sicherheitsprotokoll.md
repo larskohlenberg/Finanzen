@@ -10,6 +10,8 @@ Der Webdienst schreibt Uploads in die passende Inbox. Die Admin-API ist die zwei
 
 ADR 0028 gilt für die Erreichbarkeit weiter. Zugänge für Dritte bleiben im privaten Netz oder sind per VPN auf den Proxy begrenzt.
 
+Eine Admin-Änderung speichert die wirksamen Rechte oder Mandantenmetadaten und den zugehörigen Protokollauftrag durch einen atomaren Tausch derselben Registerdatei. Erst nach der synchronisierten Übernahme in das Sicherheitsprotokoll wird der Auftrag entfernt. Ausstehende Ereignisse werden beim nächsten Protokollabruf oder vor der nächsten Registeränderung nachgeholt. Stabile Ereigniskennungen verhindern doppelte Einträge, der für Clients sichtbare Registerstand bleibt bei der Zustellung gleich.
+
 ## Verworfene Möglichkeit
 
 Authelia-Gruppen würden Mandantenrechte an die Proxy-Konfiguration koppeln. Die App müsste für Verwaltung, SSH und spätere Zugangswege trotzdem jeweils die Zuordnung zum Bestand kennen. Rechte und Mandantenkontexte werden deshalb in der App gepflegt.

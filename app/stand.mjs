@@ -18,7 +18,8 @@ import { join } from "node:path";
 import { BESTAND_TEILE, parseJsonl } from "./data-loader.mjs";
 import { strukturSicher, validateMasterData } from "./tools/validate-core.mjs";
 import { ORDNER, lesestandId, mitLesestand } from "./tools/lib/lesestand.mjs";
-import { logoVerzeichnis } from "./logos.mjs";
+import { genutzteLogos, logoVerzeichnis, wirksameLogos } from "./logos.mjs";
+import { bibliothekKennung, leseBibliothek } from "./tools/lib/logo-bibliothek.mjs";
 
 // Erhoehen, wenn sich die Form des Snapshots aendert: dann gilt kein alter
 // Stand mehr, und Browser mit altem Stand laden neu.
@@ -106,11 +107,16 @@ export async function leseSnapshot(datenDir) {
 // (die rechnen die Lese-APIs, lese-api.mjs), dazu je Regelzahlung die Id des
 // Logos, das sie von ihren gebuchten Gegenparteien erbt (logos.mjs).
 // Importauftraege tragen abgewiesene Rohzeilen: nur ueber GET /api/v1/importe.
+// logos ist nicht logos.json des Bestands, sondern die wirksame Liste aus
+// zentraler Bibliothek und Abweichungen, beschraenkt auf die Eintraege, die
+// Daten dieses Bestands treffen (ADR 0043): die Bibliothek als Ganzes sieht
+// der Browser nie.
 export const NUR_SERVER = Object.freeze(["transaktionen", "transfers", "importauftraege"]);
 
-export function grunddatenAus(snapshot) {
+export function grunddatenAus(snapshot, zentraleLogos = []) {
   const daten = Object.fromEntries(Object.entries(snapshot.daten).filter(([schluessel]) => !NUR_SERVER.includes(schluessel)));
-  const verzeichnis = logoVerzeichnis(snapshot.daten);
+  daten.logos = genutzteLogos(wirksameLogos(zentraleLogos, snapshot.daten.logos), snapshot.daten);
+  const verzeichnis = logoVerzeichnis({ ...snapshot.daten, logos: daten.logos });
   daten.regelzahlung_logos = Object.fromEntries((snapshot.daten.regelzahlungen ?? []).map((rz) => [rz.regelzahlung_id, verzeichnis.fuerRegelzahlung(rz)?.logo_id ?? null]));
   return { format: snapshot.format, stand: snapshot.stand, validierung: snapshot.validierung, daten };
 }
@@ -119,7 +125,10 @@ export function grunddatenAus(snapshot) {
 // schmalen APIs, lese-api.mjs), die Grunddaten als JSON-Text erst bei Bedarf.
 // Neu gelesen wird nur bei neuem Stand; gleichzeitige Anfragen teilen sich das
 // Lesen. Abgeleitete Werte merkt sich merke() je Stand.
-export function erstelleSnapshotQuelle(datenDir) {
+// logoOrt: die zentrale Logo-Bibliothek (null in der Demo). Ihr Stand gehoert
+// zur Kennung ("<Bestand>-l<Bibliothek>"; ohne Bibliothek wie bisher), damit
+// der Browser nach einer Aenderung der Bibliothek neu laedt.
+export function erstelleSnapshotQuelle(datenDir, { logoOrt = null } = {}) {
   let letzter = null;
   let bau = null;
   async function bestand() {
@@ -143,13 +152,30 @@ export function erstelleSnapshotQuelle(datenDir) {
       .finally(() => { bau = null; });
     return bau;
   }
+  const mitLogos = (stand, kennung) => (kennung ? `${stand}-l${kennung}` : stand);
+  // Grunddaten samt den Domains, deren Bilder dieser Bestand bekommt, je
+  // Stand von Bestand und Bibliothek.
+  async function sicht() {
+    const eintrag = await bestand();
+    const kennung = logoOrt ? await bibliothekKennung(logoOrt) : null;
+    const stand = mitLogos(eintrag.stand, kennung);
+    if (eintrag.sicht?.stand !== stand) {
+      const grunddaten = grunddatenAus(eintrag.snapshot, logoOrt ? await leseBibliothek(logoOrt) : []);
+      grunddaten.stand = stand;
+      eintrag.sicht = { stand, body: JSON.stringify(grunddaten), domains: new Set(grunddaten.daten.logos.map((l) => l.domain)) };
+    }
+    return eintrag.sicht;
+  }
   return {
-    stand: () => standKennung(datenDir),
+    stand: async () => mitLogos(await standKennung(datenDir), logoOrt ? await bibliothekKennung(logoOrt) : null),
     bestand,
     async grunddaten() {
-      const eintrag = await bestand();
-      eintrag.body ??= JSON.stringify(grunddatenAus(eintrag.snapshot));
-      return { stand: eintrag.stand, body: eintrag.body };
+      const { stand, body } = await sicht();
+      return { stand, body };
+    },
+    // Domains, deren Logo dieser Bestand ausgeliefert bekommt.
+    async logoDomains() {
+      return (await sicht()).domains;
     },
   };
 }

@@ -177,6 +177,9 @@ describe("Ablaeufe im Browser", { skip: fehlt ?? false, timeout: 120000 }, () =>
     assert.equal((await gespeichert).status(), 200);
     await seite.klicke('[data-kachel="admin-protokoll"]');
     await seite.warteAuf('document.body.textContent.includes("rechte-geaendert")');
+    // Rueckweg: ein reiner Admin ohne Mandantenrecht landet in der Demo.
+    await seite.page.getByRole("link", { name: "Zurück zur App" }).click();
+    await seite.warteAuf(`location.pathname === "/demo/"`, { text: "Zurueck aus der Verwaltung" });
   });
 
   test("Sitzungssperre: nach Inaktivitaet sind die Daten weg und die Seite laedt neu", async () => {

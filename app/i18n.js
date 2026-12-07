@@ -20,7 +20,7 @@ window.FINANCE_I18N = {
       dismiss: "Schließen",
     },
     zugang: {
-      zugaenge: "Zugänge",
+      logs: "Logs",
       protokoll: "Sicherheitsprotokoll",
       leer: "Keine Ereignisse im gewählten Zeitraum.",
       fehler: "Die Anfrage ist fehlgeschlagen.",
@@ -1368,7 +1368,7 @@ window.FINANCE_I18N = {
       dismiss: "Dismiss",
     },
     zugang: {
-      zugaenge: "Access",
+      logs: "Logs",
       protokoll: "Security log",
       leer: "No events in this period.",
       fehler: "The request failed.",

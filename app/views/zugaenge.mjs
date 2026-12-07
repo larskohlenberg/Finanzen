@@ -26,6 +26,6 @@ export function renderZugaenge() {
   const { antwort, fehler } = protokollAntwort();
   const inhalt = fehler ? `<p role="alert">${escapeHtml(t("zugang.fehler"))}</p>`
     : antwort ? protokollTabelle(antwort.zeilen) : `<p role="status">${escapeHtml(t("zugang.laden"))}</p>`;
-  return `<h1 class="page-title" tabindex="-1">${escapeHtml(t("zugang.zugaenge"))}</h1>
+  return `<h1 class="page-title" tabindex="-1">${escapeHtml(t("zugang.logs"))}</h1>
     ${klappKachel({ id: "zugang-protokoll", titel: t("zugang.protokoll"), inhalt })}`;
 }

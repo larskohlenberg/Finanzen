@@ -88,11 +88,14 @@ function passt(filtertext, ...felder) {
   return !text || felder.some((feld) => String(feld ?? "").toLowerCase().includes(text));
 }
 
-function begrenzt(eintraege, zeile) {
-  if (!eintraege.length) return `<p class="muted">${escapeHtml(t("zugang.keineTreffer"))}</p>`;
+// Tabellenzeilen einer gefilterten Liste; Hinweiszeilen (keine Treffer,
+// weitere Eintraege) spannen genau ueber die Spalten der Tabelle.
+function begrenzt(eintraege, spalten, zeile) {
+  const hinweis = (text) => `<tr><td colspan="${spalten}" class="muted">${escapeHtml(text)}</td></tr>`;
+  if (!eintraege.length) return hinweis(t("zugang.keineTreffer"));
   const rest = eintraege.length - MAX_ZEILEN;
   return eintraege.slice(0, MAX_ZEILEN).map(zeile).join("")
-    + (rest > 0 ? `<tr><td colspan="9" class="muted">${escapeHtml(tf("zugang.weitere", { n: rest }))}</td></tr>` : "");
+    + (rest > 0 ? hinweis(tf("zugang.weitere", { n: rest })) : "");
 }
 
 function filterFeld(art, text, beschriftung) {
@@ -119,7 +122,7 @@ function benutzerListe(benutzer) {
       <th scope="col">Admin</th>
       <th scope="col">${escapeHtml(t("zugang.anzahlMandanten"))}</th>
     </tr></thead>
-    <tbody>${begrenzt(treffer, (b) => `<tr>
+    <tbody>${begrenzt(treffer, 4, (b) => `<tr>
         <th scope="row">${oeffneKnopf("benutzer", b.name, b.name)}${!b.zuletzt_gesehen || Date.parse(b.zuletzt_gesehen) < grenze ? `<br><small>${escapeHtml(t("zugang.inaktiv"))}</small>` : ""}</th>
         <td>${escapeHtml(b.anzeigename)}</td>
         <td>${escapeHtml(t(b.admin ? "zugang.ja" : "zugang.nein"))}</td>
@@ -146,7 +149,7 @@ function mandantenListe(mandanten, benutzer) {
       <th scope="col">${escapeHtml(t("zugang.anzahlBenutzer"))}</th>
       <th scope="col">${escapeHtml(t("zugang.angelegt"))}</th>
     </tr></thead>
-    <tbody>${begrenzt(treffer, (m) => `<tr>
+    <tbody>${begrenzt(treffer, 4, (m) => `<tr>
       <th scope="row">${oeffneKnopf("mandant", m.id, m.id)}</th>
       <td>${escapeHtml(m.name)}</td>
       <td>${anzahl[m.id] ?? 0}</td>
@@ -243,14 +246,15 @@ export function renderVerwaltung() {
   if (auswahl) {
     const b = auswahl.art === "benutzer" ? benutzer.find((eintrag) => eintrag.name === auswahl.id) : null;
     const m = auswahl.art === "mandant" ? mandanten.find((eintrag) => eintrag.id === auswahl.id) : null;
-    if (b) return titel + hinweis + benutzerDetail(b, mandanten);
-    if (m) return titel + hinweis + mandantDetail(m, benutzer);
+    if (b) return titel + hinweis + `<div class="stack">${benutzerDetail(b, mandanten)}</div>`;
+    if (m) return titel + hinweis + `<div class="stack">${mandantDetail(m, benutzer)}</div>`;
     return titel + zurListe() + `<p role="status">${escapeHtml(t("zugang.nichtGefunden"))}</p>`;
   }
-  return titel + hinweis
-    + klappKachel({ id: "admin-benutzer", titel: t("zugang.benutzer"), inhalt: benutzerListe(benutzer) })
+  return titel + hinweis + `<div class="stack">${
+    klappKachel({ id: "admin-benutzer", titel: t("zugang.benutzer"), inhalt: benutzerListe(benutzer) })
     + klappKachel({ id: "admin-mandanten", titel: t("zugang.mandanten"), inhalt: mandantenListe(mandanten, benutzer) })
-    + klappKachel({ id: "admin-protokoll", titel: t("zugang.protokoll"), inhalt: protokollInhalt(mandanten), offen: false });
+    + klappKachel({ id: "admin-protokoll", titel: t("zugang.protokoll"), inhalt: protokollInhalt(mandanten), offen: false })
+  }</div>`;
 }
 
 export function verwaltungAendern(control) {

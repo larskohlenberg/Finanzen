@@ -55,6 +55,8 @@ test("Listen: Benutzer und Mandanten ohne Spalte je Mandant", () => {
   assert.doesNotMatch(html, /data-admin-recht=/);
   assert.match(html, /data-admin-eintragen/);
   assert.match(html, /neuer-mandant/);
+  // Kacheln stehen im Abstandscontainer wie auf den anderen Seiten.
+  assert.match(html, /<div class="stack">\s*<section class="panel panel-pad klapp-panel/);
 });
 
 test("Benutzerliste filtert nach Name und Anzeigename", () => {
@@ -62,6 +64,12 @@ test("Benutzerliste filtert nach Name und Anzeigename", () => {
   const html = renderVerwaltung();
   assert.match(html, /data-admin-id="eltern"/);
   assert.doesNotMatch(html, /data-admin-id="mitglied"/);
+  // Keine Treffer: eine Tabellenzeile ueber alle Spalten, kein Absatz im tbody.
+  verwaltungFilter({ dataset: { adminListenfilter: "benutzer" }, value: "zzz" });
+  const leer = renderVerwaltung();
+  assert.match(leer, /<tbody><tr><td colspan="4" class="muted">[^<]+<\/td><\/tr><\/tbody>/);
+  assert.doesNotMatch(leer, /<tbody>\s*<p/);
+  verwaltungFilter({ dataset: { adminListenfilter: "benutzer" }, value: "" });
 });
 
 test("Mit 500 Mandanten und 50 Benutzern bleiben die Listen schlank", () => {
@@ -72,7 +80,8 @@ test("Mit 500 Mandanten und 50 Benutzern bleiben die Listen schlank", () => {
     assert.doesNotMatch(html, /MND-500/);
     assert.doesNotMatch(html, /<th scope="col">Haushalt/);
     assert.ok((html.match(/data-admin-oeffne="mandant"/g) ?? []).length <= 100);
-    assert.match(html, /weitere Einträge ausgeblendet/);
+    assert.match(html, /<tr><td colspan="4" class="muted">[^<]*weitere Einträge ausgeblendet/);
+    assert.doesNotMatch(html, /colspan="9"/);
     verwaltungFilter({ dataset: { adminListenfilter: "mandanten" }, value: "MND-500" });
     assert.match(renderVerwaltung(), /data-admin-id="MND-500"/);
   });

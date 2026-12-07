@@ -223,6 +223,6 @@ ueber der Liste.
 - Ein Konto hat genau ein Detail: Vermoegen -> Konten. Die Administration listet
   die Konten nur; alte Links `#/konten/<ID>` fuehren dorthin.
 
-## Verwaltung und Zugänge
+## Verwaltung und Logs
 
-In der Verwaltung sind die Kacheln **Benutzer** und **Mandanten** anfangs offen. Das **Sicherheitsprotokoll** ist geschlossen. Unter **Zugänge** ist das Protokoll des aktuellen Mandanten anfangs offen.
+In der Verwaltung sind die Kacheln **Benutzer** und **Mandanten** anfangs offen. Das **Sicherheitsprotokoll** ist geschlossen. Unter **Logs** (im Menü direkt unter der Administration) ist das Protokoll des aktuellen Mandanten anfangs offen.

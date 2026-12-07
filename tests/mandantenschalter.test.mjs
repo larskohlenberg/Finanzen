@@ -31,7 +31,7 @@ test("Kopfleiste zeigt die Gruppe Mandant nur bei mehreren erlaubten Mandanten",
     ? { ok: true, json: async () => ({ mandanten: [mandanten[0]], admin: true }) }
     : bestandAntwort(pfad);
   const { renderTopbar } = await import("../app/rahmen.mjs");
-  const { state } = await import("../app/runtime.mjs");
+  const { state, navItems, t } = await import("../app/runtime.mjs");
   state.settingsMenuOpen = true;
   assert.doesNotMatch(renderTopbar(), /data-setting="mandant"/);
   state.ich.mandanten = mandanten;
@@ -41,4 +41,9 @@ test("Kopfleiste zeigt die Gruppe Mandant nur bei mehreren erlaubten Mandanten",
   assert.doesNotMatch(renderTopbar(), /href="\/admin\/"/);
   state.dataMode = "live";
   assert.doesNotMatch(renderTopbar(), /Zurück zur App/);
+  // Logs steht im Echtmodus direkt unter der Administration.
+  const ids = navItems.map(([id]) => id);
+  assert.equal(ids.at(-1), "zugaenge");
+  assert.equal(ids.at(-2), "masterdata");
+  assert.equal(t(navItems.at(-1)[1]), "Logs");
 });

@@ -24,6 +24,10 @@
     "app/tools/lib/schreiblauf.mjs",
     "app/tools/rueckgaengig.mjs",
     "app/mcp/werkzeuge.mjs",
-    "app/mcp/vertrag.mjs"
+    "app/mcp/vertrag.mjs",
+    "app/zugang/kennung.mjs",
+    "app/zugang/zugang.mjs",
+    "app/zugang/sicherheit.mjs",
+    "app/zugang/eingang.mjs"
   ]
 }

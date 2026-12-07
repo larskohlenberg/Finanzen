@@ -413,6 +413,13 @@ test("deploy-pruefung: Rauchtest mit und ohne zentrale Logo-Bibliothek", async (
       { logo_id: "LOGO-002", name: "Fremd", gegenpartei_pattern: "NIEMAND NUTZT DAS", domain: "fremd.example", datei: "logos/fremd.example.png", quelle: "https://x.example", abgerufen_am: "2026-12-07" },
     ]));
     assert.equal((await rauchtest(url, "2026-12-07", env)).logos, 1);
+    // Kaputte Bibliothek: kein Abbruch, aber eine deutliche Warnung.
+    writeFileSync(join(w, "daten", "logos", "logos.json"), "[ kaputt");
+    const kaputt = await rauchtest(url, "2026-12-07", env);
+    assert.equal(kaputt.logos, 0);
+    assert.match(kaputt.logoWarnung, /zentrale Logo-Bibliothek unlesbar/);
+    writeFileSync(join(w, "daten", "logos", "logos.json"), JSON.stringify([{ domain: "x.example" }]));
+    assert.match((await rauchtest(url, "2026-12-07", env)).logoWarnung, /ungueltig/);
   } finally {
     rmSync(w, { recursive: true, force: true });
   }

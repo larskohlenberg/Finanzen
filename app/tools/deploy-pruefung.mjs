@@ -31,6 +31,7 @@ import { bibliothekOrdner, leseBibliothek } from "./lib/logo-bibliothek.mjs";
 import { genutzteLogos, wirksameLogos } from "../logos.mjs";
 import { gibSperreFrei, nimmSperre, SperreBelegt } from "./lib/schreibsperre.mjs";
 import { loadMasterData, validateMasterData } from "./validator.mjs";
+import { validateLogoBibliothek } from "./validate-core.mjs";
 import { istMandantenKennung } from "../zugang/kennung.mjs";
 import { erstelleZugangsAblage } from "../zugang/zugang-ablage.mjs";
 
@@ -47,8 +48,19 @@ function ganzzahl(wert, name) {
 export async function rauchtest(root, stichtag = localTodayIso(), env = process.env) {
   // Aus einer Lease: bei Generationen genau die aktuelle Generation.
   const daten = await mitLesestand(root, (leser) => loadMasterData(leser.url));
-  // Wie die Grunddaten des Mandanten (stand.mjs); ohne Bibliothek eine leere Liste.
-  const logos = genutzteLogos(wirksameLogos(await leseBibliothek(bibliothekOrdner(env)), daten.logos), daten).length;
+  // Wie die Grunddaten des Mandanten (stand.mjs); ohne Bibliothek eine leere
+  // Liste. Ist sie unlesbar oder ungueltig, laeuft der Dienst mit leerer Liste
+  // weiter: hier nur eine deutliche Warnung, kein Abbruch des Deploys.
+  let zentral = [];
+  let logoWarnung = null;
+  try {
+    zentral = await leseBibliothek(bibliothekOrdner(env));
+    const { errors } = validateLogoBibliothek(zentral);
+    if (errors.length) logoWarnung = `zentrale Logo-Bibliothek ungueltig (${errors.length} Fehler, erster: ${errors[0]})`;
+  } catch (fehler) {
+    logoWarnung = `zentrale Logo-Bibliothek unlesbar, der Dienst zeigt keine Logos: ${fehler.message}`;
+  }
+  const logos = genutzteLogos(wirksameLogos(zentral.filter((l) => l && typeof l === "object"), daten.logos), daten).length;
   const validation = validateMasterData(daten);
   Object.assign(daten, { validation, checks: [], importfehler: [] });
   const text = kennzahlenText(daten, stichtag);
@@ -57,6 +69,7 @@ export async function rauchtest(root, stichtag = localTodayIso(), env = process.
     buchungen: daten.transaktionen.length,
     konten: daten.konten.length,
     logos,
+    ...(logoWarnung ? { logoWarnung } : {}),
     fehler: validation.errors.length,
   };
 }
@@ -124,6 +137,7 @@ async function main(argv) {
   }
   if (befehl === "rauchtest") {
     const r = await rauchtest(root);
+    if (r.logoWarnung) console.error(`WARNUNG: ${r.logoWarnung}`);
     console.log(`Daten-Rauchtest ok: ${r.buchungen} Buchungen, ${r.konten} Konten, ${r.logos} Logos, Validator ${r.fehler} Fehler`);
     return;
   }

@@ -206,7 +206,7 @@ export function logoBericht({ logos = [], transaktionen = [], regelzahlungen = [
   const einmalig = genutzt.filter((l) => !domains.has(l.domain ?? l) && domains.add(l.domain ?? l));
   return {
     logos: einmalig.length,
-    ...(vorhandeneDateien ? { dateien_fehlen: einmalig.filter((l) => !vorhandeneDateien.has(l.datei)).map((l) => `${l.logo_id} ${l.datei}`) } : {}),
+    ...(vorhandeneDateien ? { dateien_fehlen: einmalig.filter((l) => !vorhandeneDateien.has(l.datei)).map((l) => l.datei) } : {}),
     buchungen_mit_gegenpartei: mitGegenpartei,
     buchungen_mit_logo: mitLogo,
     gegenparteien_ohne_logo: ohneLogo.length,
@@ -428,9 +428,10 @@ async function main() {
   if (!eintraege && !zuordnungen) {
     const wirksam = wirksameLogos(zentral, data.logos);
     const dateien = new Set();
+    // Bilder wie beim Server: Vollform des Bestands aus dessen logos/, sonst zentral.
+    const eigene = new Set(data.logos.filter((l) => logoForm(l) === "vollform").map((l) => l.domain));
     for (const l of genutzteLogos(wirksam, data)) {
-      const zentralerEintrag = bibliothek && logoForm(l) === "vollform" && zentral.some((z) => z.domain === l.domain);
-      if (await vorhanden(zentralerEintrag ? bildPfad(bibliothek, l.domain) : new URL(l.datei, root))) dateien.add(l.datei);
+      if (await vorhanden(bibliothek && !eigene.has(l.domain) ? bildPfad(bibliothek, l.domain) : new URL(l.datei, root))) dateien.add(l.datei);
     }
     const warnungen = validateMasterData(data, recht.ok ? { logoBibliothek: zentral } : {}).warnungen.filter((w) => w.sammlung === "logos").map((w) => w.meldung);
     console.log(JSON.stringify({

@@ -384,7 +384,7 @@ test("Bericht: haeufigste Gegenparteien ohne Logo, fehlende Dateien, Regelzahlun
   assert.equal(bericht.buchungen_mit_logo, 1);
   assert.equal(bericht.gegenparteien_ohne_logo, 2);
   assert.deepEqual(bericht.haeufigste_ohne_logo, [{ gegenpartei: "Kiosk Nord", buchungen: 2, zuletzt: "2026-02-02" }]);
-  assert.deepEqual(bericht.dateien_fehlen, ["LOGO-001 logos/musterladen.example.png"]);
+  assert.deepEqual(bericht.dateien_fehlen, ["logos/musterladen.example.png"]);
   assert.deepEqual(bericht.regelzahlungen_ohne_logo, ["RZ-001 Kiosk"]);
   assert.deepEqual(bericht.vorsorge_ohne_logo, ["VS-001 Rente"]);
   assert.deepEqual(bericht.konten_ohne_logo, ["KTO-002 Giro Nord"]);

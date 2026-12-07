@@ -3,7 +3,7 @@ import { localTodayIso } from "./liquiditaet.mjs";
 export const dataModes = {
   live: {
     key: "live",
-    // Logos (logos/*.png) kommen weiter statisch aus dem Bestand.
+    // Logos (logos/*.png) kommen statisch, beim Mandanten aus der zentralen Bibliothek.
     basePath: "./data/master",
     bundleVersion: "live-master",
     label: "Live-Masterdaten",

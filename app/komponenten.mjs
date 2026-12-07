@@ -23,7 +23,7 @@ function logos() {
   return logoStand.verzeichnis;
 }
 
-// Kleines Logo vor einem Namen (Logo-Verzeichnis im Datenbestand, app/logos.mjs).
+// Kleines Logo vor einem Namen (Logo-Eintraege aus den Grunddaten, app/logos.mjs).
 // Ohne passenden Eintrag ein Kuerzel in fester, aus dem Namen abgeleiteter
 // Farbe. Das Kuerzel liegt immer darunter: laedt das Bild nicht, entfernt
 // main.js es, und das Kuerzel bleibt sichtbar.

@@ -44,3 +44,14 @@ test('lies filtert nach Mandant', () => umgebung(async (datei) => {
   await Promise.all([p.melde({ ereignis: 'schreiben', mandant: 'MND-001' }), p.melde({ ereignis: 'schreiben', mandant: 'MND-002' })]);
   assert.deepEqual((await p.lies({ mandant: 'MND-002' })).map(z => z.mandant), ['MND-002']);
 }));
+test('zwei Protokollinstanzen verlieren keine Ereignisse', () => umgebung(async (datei) => {
+  const erstes = erstelleSicherheitsprotokoll(datei, { jetzt: zeit });
+  const zweites = erstelleSicherheitsprotokoll(datei, { jetzt: zeit });
+  const geoeffnet = { ereignis: 'mandant-geoeffnet', benutzer: 'mitglied', mandant: 'MND-001' };
+  await Promise.all([
+    erstes.melde(geoeffnet), zweites.melde(geoeffnet),
+    erstes.melde({ ereignis: 'schreiben', mandant: 'MND-001' }),
+    zweites.melde({ ereignis: 'abgewiesen', mandant: 'MND-002' }),
+  ]);
+  assert.deepEqual((await erstes.lies()).map((z) => z.ereignis).sort(), ['abgewiesen', 'mandant-geoeffnet', 'schreiben']);
+}));

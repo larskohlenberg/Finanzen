@@ -26,7 +26,6 @@ const mitStart = () => ({ positionen: grundlage.positionen });
 
 function szenarienAntwort(heute) {
   const suche = new URLSearchParams();
-  if (state.dataMode === "demo") suche.set("quelle", "demo");
   suche.set("heute", heute);
   return cache.hole(`./api/v1/szenarien?${suche}`);
 }

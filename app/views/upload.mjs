@@ -55,7 +55,7 @@ function renderEintrag(e) {
 // Importbericht (GET /api/v1/importe): Auftraege und Stand der wartenden Dateien.
 const importeCache = erstelleApiCache({ maxEintraege: 2 });
 function importeAntwort() {
-  return importeCache.hole(`./api/v1/importe${state.dataMode === "demo" ? "?quelle=demo" : ""}`);
+  return importeCache.hole(`./api/v1/importe`);
 }
 
 const STAND_CHIP = { hochgeladen: "neutral", "uebernommen-archiv-ausstehend": "review" };
@@ -194,7 +194,7 @@ async function ladeHoch(eintrag) {
   try {
     const antwort = await fetch(`./api/inbox/${encodeURIComponent(eintrag.name)}`, {
       method: "PUT",
-      headers: { "X-Finanzen-Upload": "1", "Content-Type": "application/octet-stream" },
+      headers: { "X-Finanzen-Upload": "1", "X-Finanzen-Schreiben": "1", "Content-Type": "application/octet-stream" },
       body: eintrag.datei,
     });
     let json = null;

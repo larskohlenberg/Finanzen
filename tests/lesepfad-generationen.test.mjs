@@ -6,13 +6,14 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { chmod, mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import http from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { createAppServer } from "../app/server.mjs";
+import { legeDatenortAn } from "./hilfe-datenort.mjs";
 import { erstelleSnapshotQuelle, leseSnapshot, standKennung } from "../app/stand.mjs";
 import { einrichten, generationsOrdner, mitSchreiber } from "../app/tools/lib/generationen.mjs";
 import { bestandsBasis, lesestandId, mitLesestand } from "../app/tools/lib/lesestand.mjs";
@@ -114,7 +115,11 @@ function zipNamen(puffer) {
 
 test("App-Server: Grunddaten, 304, Logos und Export aus der aktuellen Generation", async () => {
   const app = join(wurzel, "server-test", "app");
-  const data = join(app, "data");
+  const datenort = await legeDatenortAn({ mitDemoKopie: false });
+  const master = datenort.orte["MND-001"].master;
+  const data = join(master, "..");
+  await rm(master, { recursive: true });
+  await mkdir(app, { recursive: true });
   await mkdir(data, { recursive: true });
   await writeFile(join(app, "index.html"), "<!doctype html><title>t</title>");
   const basis = await generationsLayout(data);
@@ -123,24 +128,24 @@ test("App-Server: Grunddaten, 304, Logos und Export aus der aktuellen Generation
     await mkdir(join(tx.ordner, "logos"), { recursive: true });
     await tx.schreibe("logos/beispiel.example.png", Buffer.from([0x89, 0x50, 0x4e, 0x47]));
   });
-  const server = createAppServer({ appDir: app, inboxDir: join(app, "data", "inbox"), log: () => {} });
+  const server = createAppServer({ appDir: app, env: datenort.env, lokal: true, log: () => {} });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address();
   try {
-    const stand = JSON.parse((await hole(port, "/api/v1/stand")).body).stand;
+    const stand = JSON.parse((await hole(port, "/m/MND-001/api/v1/stand")).body).stand;
     assert.equal(stand, "g000002-f1");
-    const snap = await hole(port, "/api/v1/grunddaten");
+    const snap = await hole(port, "/m/MND-001/api/v1/grunddaten");
     assert.equal(snap.status, 200);
     assert.equal(snap.headers.etag, `"${stand}"`);
-    assert.equal((await hole(port, "/api/v1/grunddaten", { "If-None-Match": `"${stand}"` })).status, 304);
+    assert.equal((await hole(port, "/m/MND-001/api/v1/grunddaten", { "If-None-Match": `"${stand}"` })).status, 304);
 
-    const logo = await hole(port, "/data/master/logos/beispiel.example.png");
+    const logo = await hole(port, "/m/MND-001/data/master/logos/beispiel.example.png");
     assert.equal(logo.status, 200);
     assert.equal(logo.headers["content-type"], "image/png");
-    assert.equal((await hole(port, "/data/master/konten.json")).status, 404);
-    assert.equal((await hole(port, "/data/master.gen/aktuell/konten.json")).status, 404);
+    assert.equal((await hole(port, "/m/MND-001/data/master/konten.json")).status, 404);
+    assert.equal((await hole(port, "/m/MND-001/data/master.gen/aktuell/konten.json")).status, 404);
 
-    const zip = await hole(port, "/api/export/daten");
+    const zip = await hole(port, "/m/MND-001/api/export/daten");
     assert.equal(zip.status, 200);
     const namen = zipNamen(zip.body);
     assert.ok(namen.includes("Daten/konten.json"), namen.join(", "));
@@ -150,6 +155,7 @@ test("App-Server: Grunddaten, 304, Logos und Export aus der aktuellen Generation
     assert.deepEqual(await leases(basis, "000002"), [], "keine Lease bleibt liegen");
   } finally {
     await new Promise((resolve) => server.close(resolve));
+    await datenort.aufraeumen();
   }
 });
 
@@ -158,49 +164,54 @@ test("App-Server: Grunddaten, 304, Logos und Export aus der aktuellen Generation
 // ohne Schreibrecht. Lesen muss trotzdem gehen, ohne Lease-Dateien.
 test("App-Server liest einen Generationsbestand ohne Schreibrecht", { skip: process.getuid?.() === 0 && "root ignoriert Dateirechte" }, async () => {
   const app = join(wurzel, "readonly-test", "app");
-  const data = join(app, "data");
+  const datenort = await legeDatenortAn({ mitDemoKopie: false });
+  const master = datenort.orte["MND-001"].master;
+  const data = join(master, "..");
+  await rm(master, { recursive: true });
+  await mkdir(app, { recursive: true });
   await mkdir(join(data, "inbox"), { recursive: true });
   await writeFile(join(app, "index.html"), "<!doctype html><title>t</title>");
   const basis = await generationsLayout(data);
   await schreibe(basis, "personen.json", (t) => `${JSON.stringify(JSON.parse(t))}\n`);
   const ordner = [basis, join(basis, "generationen"), generationsOrdner(basis, "000001"), generationsOrdner(basis, "000002")];
   for (const o of ordner) await chmod(o, 0o555);
-  const server = createAppServer({ appDir: app, inboxDir: join(data, "inbox"), log: () => {} });
+  const server = createAppServer({ appDir: app, env: datenort.env, lokal: true, log: () => {} });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address();
   try {
-    const stand = JSON.parse((await hole(port, "/api/v1/stand")).body).stand;
+    const stand = JSON.parse((await hole(port, "/m/MND-001/api/v1/stand")).body).stand;
     assert.equal(stand, "g000002-f1");
-    const grund = await hole(port, "/api/v1/grunddaten");
+    const grund = await hole(port, "/m/MND-001/api/v1/grunddaten");
     assert.equal(grund.status, 200, grund.body.toString());
     assert.equal(JSON.parse(grund.body).stand, stand);
-    assert.equal((await hole(port, "/api/export/daten")).status, 200);
+    assert.equal((await hole(port, "/m/MND-001/api/export/daten")).status, 200);
     assert.deepEqual(await leases(basis, "000002"), []);
   } finally {
     await new Promise((resolve) => server.close(resolve));
     for (const o of ordner) await chmod(o, 0o755);
+    await datenort.aufraeumen();
   }
 });
 
 // Echter Pfad: die CLIs laufen nur, wenn argv[1] ihrem Modulpfad entspricht (macOS: /var -> /private/var).
-const lauf = (app, skript, root) => new Promise((resolve) => {
-  execFile(process.execPath, [join(realpathSync(app), "tools", skript), root], { cwd: app }, (fehler, stdout, stderr) => resolve({ code: fehler?.code ?? 0, stdout, stderr }));
+const lauf = ({ app, umgebung }, skript, root) => new Promise((resolve) => {
+  execFile(process.execPath, [join(realpathSync(app), "tools", skript), root], { cwd: app, env: { ...process.env, ...umgebung } }, (fehler, stdout, stderr) => resolve({ code: fehler?.code ?? 0, stdout, stderr }));
 });
 
 test("MCP-Lesewerkzeuge und CLIs lesen den Generationsbestand ueber data/master", async () => {
   const abzug = legeAbzugAn();
   try {
     // data/master des Abzugs in einen Generationsbestand umbauen.
-    const data = join(abzug.app, "data");
+    const data = abzug.mandantenpfad;
     await rename(abzug.master, join(data, "quelle"));
     await einrichten(join(data, "master.gen"), join(data, "quelle"));
     rmSync(join(data, "quelle"), { recursive: true, force: true });
     symlinkSync(join("master.gen", "aktuell"), abzug.master);
 
-    const validator = await lauf(abzug.app, "validator.mjs", "data/master");
+    const validator = await lauf(abzug, "validator.mjs", "data/master");
     assert.equal(validator.code, 0, validator.stderr);
     assert.match(validator.stdout, /validation passed/);
-    const bericht = await lauf(abzug.app, "pruefbericht.mjs", "data/master");
+    const bericht = await lauf(abzug, "pruefbericht.mjs", "data/master");
     assert.equal(bericht.code, 0, bericht.stderr);
 
     const s = starteServer(abzug);

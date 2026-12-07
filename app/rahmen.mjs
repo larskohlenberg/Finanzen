@@ -76,7 +76,7 @@ export function renderSidebar() {
         </button>
       </div>
       <nav class="nav" aria-label="${escapeHtml(t("chrome.mainNav"))}">
-        ${navItems
+        ${(state.dataMode === "admin" ? [] : navItems)
           .map(([view, labelKey, icon]) => `
             <button class="nav-button ${state.view === view ? "active" : ""}" data-view="${view}"${state.view === view ? ' aria-current="page"' : ""} aria-label="${escapeHtml(t(labelKey))}" title="${escapeHtml(t(labelKey))}">
               <span class="nav-icon">${iconSvg(icon)}</span>
@@ -89,6 +89,7 @@ export function renderSidebar() {
         <div class="sidebar-meta">
           <span>${escapeHtml(t("chrome.workState"))}</span>
           <strong>${escapeHtml(t(state.dataMode === "demo" ? "chrome.releaseStateDemo" : "chrome.releaseStateLive"))}</strong>
+          ${state.mandant ? `<span>${escapeHtml(t("chrome.mandant"))} · ${escapeHtml(state.ich.mandanten?.find((m) => m.id === state.mandant)?.name ?? state.mandant)}</span>` : ""}
           ${renderVersion()}
         </div>
         ${renderAbmelden()}
@@ -122,6 +123,7 @@ function renderAbmelden() {
 }
 
 export function renderTabbar() {
+  if (state.dataMode === "admin") return "";
   const primary = TABBAR_VIEWS.map((view) => navItems.find(([v]) => v === view));
   const secondary = navItems.filter(([view]) => !TABBAR_VIEWS.includes(view));
   const moreActive = secondary.some(([view]) => view === state.view);
@@ -162,12 +164,13 @@ export function renderTabbar() {
 export function renderTopbar() {
   const demoActive = state.dataMode === "demo";
   // Zaehler und naechste Aktion rechnet der Server (GET /api/v1/kopfleiste).
-  const kopf = kopfleisteAntwort();
+  const adminModus = state.dataMode === "admin";
+  const kopf = adminModus ? null : kopfleisteAntwort();
   const openCategories = kopf?.offene_kategorien ?? 0;
   const offeneChecks = kopf?.offene_checks ?? 0;
   return `
     <header class="topbar">
-      <div class="work-status" role="group" aria-label="${escapeHtml(t("chrome.workStatus"))}">
+      ${adminModus ? "" : `<div class="work-status" role="group" aria-label="${escapeHtml(t("chrome.workStatus"))}">
         ${demoActive ? `<span class="chip demo" title="${escapeHtml(tf("chrome.demoDataHint", { datum: formatDate(DEMO_STICHTAG) }))}">${iconSvg("masterdata")}${escapeHtml(t("chrome.demoData"))} · ${escapeHtml(formatDate(DEMO_STICHTAG))}</span>` : ""}
         ${data.validation?.valid
           ? `<span class="chip success icon-chip" role="img" aria-label="${escapeHtml(t("chrome.validationPassed"))}" title="${escapeHtml(`${t("chrome.validationPassed")} – ${t("chrome.validationPassedHint")}`)}">${iconSvg("success")}</span>`
@@ -177,8 +180,9 @@ export function renderTopbar() {
         ${offeneChecks > 0 ? `<button class="chip review linkish" data-action="show-checks">${iconSvg("review")}${offeneChecks} ${escapeHtml(t("chrome.openChecks"))}</button>` : ""}
         ${(data.importfehler?.length ?? 0) > 0 ? `<button class="chip danger linkish" data-action="show-import-errors">${iconSvg("warning")}${data.importfehler.length} ${escapeHtml(t("chrome.importErrors"))}</button>` : ""}
         ${renderNextActionButton(kopf?.aktionen ?? [])}
-      </div>
-      ${renderSchnellsuche()}
+      </div>`}
+      ${state.ich.admin && !adminModus ? `<a href="/admin/" class="chip neutral linkish">${escapeHtml(t("chrome.verwaltung"))}</a>` : ""}
+      ${adminModus ? "" : renderSchnellsuche()}
       ${renderDiffusorSchalter()}
       ${renderSettingsMenu()}
     </header>
@@ -202,12 +206,17 @@ function renderSettingsMenu() {
         ${optionen.map(([value, text, aktiv]) => `<button class="chip ${aktiv ? "success" : "neutral"} linkish" data-action="set-setting" data-setting="${setting}" data-value="${value}" aria-pressed="${aktiv}">${escapeHtml(text)}</button>`).join("")}
       </div>
     </div>`;
+  const mandanten = state.ich.mandanten ?? [];
   return `
     <div class="settings-control">
       <button class="chip neutral linkish icon-chip settings-toggle" data-action="toggle-settings-menu" aria-haspopup="true" aria-expanded="${state.settingsMenuOpen}" aria-label="${escapeHtml(t("chrome.settings"))}" title="${escapeHtml(t("chrome.settings"))}">${iconSvg("settings")}</button>
       ${state.settingsMenuOpen ? `
         <div class="settings-menu">
-          ${gruppe("data-mode", t("chrome.dataMode"), [["live", t("chrome.liveDataShort"), state.dataMode !== "demo"], ["demo", t("chrome.demoDataShort"), state.dataMode === "demo"]])}
+          ${gruppe("data-mode", t("chrome.dataMode"), [
+            ...(mandanten.length ? [["live", t("chrome.liveDataShort"), state.dataMode === "live"]] : []),
+            ["demo", t("chrome.demoDataShort"), state.dataMode === "demo"],
+          ])}
+          ${mandanten.length > 1 ? gruppe("mandant", t("chrome.mandant"), mandanten.map((m) => [escapeHtml(m.id), m.name, m.id === state.mandant])) : ""}
           ${gruppe("lang", t("chrome.language"), [["de", "Deutsch", state.lang === "de"], ["en", "English", state.lang === "en"]])}
           ${gruppe("theme", t("chrome.appearance"), [["system", t("chrome.themeSystem"), state.theme === "system"], ["light", t("chrome.themeLight"), state.theme === "light"], ["dark", t("chrome.themeDark"), state.theme === "dark"]])}
         </div>` : ""}

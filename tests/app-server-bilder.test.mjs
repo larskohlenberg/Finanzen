@@ -9,6 +9,7 @@ import { mkdtemp, mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createAppServer, jpegNameFuer } from "../app/server.mjs";
+import { legeDatenortAn } from "./hilfe-datenort.mjs";
 
 let wurzel;
 
@@ -23,15 +24,16 @@ after(async () => {
 });
 
 async function mitServer(optionen, lauf) {
-  const inboxDir = await mkdtemp(join(wurzel, "inbox-"));
+  const datenort = await legeDatenortAn({ mitDemoKopie: false });
+  const { inbox: inboxDir } = datenort.orte["MND-001"];
   const logs = [];
-  const server = createAppServer({ appDir: join(wurzel, "app"), inboxDir, log: (z) => logs.push(z), ...optionen });
+  const server = createAppServer({ appDir: join(wurzel, "app"), env: datenort.env, lokal: true, log: (z) => logs.push(z), ...optionen });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const port = server.address().port;
   const upload = (name, inhalt) => new Promise((resolve, reject) => {
     const req = http.request({
-      host: "127.0.0.1", port, method: "PUT", path: `/api/inbox/${name}`,
-      headers: { "X-Finanzen-Upload": "1", Origin: `http://127.0.0.1:${port}`, "Content-Length": String(Buffer.byteLength(inhalt)) },
+      host: "127.0.0.1", port, method: "PUT", path: `/m/MND-001/api/inbox/${name}`,
+      headers: { "X-Finanzen-Upload": "1", "X-Finanzen-Schreiben": "1", Origin: `http://127.0.0.1:${port}`, "Content-Length": String(Buffer.byteLength(inhalt)) },
     }, (res) => {
       const teile = [];
       res.on("data", (c) => teile.push(c));
@@ -41,12 +43,13 @@ async function mitServer(optionen, lauf) {
     req.end(inhalt);
   });
   const statik = (pfad) => new Promise((resolve, reject) => {
-    http.get({ host: "127.0.0.1", port, path: pfad }, (res) => { res.resume(); res.on("end", () => resolve(res)); }).on("error", reject);
+    http.get({ host: "127.0.0.1", port, path: "/m/MND-001" + pfad }, (res) => { res.resume(); res.on("end", () => resolve(res)); }).on("error", reject);
   });
   try {
-    await lauf({ upload, statik, inboxDir, logs, inhalt: async () => (await readdir(inboxDir)).sort() });
+    await lauf({ upload, statik, inboxDir, belege: datenort.orte["MND-001"].belege, logs, inhalt: async () => (await readdir(inboxDir)).sort() });
   } finally {
     await new Promise((resolve) => server.close(resolve));
+    await datenort.aufraeumen();
   }
 }
 
@@ -129,9 +132,8 @@ test("kaputte HEIC -> 422 mit Grund, nichts halb abgelegt", async () => {
 });
 
 test("Statik: Bild-MIME-Typen fuer Fotos unter Belege/ (png, jpg, heic)", async () => {
-  await mkdir(join(wurzel, "app", "Belege"), { recursive: true });
-  for (const name of ["a.png", "b.jpg", "c.jpeg", "d.heic", "e.heif"]) await writeFile(join(wurzel, "app", "Belege", name), "x");
-  await mitServer({}, async ({ statik }) => {
+  await mitServer({}, async ({ statik, belege }) => {
+    for (const name of ["a.png", "b.jpg", "c.jpeg", "d.heic", "e.heif"]) await writeFile(join(belege, name), "x");
     // Rasterbilder: Inline-Styles fuers Bild-Dokument des Browsers, keine Skripte
     const csp = (await statik("/Belege/a.png")).headers["content-security-policy"];
     assert.match(csp, /default-src 'none'/);

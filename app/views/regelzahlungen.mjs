@@ -20,7 +20,6 @@ export function formatRhythmus(einheit, intervall) {
 const cache = erstelleApiCache({ maxEintraege: 2 });
 function buchungenJeRegelzahlung() {
   const suche = new URLSearchParams();
-  if (state.dataMode === "demo") suche.set("quelle", "demo");
   suche.set("gruppe", "regelzahlung");
   suche.set("groesse", "10");
   return cache.hole(`./api/v1/transaktionen?${suche}`);

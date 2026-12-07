@@ -5,19 +5,19 @@
 // eine Ansicht zeigt, mit denselben reinen Rechenmodulen wie bisher der
 // Browser. Jede Antwort nennt den Stand, aus dem sie gerechnet ist.
 //
-//   GET /api/v1/transaktionen?quelle=&<Filter>&sort=&dir=&seite=&groesse=&auswahl=&zeige=&ohneKategorie=&gruppe=
-//   GET /api/v1/regelwirkung?quelle=&regel=
-//   GET /api/v1/uebersicht?quelle=&heute=
-//   GET /api/v1/kopfleiste?quelle=&heute=
-//   GET /api/v1/liquiditaet?quelle=&heute=&bis=&granularitaet=
-//   GET /api/v1/plan-ist?quelle=&heute=&periode=&granularitaet=
-//   GET /api/v1/konten?quelle=&heute=
-//   GET /api/v1/vermoegen?quelle=&heute=
-//   GET /api/v1/vorsorge?quelle=&heute=
-//   GET /api/v1/szenarien?quelle=&heute=
-//   GET /api/v1/checks?quelle=&heute=
-//   GET /api/v1/belegverweise?quelle=
-//   GET /api/v1/importe?quelle=
+//   GET /api/v1/transaktionen?<Filter>&sort=&dir=&seite=&groesse=&auswahl=&zeige=&ohneKategorie=&gruppe=
+//   GET /api/v1/regelwirkung?regel=
+//   GET /api/v1/uebersicht?heute=
+//   GET /api/v1/kopfleiste?heute=
+//   GET /api/v1/liquiditaet?heute=&bis=&granularitaet=
+//   GET /api/v1/plan-ist?heute=&periode=&granularitaet=
+//   GET /api/v1/konten?heute=
+//   GET /api/v1/vermoegen?heute=
+//   GET /api/v1/vorsorge?heute=
+//   GET /api/v1/szenarien?heute=
+//   GET /api/v1/checks?heute=
+//   GET /api/v1/belegverweise
+//   GET /api/v1/importe
 import { istKalenderdatum } from "./mcp/kennzahlen.mjs";
 import { kopfleisteModell } from "./kopfleiste.mjs";
 import { kontenModell } from "./konten-modell.mjs";
@@ -191,7 +191,7 @@ const ANSICHTEN = {
 export const LESE_ANSICHTEN = Object.freeze(Object.keys(ANSICHTEN));
 
 // bestand: { stand, daten, validierung, merke } aus erstelleSnapshotQuelle().bestand();
-// quelle: "live" oder "demo" (Anfrage mit ?quelle=demo); wartend: Inbox-
+// quelle: "live" oder "demo" (Anfrage mit demo); wartend: Inbox-
 // Dateien [{ datei, sha256 }] fuer die Ansicht importe.
 export function leseAnsicht(name, bestand, suche, { quelle = "live", wartend = [] } = {}) {
   const rechne = ANSICHTEN[name];

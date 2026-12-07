@@ -8,27 +8,32 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createAppServer, statikErlaubt } from "../app/server.mjs";
+import { legeDatenortAn } from "./hilfe-datenort.mjs";
 
+let datenort;
 let wurzel;
 let server;
 let port;
 
 before(async () => {
   wurzel = await mkdtemp(join(tmpdir(), "app-server-logos-"));
-  const logos = join(wurzel, "app", "data", "master", "logos");
+  datenort = await legeDatenortAn({ mitDemoKopie: false });
+  const logos = join(datenort.orte["MND-001"].master, "logos");
   await mkdir(logos, { recursive: true });
+  await mkdir(join(wurzel, "app"));
   await writeFile(join(wurzel, "app", "index.html"), "<!doctype html><title>t</title>");
   await writeFile(join(logos, "beispiel.example.png"), Buffer.from([0x89, 0x50, 0x4e, 0x47]));
   await writeFile(join(logos, "boese.example.svg"), "<svg><script>alert(1)</script></svg>");
   await writeFile(join(logos, "notiz.txt"), "x");
-  await writeFile(join(wurzel, "app", "data", "master", "logos.json"), "[]");
-  server = createAppServer({ appDir: join(wurzel, "app"), inboxDir: join(wurzel, "inbox"), log: () => {} });
+  await writeFile(join(datenort.orte["MND-001"].master, "logos.json"), "[]");
+  server = createAppServer({ appDir: join(wurzel, "app"), env: datenort.env, lokal: true, log: () => {} });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   port = server.address().port;
 });
 
 after(async () => {
   await new Promise((resolve) => server.close(resolve));
+  await datenort.aufraeumen();
   await rm(wurzel, { recursive: true, force: true });
 });
 
@@ -44,7 +49,7 @@ test("statikErlaubt: im Logo-Ordner nur PNG", () => {
 });
 
 test("Logo-PNG kommt als Bild mit Rasterbild-CSP", async () => {
-  const res = await hole("/data/master/logos/beispiel.example.png");
+  const res = await hole("/m/MND-001/data/master/logos/beispiel.example.png");
   assert.equal(res.statusCode, 200);
   assert.equal(res.headers["content-type"], "image/png");
   assert.match(res.headers["content-security-policy"], /default-src 'none'/);
@@ -53,13 +58,13 @@ test("Logo-PNG kommt als Bild mit Rasterbild-CSP", async () => {
 
 test("Im Logo-Ordner: SVG, Text, Ordner und Pfad-Ausbruch sind 404", async () => {
   for (const pfad of [
-    "/data/master/logos/boese.example.svg",
-    "/data/master/logos/notiz.txt",
-    "/data/master/logos/",
-    "/data/master/logos/..%2F..%2Findex.html",
-    "/data/master/logos/%2e%2e/logos.json",
+    "/m/MND-001/data/master/logos/boese.example.svg",
+    "/m/MND-001/data/master/logos/notiz.txt",
+    "/m/MND-001/data/master/logos/",
+    "/m/MND-001/data/master/logos/..%2F..%2Findex.html",
+    "/m/MND-001/data/master/logos/%2e%2e/logos.json",
   ]) {
     assert.equal((await hole(pfad)).statusCode, 404, pfad);
   }
-  assert.equal((await hole("/data/master/logos.json")).statusCode, 404);
+  assert.equal((await hole("/m/MND-001/data/master/logos.json")).statusCode, 404);
 });

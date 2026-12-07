@@ -7,7 +7,8 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { EXPORT_ARTEN, exportDateiname, exportEintraege, pruefeZipGrenzen, zipTeile } from "./export.mjs";
 import { AnfrageFehler, LESE_ANSICHTEN, leseAnsicht } from "./lese-api.mjs";
-import { abgelehnt, erlaubteOrigins, etagPasst, nichtGefunden, sendeDatei, sendeJson, statikErlaubt, statischeBestandsquelle, statischeMethodeErlaubt, statischeSegmente } from "./server-hilfen.mjs";
+import { abgelehnt, erlaubteOrigins, etagPasst, nichtGefunden, sendeDatei, sendeJson, statikErlaubt, istBestandsstatik, statischeMethodeErlaubt, statischeSegmente } from "./server-hilfen.mjs";
+import { istKontext } from "./zugang/zugang.mjs";
 import { erstelleSnapshotQuelle } from "./stand.mjs";
 import { legeDateiAn } from "./tools/lib/datei.mjs";
 import { lesestandId, mitLesestand } from "./tools/lib/lesestand.mjs";
@@ -193,7 +194,7 @@ export async function legeAbOhneUeberschreiben(inhalt, ziel) {
   }
 }
 
-export function erstelleBestandsDienst({ art, mandant, datenDir, inboxDir, profileDir, belegeDir, origins, port, maxBytes, heicKonverter, log }) {
+export function erstelleBestandsDienst({ art, mandant, datenDir, inboxDir, profileDir, belegeDir, origins, port, maxBytes, heicKonverter, log, meldeUpload }) {
   const demo = art === "demo";
   const quelle = demo ? "demo" : "live";
   const snapshotQuelle = erstelleSnapshotQuelle(datenDir);
@@ -211,9 +212,9 @@ export function erstelleBestandsDienst({ art, mandant, datenDir, inboxDir, profi
     log(`${new Date().toISOString()} upload name=${JSON.stringify(String(name))} groesse=${groesse} ergebnis=${ergebnis}`);
   }
 
-  async function nimmUpload(req, res, rohName) {
+  async function nimmUpload(req, res, rohName, identitaet) {
     const origin = req.headers.origin;
-    if (req.headers["x-finanzen-upload"] !== "1") {
+    if (req.headers["x-finanzen-upload"] !== "1" || req.headers["x-finanzen-schreiben"] !== "1") {
       protokolliere(rohName, 0, "abgelehnt:kopfzeile-fehlt");
       return abgelehnt(res, 403, "kopfzeile-fehlt");
     }
@@ -298,6 +299,7 @@ export function erstelleBestandsDienst({ art, mandant, datenDir, inboxDir, profi
       });
       protokolliere(ergebnis.name, groesse, heic ? `${ergebnis.status}:umgewandelt-aus=${JSON.stringify(name)}` : ergebnis.status);
       const antwort = { status: ergebnis.status, name: ergebnis.name, ...(heic ? { umgewandelt_aus: name } : {}) };
+      if (ergebnis.code === 201) await meldeUpload?.(identitaet);
       antworte = () => sendeJson(res, ergebnis.code, antwort);
     } catch (fehler) {
       if (fehler instanceof Umwandlung) {
@@ -320,14 +322,14 @@ export function erstelleBestandsDienst({ art, mandant, datenDir, inboxDir, profi
     antworte?.();
   }
 
-  async function liefereExport(req, res, art, appWurzel) {
+  async function liefereExport(req, res, exportArt, appWurzel) {
     if (req.method !== "GET") return abgelehnt(res, 405, "methode", { Allow: "GET" });
-    if (!EXPORT_ARTEN.includes(art)) return abgelehnt(res, 404, "nicht-gefunden");
+    if (!EXPORT_ARTEN.includes(exportArt)) return abgelehnt(res, 404, "nicht-gefunden");
     // Eine Generation. Ohne Schreibrecht (Webdienst) gibt es keine Lease, nur
     // eine Lesefrist; ein langsamer Download darf sie nicht ueberdauern. Darum
     // werden die Daten aus der Generation vorab gelesen, nur die Belege
     // (ausserhalb der Generationen) laufen gestreamt.
-    return mitLesestand(datenDir, (leser) => sendeExport(res, art, leser, appWurzel));
+    return mitLesestand(datenDir, (leser) => sendeExport(res, exportArt, leser, appWurzel));
   }
 
   // Code-Stand fuer das Sicherungsmanifest (app/version.json, schreibt das Deploy).
@@ -340,9 +342,9 @@ export function erstelleBestandsDienst({ art, mandant, datenDir, inboxDir, profi
     }
   }
 
-  async function sendeExport(res, art, leser, appWurzel) {
+  async function sendeExport(res, exportArt, leser, appWurzel) {
     const sicherung = {};
-    if (art === "komplett") {
+    if (exportArt === "komplett") {
       // Pruefergebnis aus derselben Generation, die exportiert wird.
       let pruefung;
       try {
@@ -359,12 +361,12 @@ export function erstelleBestandsDienst({ art, mandant, datenDir, inboxDir, profi
         profileDir,
       });
     }
-    const eintraege = await exportEintraege(art, { datenDir: leser.ordner, belegeDir, ...sicherung });
+    const eintraege = await exportEintraege(exportArt, { datenDir: leser.ordner, belegeDir, ...sicherung });
     let groesse;
     try {
       groesse = pruefeZipGrenzen(eintraege);
     } catch (fehler) {
-      log(`${new Date().toISOString()} export art=${art} ergebnis=abgelehnt:${fehler.message}`);
+      log(`${new Date().toISOString()} export art=${exportArt} ergebnis=abgelehnt:${fehler.message}`);
       return abgelehnt(res, 413, "zu-gross");
     }
     for (const e of eintraege) {
@@ -372,7 +374,7 @@ export function erstelleBestandsDienst({ art, mandant, datenDir, inboxDir, profi
       const inhalt = await e.lies();
       e.lies = async () => inhalt;
     }
-    const name = exportDateiname(art);
+    const name = exportDateiname(exportArt);
     res.writeHead(200, {
       "Content-Type": "application/zip",
       "Content-Length": groesse,
@@ -382,14 +384,14 @@ export function erstelleBestandsDienst({ art, mandant, datenDir, inboxDir, profi
       // Belege und Inbox werden live gelesen: Entsteht waehrend der Sicherung
       // eine neue Generation (Import, Ablage), passen sie nicht mehr sicher zum
       // Bestand. Dann bricht die ZIP vor dem Endesatz ab.
-      const vorAbschluss = art === "komplett" ? async () => {
+      const vorAbschluss = exportArt === "komplett" ? async () => {
         const jetzt = await lesestandId(datenDir);
         if (jetzt !== leser.id) throw new Error(`Bestand hat sich waehrend der Sicherung geaendert (${leser.id} -> ${jetzt})`);
       } : undefined;
       await pipeline(Readable.from(zipTeile(eintraege, { vorAbschluss })), res);
-      log(`${new Date().toISOString()} export art=${art} quelle=${quelle} dateien=${eintraege.length} groesse=${groesse}`);
+      log(`${new Date().toISOString()} export art=${exportArt} quelle=${quelle} dateien=${eintraege.length} groesse=${groesse}`);
     } catch (fehler) {
-      log(`${new Date().toISOString()} export art=${art} ergebnis=abgebrochen:${fehler.message}`);
+      log(`${new Date().toISOString()} export art=${exportArt} ergebnis=abgebrochen:${fehler.message}`);
       res.destroy();
     }
   }
@@ -449,26 +451,28 @@ export function erstelleBestandsDienst({ art, mandant, datenDir, inboxDir, profi
     }
   }
 
-  async function liefereStatik(req, res, rest, module) {
+  async function liefereStatik(req, res, rest) {
     if (!statischeMethodeErlaubt(req, res)) return;
     const segmente = statischeSegmente(rest);
-    if (!segmente || statischeBestandsquelle(segmente) !== quelle || !statikErlaubt(segmente, { module })) {
-      return nichtGefunden(res);
-    }
+    if (!segmente || !istBestandsstatik(segmente) || !statikErlaubt(segmente)) return nichtGefunden(res);
 
     // Logos aus der aktuellen Generation, mit Lease bis zum Ende der Antwort.
     if (segmente[0] === "data" && segmente[1] === (demo ? "demo" : "master")) {
       return mitLesestand(datenDir, async (leser) => sendeDatei(req, res, await realpath(leser.ordner), segmente.slice(2), segmente));
     }
-    if (segmente[0] === "data" && segmente[1] === "inbox") {
+    if (!demo && segmente[0] === "data" && segmente[1] === "inbox") {
       inboxWurzel ??= await realpath(inboxDir).catch(() => null);
       return sendeDatei(req, res, inboxWurzel, segmente.slice(2), segmente);
     }
+    if (segmente[0] !== "Belege" && !(demo && segmente[1] === "demo-belege")) return nichtGefunden(res);
     belegeWurzel ??= await realpath(belegeDir).catch(() => null);
-    return sendeDatei(req, res, belegeWurzel, segmente.slice(demo ? 2 : 1), segmente);
+    return sendeDatei(req, res, belegeWurzel, segmente.slice(segmente[0] === "Belege" ? 1 : 2), segmente);
   }
 
-  async function behandle(req, res, rest, { schreiben, module, appWurzel }) {
+  async function behandle(req, res, rest, { kontext, appWurzel }) {
+    if (!demo && (!istKontext(kontext) || kontext.mandant !== mandant)) {
+      throw new Error("Bestandsdienst ohne passenden Mandantenkontext");
+    }
     const [rohPfad, query = ""] = rest.split("?");
 
     if (rohPfad === API_INBOX) {
@@ -487,16 +491,16 @@ export function erstelleBestandsDienst({ art, mandant, datenDir, inboxDir, profi
     if (rohPfad.startsWith(`${API_EXPORT}/`)) return liefereExport(req, res, rohPfad.slice(API_EXPORT.length + 1), appWurzel);
     if (rohPfad.startsWith(`${API_INBOX}/`)) {
       if (req.method !== "PUT") return abgelehnt(res, 405, "methode", { Allow: "PUT" });
-      if (!schreiben) return abgelehnt(res, 404, "nicht-gefunden");
+      if (!demo && kontext.recht !== "schreiben") return abgelehnt(res, 404, "nicht-gefunden");
       const rohName = rohPfad.slice(API_INBOX.length + 1);
       if (demo) {
         protokolliere(rohName, 0, "abgelehnt:demo-modus");
         return abgelehnt(res, 409, "demo-modus");
       }
-      return nimmUpload(req, res, rohName);
+      return nimmUpload(req, res, rohName, kontext.identitaet);
     }
     if (rohPfad === "/api" || rohPfad.startsWith("/api/")) return abgelehnt(res, 404, "nicht-gefunden");
-    return liefereStatik(req, res, rest, module);
+    return liefereStatik(req, res, rest);
   }
 
   return { behandle, snapshotQuelle };

@@ -1,9 +1,10 @@
 // @ts-check
 import { createHash } from 'node:crypto';
-import { readFile, stat } from 'node:fs/promises';
+import { chmod, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { pruefeZugangsdaten, ZugangFehler } from './zugang.mjs';
 import { ersetzeDatei } from '../tools/lib/datei.mjs';
+import { mitSperre } from '../tools/lib/schreibsperre.mjs';
 
 /** @typedef {import('./zugang.mjs').Daten} Daten */
 /** @typedef {{ daten: Daten, stand: string } | { fehler: string }} Leseergebnis */
@@ -55,7 +56,7 @@ export function erstelleZugangsAblage(ordner) {
   async function lies() {
     try {
       const infos = await Promise.all([stat(pfade.mandanten), stat(pfade.zugang)]);
-      const schluessel = JSON.stringify(infos.map((s) => [s.mtimeMs, s.size, s.ino]));
+      const schluessel = JSON.stringify(infos.map((s) => [s.mtimeMs, s.ctimeMs, s.size, s.ino]));
       if (cache?.schluessel === schluessel) return structuredClone(cache.ergebnis);
       const ergebnis = await frischLesen();
       cache = { schluessel, ergebnis };
@@ -66,25 +67,32 @@ export function erstelleZugangsAblage(ordner) {
     }
   }
 
-  /** @param {(daten: Daten) => Daten} fn @param {{ stand: string }} optionen @returns {Promise<{ daten: Daten, stand: string }>} */
+  /** @param {(daten: Daten) => Daten|Promise<Daten>} fn @param {{ stand: string }} optionen @returns {Promise<{ daten: Daten, stand: string }>} */
   function aendere(fn, { stand }) {
-    const auftrag = warteschlange.then(async () => {
+    const auftrag = warteschlange.then(() => mitSperre(ordner, async () => {
       const aktuell = await frischLesen();
       if ('fehler' in aktuell) throw new ZugangFehler(aktuell.fehler);
       if (aktuell.stand !== stand) throw new StandVeraltet('Der Stand ist veraltet');
-      const neu = fn(structuredClone(aktuell.daten));
+      const neu = await fn(structuredClone(aktuell.daten));
       const fehler = pruefeZugangsdaten(neu);
       if (fehler.length) throw new ZugangFehler(fehler[0]);
       const mandanten = JSON.stringify(neu.mandanten, null, 2) + '\n';
       const zugang = JSON.stringify(neu.zugang, null, 2) + '\n';
       try {
-        await ersetzeDatei(pfade.mandanten, mandanten, { modus: 0o640 });
-        await ersetzeDatei(pfade.zugang, zugang, { modus: 0o640 });
+        for (const [name, text] of /** @type {const} */ ([['mandanten', mandanten], ['zugang', zugang]])) {
+          if (JSON.stringify(neu[name]) !== JSON.stringify(aktuell.daten[name])) {
+            await ersetzeDatei(pfade[name], text, { modus: 0o640 });
+          } else if (((await stat(pfade[name])).mode & 0o777) !== 0o640) {
+            await chmod(pfade[name], 0o640);
+          }
+        }
       } finally {
         cache = undefined;
       }
-      return { daten: neu, stand: berechneStand(Buffer.from(mandanten), Buffer.from(zugang)) };
-    });
+      const gespeichert = await frischLesen();
+      if ('fehler' in gespeichert) throw new ZugangFehler(gespeichert.fehler);
+      return gespeichert;
+    }));
     warteschlange = auftrag.catch(() => {});
     return auftrag;
   }

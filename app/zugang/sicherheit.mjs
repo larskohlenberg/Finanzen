@@ -1,6 +1,8 @@
 // @ts-check
 import { readFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import { ersetzeDatei, haengeAn } from '../tools/lib/datei.mjs';
+import { nimmSperre } from '../tools/lib/schreibsperre.mjs';
 
 export const EREIGNISSE = ['mandant-geoeffnet', 'abgewiesen', 'rechte-geaendert', 'admin-geaendert', 'benutzer-entfernt', 'mandant-umbenannt', 'mandant-angelegt', 'schreiben', 'zugang-unlesbar', 'umzug'];
 const TAG = 86400000;
@@ -22,6 +24,11 @@ export function erstelleSicherheitsprotokoll(datei, { jetzt = () => new Date(), 
   let tag = '';
   const geoeffnet = new Set();
   let gekuerzt = '';
+  /** @template T @param {() => Promise<T>} fn */
+  async function mitProtokollSperre(fn) {
+    const sperre = await nimmSperre(dirname(datei), { dateiname: ".schreibsperre-protokoll" });
+    try { return await fn(); } finally { await sperre.freigeben(); }
+  }
   /** @param {{ereignis: string, benutzer?: unknown, mandant?: unknown, weg?: unknown, ergebnis?: unknown, grund?: unknown, [key: string]: unknown}} e */
   function melde(e) {
     if (!EREIGNISSE.includes(e.ereignis) || (e.ergebnis != null && e.ergebnis !== 'ok' && e.ergebnis !== 'abgewiesen')) return Promise.reject(new TypeError('Ungueltiges Ereignis oder Ergebnis'));
@@ -33,12 +40,14 @@ export function erstelleSicherheitsprotokoll(datei, { jetzt = () => new Date(), 
       const schluessel = JSON.stringify([z.benutzer, z.mandant]);
       if (z.ereignis === 'mandant-geoeffnet' && geoeffnet.has(schluessel)) return;
       try {
-        if (gekuerzt !== heute) {
+        await mitProtokollSperre(async () => {
           const bisher = await zeilenLesen(datei);
-          const behalten = bisher.filter((alt) => Date.parse(alt.zeit) >= datum.getTime() - 365 * TAG);
-          await ersetzeDatei(datei, [...behalten.map((alt) => JSON.stringify(alt)), JSON.stringify(z)].join('\n') + '\n');
+          if (z.ereignis === 'mandant-geoeffnet' && bisher.some((alt) =>
+            alt.ereignis === z.ereignis && alt.benutzer === z.benutzer && alt.mandant === z.mandant && alt.zeit.startsWith(heute))) return;
+          const behalten = gekuerzt === heute ? bisher : bisher.filter((alt) => Date.parse(alt.zeit) >= datum.getTime() - 365 * TAG);
+          await ersetzeDatei(datei, [...behalten, z].map((zeile) => JSON.stringify(zeile)).join('\n') + '\n');
           gekuerzt = heute;
-        } else await haengeAn(datei, JSON.stringify(z) + '\n');
+        });
         if (z.ereignis === 'mandant-geoeffnet') geoeffnet.add(schluessel);
       } catch { try { log('Sicherheitsprotokoll konnte nicht geschrieben werden'); } catch {} }
     });
@@ -50,5 +59,12 @@ export function erstelleSicherheitsprotokoll(datei, { jetzt = () => new Date(), 
     const grenze = jetzt().getTime() - seitTagen * TAG;
     return (await zeilenLesen(datei)).filter((z) => Date.parse(z.zeit) >= grenze && (mandant === null || z.mandant === mandant));
   }
-  return { melde, lies };
+  function probe() {
+    // Dieselbe atomare Schreiboperation wie beim Anhaengen eines Ereignisses.
+    // Eine Leerzeile wird beim Lesen uebersprungen.
+    const arbeit = kette.then(() => mitProtokollSperre(() => haengeAn(datei, '\n')));
+    kette = arbeit.catch(() => {});
+    return arbeit;
+  }
+  return { melde, lies, probe };
 }

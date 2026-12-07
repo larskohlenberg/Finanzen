@@ -12,12 +12,11 @@ import {
 import {
   bereinigeDateiname,
   kandidatenName,
-  normalisiereIp,
-  pruefeZugang,
   parseArgs,
   erlaubteOrigins,
   erlaubteHosts,
 } from "../app/server.mjs";
+import { ermittleIdentitaet, normalisiereIp } from "../app/zugang/eingang.mjs";
 
 test("Upload-Regeln: Endungen und Grenze", () => {
   assert.deepEqual([...ERLAUBTE_ENDUNGEN].sort(), ["csv", "heic", "heif", "jpeg", "jpg", "pdf", "png", "txt", "xls", "xlsx"]);
@@ -97,35 +96,37 @@ test("normalisiereIp: IPv4-mapped IPv6 wird zu IPv4", () => {
   assert.equal(normalisiereIp(undefined), "");
 });
 
-test("pruefeZugang: ohne Proxy-IP immer offen, sonst IP und Remote-User noetig", () => {
-  assert.equal(pruefeZugang({ proxyIp: null, remoteAddress: "127.0.0.1", remoteUser: undefined }), true);
-  assert.equal(pruefeZugang({ proxyIp: "192.0.2.10", remoteAddress: "::ffff:192.0.2.10", remoteUser: "nutzer" }), true);
-  assert.equal(pruefeZugang({ proxyIp: "192.0.2.10", remoteAddress: "192.0.2.10", remoteUser: "nutzer" }), true);
-  assert.equal(pruefeZugang({ proxyIp: "192.0.2.10", remoteAddress: "192.0.2.11", remoteUser: "nutzer" }), false);
-  assert.equal(pruefeZugang({ proxyIp: "192.0.2.10", remoteAddress: "192.0.2.10", remoteUser: "" }), false);
-  assert.equal(pruefeZugang({ proxyIp: "192.0.2.10", remoteAddress: "192.0.2.10", remoteUser: "   " }), false);
-  assert.equal(pruefeZugang({ proxyIp: "192.0.2.10", remoteAddress: "192.0.2.10", remoteUser: undefined }), false);
+test("Identitaet: ohne Proxy nur lokal; hinter dem Proxy IP und Benutzer", () => {
+  const req = (remoteAddress, benutzer) => ({ socket: { remoteAddress }, headers: { "remote-user": benutzer } });
+  const proxyIp = "192.0.2.10";
+  assert.equal(ermittleIdentitaet(req("127.0.0.1")), null);
+  assert.deepEqual(ermittleIdentitaet(req("127.0.0.1"), { lokal: true }), { weg: "lokal", benutzer: null });
+  for (const ip of [proxyIp, `::ffff:${proxyIp}`]) {
+    assert.deepEqual(ermittleIdentitaet(req(ip, "mitglied"), { proxyIp }), { weg: "web", benutzer: "mitglied" });
+  }
+  assert.equal(ermittleIdentitaet(req("192.0.2.11", "mitglied"), { proxyIp }), null);
+  for (const benutzer of ["", "   ", undefined]) assert.equal(ermittleIdentitaet(req(proxyIp, benutzer), { proxyIp }), null);
 });
 
 test("parseArgs: Defaults", () => {
-  const opt = parseArgs([], { appDir: "/srv/app" });
+  const opt = parseArgs(["--lokal"]);
   assert.equal(opt.host, "127.0.0.1");
   assert.equal(opt.port, 8000);
   assert.equal(opt.proxyIp, null);
   assert.equal(opt.origins, null);
-  assert.equal(opt.inbox, "/srv/app/data/inbox");
+  assert.equal(opt.lokal, true);
 });
 
 test("parseArgs: alle Optionen, auch in =-Schreibweise", () => {
   const opt = parseArgs(
-    ["--host", "0.0.0.0", "--port=8080", "--proxy-ip", "192.0.2.10", "--origin", "https://finanzen.example.org/", "--inbox=/tmp/eingang"],
+    ["--host", "0.0.0.0", "--port=8080", "--proxy-ip", "192.0.2.10", "--origin", "https://finanzen.example.org/"],
     { appDir: "/srv/app" },
   );
   assert.equal(opt.host, "0.0.0.0");
   assert.equal(opt.port, 8080);
   assert.equal(opt.proxyIp, "192.0.2.10");
   assert.deepEqual(opt.origins, ["https://finanzen.example.org"]);
-  assert.equal(opt.inbox, "/tmp/eingang");
+  assert.equal(opt.lokal, false);
 });
 
 test("parseArgs: ungueltige Werte werfen", () => {
@@ -143,7 +144,7 @@ test("erlaubteOrigins: explizit oder lokale Defaults zum Port", () => {
 });
 
 test("erlaubteHosts: lokal Loopback mit Port, sonst Host aus der Origin (mit/ohne Default-Port)", () => {
-  assert.deepEqual(erlaubteHosts({ origins: null, port: 8771 }), ["127.0.0.1:8771", "localhost:8771"]);
+  assert.deepEqual(erlaubteHosts({ origins: null, port: 8771 }), ["127.0.0.1:8771", "localhost:8771", "[::1]:8771"]);
   assert.deepEqual(erlaubteHosts({ origins: ["https://finanzen.example.org"], port: 8080 }), ["finanzen.example.org", "finanzen.example.org:443"]);
   assert.deepEqual(erlaubteHosts({ origins: ["http://192.0.2.10:8080"], port: 8080 }), ["192.0.2.10:8080"]);
 });

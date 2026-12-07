@@ -5,8 +5,9 @@ import { bestandAntwort } from "./hilfe-bestand.mjs";
 // App-Start mit strukturell kaputtem Bestand: kein Absturz, sondern Fehlerbanner
 // (data.validation) und lesbare Restdaten.
 globalThis.document = { querySelector: () => ({ innerHTML: "" }) };
-globalThis.localStorage = { getItem: (key) => (key === "finance-m2-data-mode" ? "demo" : null), setItem: () => {} };
+globalThis.localStorage = { getItem: () => null, setItem: () => {} };
 globalThis.window = globalThis;
+globalThis.location = { ...globalThis.location, pathname: "/demo/" };
 const KAPUTT = { "konten.json": "[null]", "transfers.json": "{}" };
 globalThis.fetch = async (path) => bestandAntwort(path, { ersetze: KAPUTT });
 await import("../app/i18n.js");

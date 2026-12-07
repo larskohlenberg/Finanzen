@@ -1,3 +1,4 @@
+// Gemeinsame HTTP-, Datei- und Cache-Hilfen fuer Eingang und Bestandsdienste.
 import { createReadStream } from "node:fs";
 import { readFile, realpath, stat } from "node:fs/promises";
 import { createHash } from "node:crypto";
@@ -71,13 +72,9 @@ export function statikErlaubt(segmente, { module = new Set() } = {}) {
   return SHELL.has(pfad) || module.has(pfad);
 }
 
-// Der Dateipfad legt den Bestand fest, auch wenn ?quelle anders lautet.
-export function statischeBestandsquelle(segmente) {
-  if (segmente[0] === "Belege") return "live";
-  if (segmente[0] !== "data") return null;
-  if (segmente[1] === "demo" || segmente[1] === "demo-belege") return "demo";
-  if (segmente[1] === "master" || segmente[1] === "inbox") return "live";
-  return null;
+// Der Praefix bestimmt den Dienst. Die Segmente trennen nur App und Bestand.
+export function istBestandsstatik(segmente) {
+  return segmente[0] === "Belege" || segmente[0] === "data";
 }
 
 export function statischeSegmente(rest) {
@@ -133,15 +130,6 @@ export function innerhalb(wurzel, pfad) {
   return pfad === wurzel || pfad.startsWith(wurzel + sep);
 }
 
-// --- Caching der Code-Assets (Review D.2) -----------------------------------
-// Finanzdaten, APIs, Belege, index.html, version.json und sitzung.json bleiben
-// no-store (BASIS_KOPFZEILEN). Nur die Code-Assets der App (Modulgraph,
-// styles.css) bekommen einen Inhalts-ETag: ohne Versionsparameter "no-cache"
-// (jedes Mal kurz nachfragen, 304 ohne Inhalt). index.html haengt an ihre
-// Einstiegsdateien ?v=<Inhaltshash>; passt der Parameter zum aktuellen Inhalt
-// der Datei, darf sie "immutable" sein. Der Hash statt der Release-Kennung
-// haelt auch ueber einen Deploy-Ruecksprung: anderer Inhalt, anderer Name.
-// Importe der Einstiegsdateien laufen ueber die Revalidierung.
 const IMMUTABLE = "private, max-age=31536000, immutable";
 const etagCache = new Map();
 export async function inhaltsEtag(echt, info) {

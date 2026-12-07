@@ -2,7 +2,7 @@
 // Aktionen (data-action) – Rahmen: Einstellungen, Menues, Agenten-Prompt, erneuter Abruf, Sidebar, Kacheln.
 import { ablauf } from "../ablauf.mjs";
 import { verwerfeApiCaches } from "../api-daten.mjs";
-import { hashNachModuswechsel } from "../demo-modus.mjs";
+import { zielBeimBestandswechsel } from "../demo-modus.mjs";
 import { schalteDiffusor } from "../diffusor-anzeige.mjs";
 import { toggleKlappKachel } from "../komponenten.mjs";
 import { state, storageKeys } from "../runtime.mjs";
@@ -41,17 +41,13 @@ async function copyNextAgentPrompt(type = "") {
 }
 
 function applySetting(setting, value) {
-  if (setting === "data-mode") {
-    const mode = value === "demo" ? "demo" : "live";
-    if (mode === state.dataMode) return;
-    state.dataMode = mode;
-    localStorage.setItem(storageKeys.dataMode, state.dataMode);
-    // Voller Neuladen leert alle Caches (Dokumente, Inbox, Verweis-Index);
-    // ausgewaehlte Datensaetze und Dokumente gehoeren zum anderen Bestand.
-    const url = new URL(window.location.href);
-    url.searchParams.set("_reload", String(Date.now()));
-    url.hash = hashNachModuswechsel(url.hash);
-    window.location.assign(url);
+  if (setting === "data-mode" || setting === "mandant") {
+    const ziel = zielBeimBestandswechsel({
+      setting, value, dataMode: state.dataMode, mandant: state.mandant,
+      mandanten: state.ich.mandanten ?? [], zuletzt: localStorage.getItem(storageKeys.mandant),
+      hash: window.location.hash,
+    });
+    if (ziel) window.location.assign(ziel);
     return;
   }
   if (setting === "lang") {

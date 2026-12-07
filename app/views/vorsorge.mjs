@@ -86,7 +86,6 @@ const vertrag = (vs) => modell?.vertraege[vs.vorsorge_id] ?? OHNE_BUCHUNGEN;
 
 function vorsorgeAntwort(heute) {
   const suche = new URLSearchParams();
-  if (state.dataMode === "demo") suche.set("quelle", "demo");
   suche.set("heute", heute);
   return cache.hole(`./api/v1/vorsorge?${suche}`);
 }

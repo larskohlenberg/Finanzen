@@ -4,12 +4,12 @@
 // Einstellungen, mobile Navigation, Liquiditaet), nicht wie der Code heisst.
 // Demodaten; ohne lokales Chrome oder Playwright uebersprungen, in der CI (CI=true) Pflicht.
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, before, describe, test } from "node:test";
 import { createAppServer } from "../app/server.mjs";
+import { legeDatenortAn } from "./hilfe-datenort.mjs";
 import { browserFehlt, starteBrowser } from "./hilfe-browser.mjs";
 
 const fehlt = await browserFehlt();
@@ -25,12 +25,9 @@ describe("Oberflaeche im Browser", { skip: fehlt ?? false, timeout: 120000 }, ()
   let tmp;
 
   before(async () => {
-    tmp = mkdtempSync(join(tmpdir(), "finanzen-oberflaeche-"));
+    tmp = await legeDatenortAn();
     server = createAppServer({
-      appDir,
-      inboxDir: join(tmp, "inbox"),
-      belegeDir: join(tmp, "Belege"),
-      datenDirs: { live: demo, demo },
+      appDir, env: tmp.env, lokal: true,
       log: () => {},
     });
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -42,13 +39,13 @@ describe("Oberflaeche im Browser", { skip: fehlt ?? false, timeout: 120000 }, ()
   after(async () => {
     await browser?.beende();
     await new Promise((resolve) => server?.close(resolve) ?? resolve());
-    if (tmp) rmSync(tmp, { recursive: true, force: true });
+    await tmp?.aufraeumen();
   });
 
   async function oeffne(hash) {
     await seite.geheZu(`${basis}/`);
-    await seite.werte(`localStorage.clear(); localStorage.setItem("finance-m2-data-mode", "demo"); true`);
-    await seite.geheZu(`${basis}/?laden=${Date.now()}${hash}`);
+    await seite.werte(`localStorage.clear(); true`);
+    await seite.geheZu(`${basis}/demo/?laden=${Date.now()}${hash}`);
     await seite.warteAuf(`document.querySelector("#app .page-title")`, { text: "App gezeichnet" });
   }
   const listeGeladen = () => seite.warteAuf(`document.querySelector('section.panel[aria-busy="false"] .transaction-row')`, { text: "Liste geladen" });
@@ -349,7 +346,7 @@ describe("Oberflaeche im Browser", { skip: fehlt ?? false, timeout: 120000 }, ()
     assert.doesNotMatch(await seite.werte(`location.hash`), /betrag/, "kein Betrag in der Adresszeile");
     assert.doesNotMatch(await seite.werte(`document.querySelector(".filter-chips").textContent`), /\d/, "Chip ohne lesbaren Betrag");
     // Gemerkt: auch nach dem Neuladen verdeckt.
-    await seite.geheZu(`${basis}/?laden=${Date.now()}#/vorsorge`);
+    await seite.geheZu(`${basis}/demo/?laden=${Date.now()}#/vorsorge`);
     await seite.warteAuf(`document.querySelector("#app .page-title") && document.documentElement.classList.contains("diffusor")`, { text: "Diffusor gemerkt" });
     await seite.page.keyboard.press("Alt+Shift+KeyD");
     await seite.warteAuf(`!document.documentElement.classList.contains("diffusor")`, { text: "Diffusor aus" });

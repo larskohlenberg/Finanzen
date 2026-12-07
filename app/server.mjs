@@ -1,52 +1,25 @@
 // app/server.mjs
-//
-// App-Server: liefert die Browser-App statisch aus (ohne Cache, damit ES-Module
-// nach einer Code-Aenderung nie stale geladen werden) und nimmt Rohdateien fuer die Inbox
-// entgegen. Er schreibt ausschliesslich in das Inbox-Verzeichnis — die
-// Verarbeitung bleibt dem Import-Durchlauf (inbox.mjs + Agent) vorbehalten.
-//
-//   node app/server.mjs [--host 127.0.0.1] [--port 8000] [--proxy-ip <ip>]
-//                       [--origin <url>[,<url>]] [--inbox <pfad>] [--belege <pfad>]
-//
-// Statisch kommt nur, was der Browser braucht (statikErlaubt): App-Shell, der
-// Modulgraph ab index.html (browserModule), Logos (nur PNG), Dokumente unter /Belege/ aus dem Belege-Verzeichnis (ohne
-// ausfuehrbare Typen) und wartende Uploads unter /data/inbox/ aus dem Inbox-
-// Verzeichnis (nur dessen oberste Ebene, nur Upload-Endungen). Server- und
-// MCP-Quellen, Doku, Agentenprotokoll, Papierkorb und Inbox-Unterordner
-// (processed/, error/ ...) bleiben 404.
-// GET /api/belege listet (nur lesend) alle Dateien unter Belege/ fuer die
-// Dokumente-Ansicht.
-// Demo-Modus (?quelle=demo an /api/belege, /api/export, /api/inbox): Dokumente
-// kommen aus data/demo-belege/ (statisch unter /data/demo-belege/), die Inbox
-// ist leer und nimmt nichts an. Echte Dokumente und die echte Inbox bleiben
-// dem echten Bestand vorbehalten.
-// GET /api/export/{dokumente|daten|komplett}[?quelle=demo] liefert ein Backup
-// als ZIP (app/export.mjs), gebaut beim Herunterladen, ohne Datei auf der Platte.
-// GET /api/v1/stand[?quelle=demo] nennt die Kennung des aktuellen Datenstands,
-// GET /api/v1/grunddaten[?quelle=demo] die Grunddaten (Bestand ohne Buchungen
-// und Transfers) samt Validator-Befund (app/stand.mjs), mit ETag = Stand:
-// If-None-Match mit dem aktuellen Stand gibt 304. Die Bestandsdateien selbst
-// liefert der Server nicht statisch aus; Buchungen nur ueber die Lese-APIs.
-// GET /api/v1/<ansicht>[?quelle=demo&...] liefert, was eine Ansicht zeigt,
-// gerechnet aus dem Stand (app/lese-api.mjs, z. B. transaktionen, regelwirkung).
-//
-// Jede Anfrage braucht eine erlaubte Host-Kopfzeile (Schutz gegen DNS-
-// Rebinding): lokal Loopback mit Port, mit --origin der Host der Origin.
-// Mit --proxy-ip laeuft er im Betriebsmodus hinter einem Reverse-Proxy: jede
-// Anfrage, die nicht von dieser IP kommt oder keine Remote-User-Kopfzeile
-// traegt, bekommt 403. Konkrete IPs/Domains kommen nur per Argument.
-//
-// Nur node:-Module. Reine Funktionen sind exportiert und getestet
-// (tests/app-server*.test.mjs); der CLI-Einstieg laeuft nur bei Direktaufruf.
+// Zentraler Eingang fuer App-Shell, Demo und Bestandsdienste je Mandant.
+// Die Adresse bestimmt den Mandanten, der Proxy liefert die Identitaet.
+// Ohne Proxy ist der Start nur im ausdruecklichen lokalen Modus moeglich.
 import http from "node:http";
-import { readFile, realpath, stat } from "node:fs/promises";
+import { behandleAdmin } from "./admin-api.mjs";
+import { lstat, readFile, readdir, realpath, stat } from "node:fs/promises";
 import { isIP } from "node:net";
 import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { erstelleBestandsDienst, heifConvert } from "./bestand-dienst.mjs";
-import { abgelehnt, erlaubteOrigins, inhaltsEtag, innerhalb, MIME, nichtGefunden, sendeDatei, SHELL, statikErlaubt, statischeBestandsquelle, statischeMethodeErlaubt, statischeSegmente } from "./server-hilfen.mjs";
-import { physisch, pruefeDatenort } from "./tools/lib/datenort.mjs";
-import { ERLAUBTE_ENDUNGEN, MAX_UPLOAD_BYTES } from "./upload-regeln.mjs";
+import { abgelehnt, erlaubteOrigins, inhaltsEtag, innerhalb, MIME, nichtGefunden, sendeDatei, sendeJson, SHELL, statikErlaubt, istBestandsstatik, statischeMethodeErlaubt, statischeSegmente } from "./server-hilfen.mjs";
+import { datenortWurzel, mandantenOrdner, physisch, pruefeDatenort, zugangOrdner } from "./tools/lib/datenort.mjs";
+import { MAX_UPLOAD_BYTES } from "./upload-regeln.mjs";
+
+import { bestandOrte } from "./tools/lib/bestand-orte.mjs";
+import { ermittleIdentitaet, normalisiereIp, zerlegeAdresse } from "./zugang/eingang.mjs";
+import { erlaubteMandanten, istAdmin, pruefe } from "./zugang/zugang.mjs";
+import { erstelleZugangsAblage } from "./zugang/zugang-ablage.mjs";
+
+import { erstelleSicherheitsprotokoll } from "./zugang/sicherheit.mjs";
+import { istMandantenKennung } from "./zugang/kennung.mjs";
 
 export { bereinigeDateiname, hauptbildIn, HEIC_TIMEOUT_MS, heifConvert, jpegNameFuer, kandidatenName, legeAbOhneUeberschreiben, listeBelege, schreibeVoll } from "./bestand-dienst.mjs";
 export { erlaubteOrigins, etagPasst, statikErlaubt } from "./server-hilfen.mjs";
@@ -61,21 +34,10 @@ const BASIS_KOPFZEILEN = {
   "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
 };
 
-export function normalisiereIp(adresse) {
-  const text = String(adresse ?? "");
-  return text.toLowerCase().startsWith("::ffff:") && isIP(text.slice(7)) === 4 ? text.slice(7) : text;
-}
-
-export function pruefeZugang({ proxyIp, remoteAddress, remoteUser }) {
-  if (!proxyIp) return true;
-  if (normalisiereIp(remoteAddress) !== proxyIp) return false;
-  return typeof remoteUser === "string" && remoteUser.trim().length > 0;
-}
-
 // Erlaubte Host-Kopfzeilen (Schutz gegen DNS-Rebinding): lokal nur Loopback
 // mit Port, mit --origin nur der Host der Origin — mit und ohne Default-Port.
 export function erlaubteHosts({ origins, port }) {
-  if (!origins) return [`127.0.0.1:${port}`, `localhost:${port}`];
+  if (!origins) return [`127.0.0.1:${port}`, `localhost:${port}`, `[::1]:${port}`];
   return origins.flatMap((origin) => {
     const url = new URL(origin);
     if (url.port) return [url.host];
@@ -91,11 +53,8 @@ function originAusUrl(wert) {
   throw new Error(`--origin: ungueltige URL "${wert}"`);
 }
 
-// Inbox, Belege und Echtbestand liegen im Checkout oder, mit FINANZEN_DATEN,
-// am externen Datenort (tools/lib/datenort.mjs).
-export function parseArgs(argv, { appDir, env = process.env }) {
-  const ort = (relativ) => physisch(appDir, relativ, env);
-  const opt = { host: "127.0.0.1", port: 8000, proxyIp: null, origins: null, inbox: ort("data/inbox"), belege: ort("Belege"), daten: ort("data/master") };
+export function parseArgs(argv) {
+  const opt = { host: "127.0.0.1", port: 8000, proxyIp: null, lokal: false, origins: null };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     const gleich = arg.indexOf("=");
@@ -120,9 +79,13 @@ export function parseArgs(argv, { appDir, env = process.env }) {
     } else if (schalter === "--origin") {
       opt.origins = wert().split(",").map((o) => o.trim()).filter(Boolean).map(originAusUrl);
       if (opt.origins.length === 0) throw new Error("--origin: leer");
-    } else if (schalter === "--inbox") opt.inbox = resolve(wert());
-    else if (schalter === "--belege") opt.belege = resolve(wert());
+    } else if (arg === "--lokal") opt.lokal = true;
     else throw new Error(`Unbekannte Option ${arg}`);
+  }
+  if (!opt.proxyIp && !opt.lokal) throw new Error("Ohne --proxy-ip nur mit --lokal starten.");
+  if (opt.proxyIp && opt.lokal) throw new Error("--lokal und --proxy-ip schliessen einander aus.");
+  if (opt.lokal && opt.host !== "127.0.0.1" && opt.host !== "::1") {
+    throw new Error("--lokal darf nur auf einer Loopback-Adresse lauschen.");
   }
   return opt;
 }
@@ -158,10 +121,6 @@ export async function browserModule(appDir) {
     for (const treffer of quelle.matchAll(IMPORT_MUSTER)) merke(pfad, treffer[1] ?? treffer[2] ?? treffer[3]);
   }
   return module;
-}
-
-function quelleAus(rest) {
-  return new URLSearchParams(rest.split("?")[1] ?? "").get("quelle") === "demo" ? "demo" : "live";
 }
 
 // --- Caching der Code-Assets (Review D.2) -----------------------------------
@@ -220,45 +179,159 @@ async function liefereAppStatik(req, res, { appWurzel, module }, segmente) {
   return sendeDatei(req, res, appWurzel, segmente, segmente, { cache: "no-cache", version });
 }
 
-export function createAppServer({ appDir, inboxDir, belegeDir = physisch(appDir, "Belege"), profileDir = physisch(appDir, "data/import-profile"), demoBelegeDir = join(appDir, "data", "demo-belege"), datenDirs = { live: physisch(appDir, "data/master"), demo: join(appDir, "data", "demo") }, proxyIp = null, origins = null, maxBytes = MAX_UPLOAD_BYTES, heicKonverter = heifConvert, log = console.log }) {
+function keinZugang(res, status) {
+  res.writeHead(status, { "Content-Type": "text/html; charset=utf-8" });
+  res.end('<!doctype html><html lang="de"><meta charset="utf-8"><title>Kein Zugang</title><h1>Kein Zugang</h1></html>');
+}
+
+function mandantNichtGefunden(res, rest) {
+  if (rest === "/") return keinZugang(res, 404);
+  return abgelehnt(res, 404, "nicht-gefunden");
+}
+
+export function createAppServer({ appDir, env = process.env, proxyIp = null, lokal = false, origins = null, maxBytes = MAX_UPLOAD_BYTES, heicKonverter = heifConvert, log = console.log, jetzt = () => new Date() }) {
+  if (lokal && proxyIp) throw new Error("--lokal und --proxy-ip schliessen einander aus.");
   let appWurzel = null;
   let module = null;
   const port = () => server.address()?.port;
-  const gemeinsam = { mandant: null, origins, port, maxBytes, heicKonverter, log };
-  const dienste = {
-    live: erstelleBestandsDienst({ ...gemeinsam, art: "mandant", datenDir: datenDirs.live, inboxDir, profileDir, belegeDir }),
-    demo: erstelleBestandsDienst({
-      ...gemeinsam,
-      art: "demo",
-      datenDir: datenDirs.demo,
-      inboxDir: join(datenDirs.demo, "inbox"),
-      profileDir: join(datenDirs.demo, "import-profile"),
-      belegeDir: demoBelegeDir,
-    }),
-  };
+  const gemeinsam = { origins, port, maxBytes, heicKonverter, log };
+  const zugang = zugangOrdner(appDir, env);
+  const ablage = erstelleZugangsAblage(zugang);
+  const protokoll = erstelleSicherheitsprotokoll(join(zugang, "sicherheit.jsonl"), { jetzt, log });
+  let letzterLesefehler = -Infinity;
+  const dienste = new Map();
+  const demo = erstelleBestandsDienst({
+    ...gemeinsam, art: "demo", mandant: null,
+    datenDir: physisch(appDir, "data/demo", env),
+    belegeDir: physisch(appDir, "data/demo-belege", env),
+  });
+
+  async function mandantenDienst(mandant) {
+    const ordner = mandantenOrdner(appDir, mandant, env);
+    const datenDir = join(ordner, "master");
+    const orte = bestandOrte(appDir, datenDir, env);
+    const wurzel = await realpath(datenortWurzel(appDir, env)).catch(() => null);
+    if (!wurzel) return null;
+    const echt = join(wurzel, "mandanten", mandant);
+    if (await realpath(ordner).catch(() => null) !== echt) return null;
+    const master = await realpath(datenDir).catch(() => null);
+    if (!master || !innerhalb(echt, master) || !(await stat(master).catch(() => null))?.isDirectory()) return null;
+
+    // Die Wurzeln selbst duerfen keine Verweise in andere Ablagen sein.
+    for (const [pfad, name] of [[orte.inbox, "inbox"], [orte.profile, "import-profile"], [orte.belege, "Belege"]]) {
+      const eintrag = await lstat(pfad).catch((fehler) => {
+        if (fehler.code === "ENOENT") return null;
+        throw fehler;
+      });
+      if (eintrag && (!eintrag.isDirectory() || await realpath(pfad) !== join(echt, name))) return null;
+    }
+    if (!dienste.has(mandant)) {
+      dienste.set(mandant, erstelleBestandsDienst({
+        ...gemeinsam, art: "mandant", mandant, datenDir,
+        inboxDir: orte.inbox, profileDir: orte.profile, belegeDir: orte.belege,
+        meldeUpload: (identitaet) => protokoll.melde({ ...identitaet, ereignis: "schreiben", mandant, ergebnis: "ok", grund: "upload" }),
+      }));
+    }
+    return dienste.get(mandant);
+  }
 
   async function behandle(req, res) {
     for (const [k, v] of Object.entries(BASIS_KOPFZEILEN)) res.setHeader(k, v);
     const host = String(req.headers.host ?? "").toLowerCase();
-    const hostOk = erlaubteHosts({ origins, port: port() }).includes(host);
-    if (!hostOk || !pruefeZugang({ proxyIp, remoteAddress: req.socket.remoteAddress, remoteUser: req.headers["remote-user"] })) {
+    const identitaet = ermittleIdentitaet(req, { proxyIp, lokal });
+    if (!identitaet || !erlaubteHosts({ origins, port: port() }).includes(host)) {
       res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
       res.end("Zugriff verweigert\n");
       return;
     }
+    const fragezeichen = req.url.indexOf("?");
+    const rohPfad = fragezeichen < 0 ? req.url : req.url.slice(0, fragezeichen);
+    const query = fragezeichen < 0 ? "" : req.url.slice(fragezeichen);
+    const adresse = zerlegeAdresse(rohPfad);
+    if (adresse.bereich === "ungueltig") return nichtGefunden(res);
+    const gelesen = await ablage.lies();
+    let daten = gelesen.daten;
+    if (gelesen.fehler) {
+      const zeit = jetzt().getTime();
+      if (zeit - letzterLesefehler >= 60_000) {
+        letzterLesefehler = zeit;
+        await protokoll.melde({ ereignis: "zugang-unlesbar", weg: identitaet.weg, ergebnis: "abgewiesen" });
+      }
+      if (!lokal) {
+        if (adresse.bereich === "wurzel") return keinZugang(res, 403);
+        return mandantNichtGefunden(res, adresse.rest);
+      }
+      // Ohne lesbare Zugangsdateien hat nur der ausdruecklich lokale Modus
+      // Zugriff. Seine Liste stammt dann aus den vorhandenen Mandantenordnern.
+      const ordner = await readdir(join(datenortWurzel(appDir, env), "mandanten"), { withFileTypes: true }).catch(() => []);
+      daten = {
+        zugang: { format: 1, benutzer: [] },
+        mandanten: { format: 1, mandanten: ordner.filter((e) => e.isDirectory() && istMandantenKennung(e.name)).map((e) => ({ id: e.name, name: e.name })) },
+      };
+    }
+    if (adresse.bereich === "wurzel") {
+      const erster = erlaubteMandanten(identitaet, daten)[0];
+      if (!erster) return keinZugang(res, 403);
+      res.writeHead(302, { Location: `/m/${erster.id}/` });
+      return res.end();
+    }
+
+    let dienst = demo;
+    let kontext;
+    if (adresse.bereich === "mandant") {
+      const mandant = adresse.mandant;
+      const recht = req.method === "PUT" || req.method === "POST" ? "schreiben" : "lesen";
+      const erlaubnis = pruefe({ identitaet, mandant, recht }, daten);
+      dienst = erlaubnis.ok ? await mandantenDienst(mandant) : null;
+      if (!dienst) {
+        await protokoll.melde({
+          ...identitaet, ereignis: "abgewiesen", mandant, ergebnis: "abgewiesen",
+          grund: erlaubnis.ok ? "unbekannter-mandant" : erlaubnis.detail,
+        });
+        return mandantNichtGefunden(res, adresse.rest);
+      }
+      kontext = erlaubnis.kontext;
+      await protokoll.melde({ ...identitaet, ereignis: "mandant-geoeffnet", mandant, ergebnis: "ok" });
+    }
+    if (adresse.rest === "/api/ich" && req.method === "GET") {
+      const benutzer = daten.zugang.benutzer.find((b) => b.name === identitaet.benutzer);
+      return sendeJson(res, 200, {
+        benutzer: identitaet.benutzer,
+        anzeigename: benutzer?.anzeigename ?? (lokal ? "Lokal" : null),
+        admin: istAdmin(identitaet, daten),
+        mandanten: erlaubteMandanten(identitaet, daten),
+      }, { "Cache-Control": "no-store" });
+    }
+    if (adresse.bereich === "mandant" && adresse.rest === "/api/protokoll" && req.method === "GET") {
+      const tage = Number(new URLSearchParams(query).get("tage") ?? 30);
+      if (!Number.isInteger(tage) || tage < 1 || tage > 365) return abgelehnt(res, 400, "tage-ungueltig");
+      const zeilen = await protokoll.lies({ seitTagen: tage, mandant: kontext.mandant });
+      return sendeJson(res, 200, { zeilen });
+    }
+    if (adresse.bereich === "admin") {
+      if (!istAdmin(identitaet, daten)) {
+        await protokoll.melde({ ...identitaet, ereignis: "abgewiesen", ergebnis: "abgewiesen", grund: "kein-admin" });
+        return mandantNichtGefunden(res, adresse.rest);
+      }
+      if (adresse.rest === "/api" || adresse.rest.startsWith("/api/")) {
+        return behandleAdmin(req, res, adresse.rest + query, { identitaet, ablage, protokoll, origins, port });
+      }
+    }
+
+    if (adresse.rest === "/" && !rohPfad.endsWith("/")) {
+      res.writeHead(302, { Location: rohPfad + "/" + query });
+      return res.end();
+    }
     appWurzel ??= await realpath(appDir);
     // Einmal je Serverstart: ein Deploy startet den Dienst neu.
     module ??= await browserModule(appWurzel);
-    const rest = req.url;
-    const rohPfad = rest.split("?")[0];
-    const kontext = { schreiben: true, module, appWurzel };
-    if (rohPfad === "/api" || rohPfad.startsWith("/api/")) {
-      return dienste[quelleAus(rest)].behandle(req, res, rest, kontext);
-    }
+    const rest = adresse.rest + query;
     const segmente = statischeSegmente(rest);
-    const quelle = segmente && statischeBestandsquelle(segmente);
-    if (quelle) return dienste[quelle].behandle(req, res, rest, kontext);
-    return liefereAppStatik(req, res, kontext, segmente);
+    const optionen = { kontext, module, appWurzel };
+    if (rest.startsWith("/api/") || adresse.rest === "/api" || (segmente && istBestandsstatik(segmente))) {
+      return dienst.behandle(req, res, rest, optionen);
+    }
+    return liefereAppStatik(req, res, optionen, segmente);
   }
 
   const server = http.createServer((req, res) => {
@@ -278,14 +351,14 @@ function main() {
   let opt;
   let ort;
   try {
+    opt = parseArgs(process.argv.slice(2));
     ort = pruefeDatenort(appDir);
-    opt = parseArgs(process.argv.slice(2), { appDir });
   } catch (fehler) {
     console.error(fehler.message);
-    console.error("Aufruf: node app/server.mjs [--host <adresse>] [--port <zahl>] [--proxy-ip <ip>] [--origin <url>[,<url>]] [--inbox <pfad>] [--belege <pfad>]");
+    console.error("Aufruf: node app/server.mjs [--host <adresse>] [--port <zahl>] (--proxy-ip <ip> | --lokal) [--origin <url>[,<url>]]");
     process.exit(2);
   }
-  const server = createAppServer({ appDir, inboxDir: opt.inbox, belegeDir: opt.belege, datenDirs: { live: opt.daten, demo: join(appDir, "data", "demo") }, proxyIp: opt.proxyIp, origins: opt.origins });
+  const server = createAppServer({ appDir, proxyIp: opt.proxyIp, lokal: opt.lokal, origins: opt.origins });
   server.on("error", (fehler) => {
     if (fehler.code === "EADDRINUSE") console.error(`Port ${opt.port} auf ${opt.host} ist bereits belegt — anderen Port mit --port waehlen.`);
     else if (fehler.code === "EACCES") console.error(`Keine Berechtigung fuer ${opt.host}:${opt.port}.`);
@@ -295,7 +368,6 @@ function main() {
   server.listen(opt.port, opt.host, () => {
     const { port } = server.address();
     console.log(`App-Server fuer ${appDir}, ${ort}`);
-    console.log(`Inbox: ${opt.inbox} (Endungen: ${ERLAUBTE_ENDUNGEN.join(", ")})`);
     console.log(opt.proxyIp ? `Betriebsmodus: nur Anfragen von ${opt.proxyIp} mit Remote-User` : "Lokaler Modus (ohne Proxy-Pruefung)");
     console.log(`Erlaubte Origins: ${erlaubteOrigins({ origins: opt.origins, port }).join(", ")}`);
     console.log(`Erlaubte Hosts: ${erlaubteHosts({ origins: opt.origins, port }).join(", ")}`);

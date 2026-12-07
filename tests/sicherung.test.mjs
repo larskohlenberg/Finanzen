@@ -12,6 +12,7 @@ import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { createAppServer } from "../app/server.mjs";
+import { legeDatenortAn } from "./hilfe-datenort.mjs";
 import { einrichten } from "../app/tools/lib/generationen.mjs";
 
 const lauf = promisify(execFile);
@@ -19,17 +20,15 @@ const demo = fileURLToPath(new URL("../app/data/demo/", import.meta.url));
 const pruefer = fileURLToPath(new URL("../app/tools/sicherung-pruefen.mjs", import.meta.url));
 const validator = fileURLToPath(new URL("../app/tools/validator.mjs", import.meta.url));
 
-let wurzel, appDir, orte;
+let wurzel, appDir, orte, datenort;
 
 before(async () => {
   wurzel = await mkdtemp(join(tmpdir(), "sicherung-"));
   appDir = join(wurzel, "app");
-  orte = {
-    inbox: join(appDir, "data", "inbox"),
-    profile: join(appDir, "data", "import-profile"),
-    belege: join(appDir, "Belege"),
-    master: join(appDir, "data", "master"),
-  };
+  datenort = await legeDatenortAn({ mitDemoKopie: false });
+  orte = datenort.orte["MND-001"];
+  await mkdir(appDir);
+  await rm(orte.master, { recursive: true });
   await mkdir(join(orte.inbox, "processed"), { recursive: true });
   await mkdir(orte.profile, { recursive: true });
   await mkdir(join(orte.belege, "Konten", "KTO-001_Giro", "2026"), { recursive: true });
@@ -42,11 +41,14 @@ before(async () => {
   // Bestand mit Generationen: data/master -> master.gen/aktuell (ADR 0035).
   const quelle = join(wurzel, "quelle");
   await cp(demo, quelle, { recursive: true });
-  await einrichten(join(appDir, "data", "master.gen"), quelle);
+  await einrichten(join(orte.master, "..", "master.gen"), quelle);
   await symlink(join("master.gen", "aktuell"), orte.master);
 });
 
-after(() => rm(wurzel, { recursive: true, force: true }));
+after(async () => {
+  await datenort.aufraeumen();
+  await rm(wurzel, { recursive: true, force: true });
+});
 
 function hole(port, pfad) {
   return new Promise((resolve, reject) => {
@@ -60,12 +62,11 @@ function hole(port, pfad) {
 
 async function sicherungHolen() {
   const server = createAppServer({
-    appDir, inboxDir: orte.inbox, belegeDir: orte.belege, profileDir: orte.profile,
-    datenDirs: { live: orte.master, demo }, log: () => {},
+    appDir, env: datenort.env, lokal: true, log: () => {},
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   try {
-    const antwort = await hole(server.address().port, "/api/export/komplett");
+    const antwort = await hole(server.address().port, "/m/MND-001/api/export/komplett");
     assert.equal(antwort.status, 200);
     const datei = join(wurzel, `sicherung-${Date.now()}.zip`);
     await writeFile(datei, antwort.body);
@@ -108,7 +109,7 @@ test("Restore-Probe: auspacken als Datenort, Validator gruen, Dateien byte-gleic
   assert.equal(await readFile(join(ziel, "Belege", "Konten", "KTO-001_Giro", "2026", "Auszug_2026-01.pdf"), "utf8"), "%PDF-Auszug");
   assert.equal(await readFile(join(ziel, "master", "konten.json"), "utf8"), await readFile(join(demo, "konten.json"), "utf8"));
   await assert.rejects(readFile(join(ziel, "master", "buchungen.csv")), /ENOENT/);
-  const v = await lauf(process.execPath, [validator, "data/master"], { env: { ...process.env, FINANZEN_DATEN: ziel } });
+  const v = await lauf(process.execPath, [validator, join(ziel, "master")]);
   assert.match(v.stdout, /validation passed/);
   // Ein zweites Auspacken ueberschreibt nichts.
   await assert.rejects(lauf(process.execPath, [pruefer, datei, `--auspacken=${ziel}`]), /nicht leer/);

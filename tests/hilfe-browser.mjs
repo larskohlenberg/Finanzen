@@ -40,7 +40,12 @@ const FRIST_MS = 20000;
 export async function starteBrowser({ chrome = findeChrome(), breite = 1280, hoehe = 900 } = {}) {
   // Erst hier laden: ohne npm install laufen die uebrigen Tests trotzdem.
   const { chromium } = await import("playwright-core");
-  const browser = await chromium.launch({ executablePath: chrome, args: ["--no-sandbox", "--disable-gpu"] });
+  const einzelprozess = process.env.FINANZEN_BROWSER_EINZELPROZESS === "1";
+  const launch = () => chromium.launch({
+    executablePath: chrome,
+    args: ["--no-sandbox", "--disable-gpu", ...(einzelprozess ? ["--single-process"] : [])],
+  });
+  let browser = await launch();
   const fehler = [];
   const ersetzungen = new Map();
   let context;
@@ -89,7 +94,12 @@ export async function starteBrowser({ chrome = findeChrome(), breite = 1280, hoe
 
   // Ein Kontext je Geraeteart: isMobile laesst sich nur beim Anlegen setzen.
   async function neueSeite({ width, height, mobil }) {
-    await context?.close();
+    if (context && einzelprozess) {
+      // Im macOS-Sandboxmodus beendet das Schliessen des letzten Kontexts
+      // den Chromium-Prozess. Fuer einen frischen Viewport neu starten.
+      await browser.close();
+      browser = await launch();
+    } else await context?.close();
     context = await browser.newContext({ viewport: { width, height }, isMobile: mobil, hasTouch: mobil, deviceScaleFactor: 1 });
     context.setDefaultTimeout(FRIST_MS);
     await context.route("**/*", (route) => {

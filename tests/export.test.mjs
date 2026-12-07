@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { crc32 } from "node:zlib";
 import { betragDe, buchungenCsv, dosZeit, exportDateiname, exportEintraege, sammleOrdner, zipGroesse, zipTeile } from "../app/export.mjs";
 import { createAppServer } from "../app/server.mjs";
+import { legeDatenortAn } from "./hilfe-datenort.mjs";
 
 // Minimaler Leser fuer stored-ZIPs: geht das zentrale Verzeichnis durch und
 // prueft lokale Koepfe, Laengen und CRC.
@@ -44,13 +45,15 @@ async function sammle(gen) {
   return Buffer.concat(teile);
 }
 
+let datenort;
 let wurzel, appDir, belegeDir, datenDir, demoDir;
 
 before(async () => {
   wurzel = await mkdtemp(join(tmpdir(), "export-"));
+  datenort = await legeDatenortAn({ mitDemoKopie: false });
   appDir = join(wurzel, "app");
-  belegeDir = join(appDir, "Belege");
-  datenDir = join(appDir, "data", "master");
+  belegeDir = datenort.orte["MND-001"].belege;
+  datenDir = datenort.orte["MND-001"].master;
   demoDir = join(appDir, "data", "demo");
   await mkdir(join(belegeDir, "Steuern", "2025"), { recursive: true });
   await mkdir(join(belegeDir, ".versteckt"), { recursive: true });
@@ -74,6 +77,7 @@ before(async () => {
 });
 
 after(async () => {
+  await datenort.aufraeumen();
   await rm(wurzel, { recursive: true, force: true });
 });
 
@@ -161,7 +165,7 @@ function hole(port, path, method = "GET") {
 
 async function mitServer(fn) {
   const logs = [];
-  const server = createAppServer({ appDir, inboxDir: join(appDir, "data", "inbox"), log: (z) => logs.push(z) });
+  const server = createAppServer({ appDir, env: datenort.env, lokal: true, log: (z) => logs.push(z) });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   try {
     await fn(server.address().port, logs);
@@ -172,7 +176,7 @@ async function mitServer(fn) {
 
 test("GET /api/export/komplett: ZIP mit Belegen, Daten und CSV", async () => {
   await mitServer(async (port, logs) => {
-    const antwort = await hole(port, "/api/export/komplett");
+    const antwort = await hole(port, "/m/MND-001/api/export/komplett");
     assert.equal(antwort.status, 200);
     assert.equal(antwort.headers["content-type"], "application/zip");
     assert.equal(Number(antwort.headers["content-length"]), antwort.body.length);
@@ -187,22 +191,22 @@ test("GET /api/export/komplett: ZIP mit Belegen, Daten und CSV", async () => {
 
 test("GET /api/export/daten?quelle=demo nimmt die Demodaten", async () => {
   await mitServer(async (port) => {
-    const dateien = leseZip((await hole(port, "/api/export/daten?quelle=demo")).body);
+    const dateien = leseZip((await hole(port, "/demo/api/export/daten")).body);
     assert.deepEqual([...dateien.keys()], ["Daten/demo.json", "Daten/transaktionen.jsonl", "Daten/buchungen.csv"]);
   });
 });
 
 test("Export: unbekannte Art 404, andere Methode 405", async () => {
   await mitServer(async (port) => {
-    assert.equal((await hole(port, "/api/export/alles")).status, 404);
-    assert.equal((await hole(port, "/api/export/dokumente", "POST")).status, 405);
+    assert.equal((await hole(port, "/m/MND-001/api/export/alles")).status, 404);
+    assert.equal((await hole(port, "/m/MND-001/api/export/dokumente", "POST")).status, 405);
   });
 });
 
 test("Export-ZIP besteht unzip -t (falls vorhanden)", async (t) => {
   await mitServer(async (port) => {
     const datei = join(wurzel, "test.zip");
-    await writeFile(datei, (await hole(port, "/api/export/komplett")).body);
+    await writeFile(datei, (await hole(port, "/m/MND-001/api/export/komplett")).body);
     const ergebnis = await new Promise((resolve) => execFile("unzip", ["-t", datei], (fehler, stdout) => resolve({ fehler, stdout })));
     if (ergebnis.fehler?.code === "ENOENT") return t.skip("unzip nicht installiert");
     assert.equal(ergebnis.fehler, null, ergebnis.stdout);

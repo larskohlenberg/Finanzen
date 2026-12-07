@@ -132,3 +132,12 @@ test("Termine: Reiter und Regelzahlung adressierbar, alte Regelzahlungs-Links bl
   assert.deepEqual(parseRoute("#/regelzahlungen"), { view: "termine", termineTab: "regelzahlungen" });
   assert.deepEqual(parseRoute("#/regelzahlungen/RZ-007"), { view: "termine", termineTab: "regelzahlungen", selectedRegelzahlungId: "RZ-007" });
 });
+
+test("Verwaltung: Benutzer- und Mandantenauswahl sind adressierbar", () => {
+  assert.equal(routeFromState({ view: "admin", adminAuswahl: null }), "#/admin");
+  assert.equal(routeFromState({ view: "admin", adminAuswahl: { art: "benutzer", id: "eltern" } }), "#/admin?benutzer=eltern");
+  assert.equal(routeFromState({ view: "admin", adminAuswahl: { art: "mandant", id: "MND-002" } }), "#/admin?mandant=MND-002");
+  assert.deepEqual(parseRoute("#/admin?benutzer=eltern"), { view: "admin", adminAuswahl: { art: "benutzer", id: "eltern" } });
+  assert.deepEqual(parseRoute("#/admin?mandant=MND-002"), { view: "admin", adminAuswahl: { art: "mandant", id: "MND-002" } });
+  assert.deepEqual(parseRoute("#/admin"), { view: "admin", adminAuswahl: null });
+});

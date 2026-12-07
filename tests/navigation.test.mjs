@@ -81,6 +81,9 @@ test("aktiveFilter listet sichtbare Chips, Zeitfilter als einer", () => {
 test("Zurueck: Detail oder anderer Pfad = neuer Eintrag, nur Filter = ersetzen", () => {
   assert.equal(neuerVerlaufseintrag("#/transaktionen", "#/transaktionen/TX-1"), true);
   assert.equal(neuerVerlaufseintrag("#/transaktionen", "#/transaktionen?status=offen"), false);
+  // Verwaltung: die Auswahl in der Query ist ein eigener Ort.
+  assert.equal(neuerVerlaufseintrag("#/admin", "#/admin?benutzer=eltern"), true);
+  assert.equal(neuerVerlaufseintrag("#/admin?benutzer=eltern", "#/admin?benutzer=eltern"), false);
   assert.equal(neuerVerlaufseintrag("#/transaktionen?status=offen", "#/transaktionen?konto=K"), false);
   assert.equal(neuerVerlaufseintrag("#/uebersicht", "#/transaktionen"), true);
   assert.equal(neuerVerlaufseintrag("#/plan-ist", "#/plan-ist"), false);

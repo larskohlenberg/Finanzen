@@ -49,5 +49,6 @@ const BEHALTEN = ["view", "masterSection", "vermoegenTab", "vorsorgeTab", "termi
 export function hashNachModuswechsel(hash) {
   if (!String(hash ?? "").replace(/^#\/?/, "")) return "";
   const route = parseRoute(hash);
+  if (route.view === "admin") return "";
   return routeFromState(Object.fromEntries(BEHALTEN.filter((k) => route[k] !== undefined).map((k) => [k, route[k]])));
 }

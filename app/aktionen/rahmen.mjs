@@ -61,6 +61,10 @@ function applySetting(setting, value) {
   ablauf.render();
 }
 
+export function wechsleMandant(control) {
+  applySetting("mandant", control.value);
+}
+
 export const aktionen = {
   "schnellsuche-ziel": (element) => ablauf.springeZu(element.dataset.route, element.dataset.zielView),
   "dokument-oeffnen": (element) => {

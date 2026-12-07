@@ -108,6 +108,7 @@ export const TABBAR_VIEWS = ["overview", "transactions", "liquiditaet", "vermoeg
 
 export const state = {
   view: "overview",
+  adminAuswahl: null,
   uiError: null,
   lang: localStorage.getItem(storageKeys.lang) || "de",
   theme: localStorage.getItem(storageKeys.theme) || "system",

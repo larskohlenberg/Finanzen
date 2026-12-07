@@ -137,4 +137,5 @@ test("hashNachModuswechsel: Auswahl faellt weg, die Seite bleibt", () => {
   assert.equal(hashNachModuswechsel("#/konten/KTO-001"), "#/vermoegen/konten", "altes Konto-Detail liegt unter Vermoegen");
   assert.equal(hashNachModuswechsel("#/uebersicht"), "#/uebersicht");
   assert.equal(hashNachModuswechsel(""), "");
+  assert.equal(hashNachModuswechsel("#/admin?benutzer=eltern"), "", "Verwaltungsauswahl gilt nicht fuer einen Bestand");
 });

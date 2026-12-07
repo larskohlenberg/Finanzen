@@ -63,9 +63,24 @@ export const rahmen = {
   nextActionCopiedTimer: null,
 };
 
+function renderMandantenwahl(ort) {
+  const mandanten = state.ich.mandanten ?? [];
+  if (mandanten.length <= 1) return "";
+  const aktiv = state.dataMode === "live" ? state.mandant : null;
+  const id = `mandantenwahl-${ort}`;
+  return `<div class="mandantenwahl filter-field">
+    <label for="${id}">${escapeHtml(t("chrome.mandant"))}</label>
+    <select id="${id}" data-setting="mandant">
+      ${aktiv ? "" : `<option value="" selected disabled>${escapeHtml(t("chrome.mandantWaehlen"))}</option>`}
+      ${[...mandanten].sort((a, b) => a.name.localeCompare(b.name, state.lang)).map((m) =>
+        `<option value="${escapeHtml(m.id)}"${m.id === aktiv ? " selected" : ""}>${escapeHtml(m.name)}</option>`).join("")}
+    </select>
+  </div>`;
+}
+
 export function renderSidebar() {
   return `
-    <aside class="sidebar">
+    <aside class="sidebar${state.dataMode === "admin" ? " sidebar-admin" : ""}">
       <div class="brand">
         <div class="brand-mark">FM</div>
         <div class="brand-copy">
@@ -75,6 +90,7 @@ export function renderSidebar() {
           ${state.sidebarCollapsed ? iconSvg("chevronRight") : iconSvg("chevronLeft")}
         </button>
       </div>
+      ${renderMandantenwahl("sidebar")}
       <nav class="nav" aria-label="${escapeHtml(t("chrome.mainNav"))}">
         ${(state.dataMode === "admin" ? [] : navItems)
           .map(([view, labelKey, icon]) => `
@@ -89,7 +105,7 @@ export function renderSidebar() {
         <div class="sidebar-meta">
           <span>${escapeHtml(t("chrome.workState"))}</span>
           <strong>${escapeHtml(t(state.dataMode === "demo" ? "chrome.releaseStateDemo" : "chrome.releaseStateLive"))}</strong>
-          ${state.mandant ? `<span>${escapeHtml(t("chrome.mandant"))} · ${escapeHtml(state.ich.mandanten?.find((m) => m.id === state.mandant)?.name ?? state.mandant)}</span>` : ""}
+          ${state.mandant && state.ich.mandanten?.length === 1 ? `<span>${escapeHtml(t("chrome.mandant"))} · ${escapeHtml(state.ich.mandanten[0].name)}</span>` : ""}
           ${renderVersion()}
         </div>
         ${renderAbmelden()}
@@ -131,6 +147,7 @@ export function renderTabbar() {
     <nav class="tabbar" aria-label="${escapeHtml(t("chrome.mobileNav"))}">
       ${state.moreMenuOpen ? `
         <div class="tabbar-more-menu">
+          ${renderMandantenwahl("mobil")}
           ${secondary
             .map(([view, labelKey, icon]) => `
               <button class="tabbar-more-item ${state.view === view ? "active" : ""}" data-view="${view}"${state.view === view ? ' aria-current="page"' : ""}>
@@ -217,7 +234,6 @@ function renderSettingsMenu() {
             ...(mandanten.length ? [["live", t("chrome.liveDataShort"), state.dataMode === "live"]] : []),
             ["demo", t("chrome.demoDataShort"), state.dataMode === "demo"],
           ])}
-          ${mandanten.length > 1 ? gruppe("mandant", t("chrome.mandant"), mandanten.map((m) => [escapeHtml(m.id), m.name, m.id === state.mandant])) : ""}
           ${gruppe("lang", t("chrome.language"), [["de", "Deutsch", state.lang === "de"], ["en", "English", state.lang === "en"]])}
           ${gruppe("theme", t("chrome.appearance"), [["system", t("chrome.themeSystem"), state.theme === "system"], ["light", t("chrome.themeLight"), state.theme === "light"], ["dark", t("chrome.themeDark"), state.theme === "dark"]])}
         </div>` : ""}

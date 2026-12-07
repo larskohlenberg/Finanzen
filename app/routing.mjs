@@ -30,6 +30,10 @@ export const TERMINE_TABS = ["regelzahlungen", "fristen"];
 
 // Zustand -> Hash. Auswahl hat Vorrang, damit ein geöffnetes Detail teilbar ist.
 export function routeFromState(state) {
+  if (state.view === "admin") {
+    const auswahl = state.adminAuswahl;
+    return auswahl ? `#/admin?${auswahl.art}=${encodeURIComponent(auswahl.id)}` : "#/admin";
+  }
   if (state.view === "transactions") return buchungenRoute(state);
   // Dokumente: Datei oder Ordner unter Belege/.
   if (state.view === "belege") return dokumentRoute(state.diffusor ? "" : state.selectedBeleg);
@@ -126,6 +130,13 @@ export function parseRoute(hash) {
   const clean = pfad.replace(/^#\/?/, "").replace(/\/+$/, "");
   if (!clean) return { view: "overview" };
   const [head, ...rest] = clean.split("/");
+  if (head === "admin") {
+    const parameter = new URLSearchParams(query);
+    const benutzer = parameter.get("benutzer");
+    const mandant = parameter.get("mandant");
+    const adminAuswahl = benutzer ? { art: "benutzer", id: benutzer } : mandant ? { art: "mandant", id: mandant } : null;
+    return { view: "admin", adminAuswahl };
+  }
   let tail;
   try {
     tail = rest.length ? decodeURIComponent(rest.join("/")) : "";

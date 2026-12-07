@@ -19,7 +19,7 @@ import { AKTIVITAETS_EREIGNISSE, PRUEF_INTERVALL_MS, erstelleSitzungswaechter, l
 import { erstelleStandWaechter } from "./stand-wechsel.mjs";
 import { oeffneSzenario, snapshotState, restoreState, commitNavigation, applyRoute } from "./verlauf.mjs";
 import { ladeVersion } from "./version.mjs";
-import { ladeVerwaltung, renderVerwaltung, verwaltungAendern, verwaltungEintragen, verwaltungEntfernen } from "./views/admin.mjs";
+import { ladeVerwaltung, renderVerwaltung, verwaltungAendern, verwaltungEintragen, verwaltungFilter, verwaltungHinzufuegen, verwaltungKlick } from "./views/admin.mjs";
 import { renderZugaenge } from "./views/zugaenge.mjs";
 import { renderBelege, belegeBeiBedarfLaden, setBelegeSuche, setBelegeZwillinge } from "./views/belege.mjs";
 import { renderLiquiditaet } from "./views/liquiditaet.mjs";
@@ -33,7 +33,7 @@ import { renderUpload, dateienEinreihen, inboxBeiBedarfLaden } from "./views/upl
 import { setWertstaendeFilter, toggleWertstaendeSort } from "./views/vermoegen-wertstaende.mjs";
 import { renderVermoegen } from "./views/vermoegen.mjs";
 import { renderVorsorge } from "./views/vorsorge.mjs";
-import { aktionen as rahmenAktionen } from "./aktionen/rahmen.mjs";
+import { aktionen as rahmenAktionen, wechsleMandant } from "./aktionen/rahmen.mjs";
 import { aktionen as dokumentAktionen } from "./aktionen/dokumente.mjs";
 import { aktionen as stammdatenAktionen } from "./aktionen/stammdaten.mjs";
 import { aktionen as buchungsAktionen } from "./aktionen/transaktionen.mjs";
@@ -53,7 +53,7 @@ if (state.dataMode === "demo" && !state.heute) state.heute = DEMO_STICHTAG;
 
 // Die ausgelagerten Teile (verlauf.mjs, rahmen.mjs, aktionen/*) zeichnen,
 // melden Fehler und pruefen den Stand ueber ablauf.mjs.
-Object.assign(ablauf, { render, setUiError, pruefeStand });
+Object.assign(ablauf, { render, setUiError, pruefeStand, navigiere: () => commitNavigation() });
 
 function applyTheme() {
   const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -423,6 +423,11 @@ function verarbeiteEingabe(event) {
     state.datumEingabe = { name: datumFeld.dataset.datumFeld, text: datumFeld.value, ungueltig: false };
     return;
   }
+  const adminFilter = event.target.closest?.("input[data-admin-listenfilter]");
+  if (adminFilter) {
+    verwaltungFilter(adminFilter);
+    return;
+  }
   const such = event.target.closest?.("input[data-schnellsuche]");
   if (such) {
     state.schnellsuche = { offen: true, text: such.value, index: 0 };
@@ -561,6 +566,8 @@ beiDatenwechsel(() => {
 });
 
 app.addEventListener("change", guard((event) => {
+  const mandantWahl = event.target.closest?.("select[data-setting='mandant']");
+  if (mandantWahl) return wechsleMandant(mandantWahl);
   if (state.dataMode === "admin") return verwaltungAendern(event.target);
   const uploadInput = event.target.closest("[data-upload-input]");
   if (uploadInput) {
@@ -622,13 +629,17 @@ app.addEventListener("change", guard((event) => {
 }, setUiError, "change"));
 
 app.addEventListener("click", (event) => {
-  const knopf = event.target.closest("[data-admin-entfernen]");
-  if (knopf && state.dataMode === "admin") void verwaltungEntfernen(knopf.dataset.adminEntfernen);
+  if (state.dataMode === "admin") void verwaltungKlick(event.target);
 });
 app.addEventListener("submit", (event) => {
-  if (state.dataMode !== "admin" || !event.target.matches("[data-admin-eintragen]")) return;
-  event.preventDefault();
-  void verwaltungEintragen(event.target);
+  if (state.dataMode !== "admin") return;
+  if (event.target.matches("[data-admin-eintragen]")) {
+    event.preventDefault();
+    void verwaltungEintragen(event.target);
+  } else if (event.target.matches("[data-admin-hinzufuegen]")) {
+    event.preventDefault();
+    void verwaltungHinzufuegen(event.target);
+  }
 });
 
 // Upload: Drop-Zone hebt sich beim Darueberziehen hervor (Klasse direkt am

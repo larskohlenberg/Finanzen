@@ -35,6 +35,12 @@ export function zielBeimBestandswechsel({ setting, value, dataMode, mandant, man
   return `/m/${ziel.id}/${neuerHash}`;
 }
 
+// Rueckweg aus der Verwaltung: zum zuletzt genutzten erlaubten Mandanten,
+// sonst zum ersten; ohne Mandantenrecht (reiner Admin) in die Demo.
+export function zielAusVerwaltung({ mandanten, zuletzt }) {
+  return zielBeimBestandswechsel({ setting: "data-mode", value: "live", dataMode: "admin", mandant: null, mandanten, zuletzt, hash: "" }) ?? "/demo/";
+}
+
 // Nach dem Wechsel zwischen Echt und Demo: dieselbe Seite und derselbe Reiter,
 // aber ohne ausgewaehlten Datensatz, Filter oder Dokument; die gehoeren zum
 // anderen Bestand.

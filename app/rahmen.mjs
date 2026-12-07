@@ -3,8 +3,8 @@
 // Statuschips und Einstellungsmenue, Banner fuer Validierung und Fehler.
 // rahmen haelt, was nur der Rahmen kennt (Version, Sitzungskonfiguration).
 import { renderErrorPanel } from "./error.mjs";
-import { data, state, navItems, TABBAR_VIEWS, t, tf, escapeHtml, datenVersion } from "./runtime.mjs";
-import { DEMO_STICHTAG } from "./demo-modus.mjs";
+import { data, state, navItems, TABBAR_VIEWS, t, tf, escapeHtml, datenVersion, storageKeys } from "./runtime.mjs";
+import { DEMO_STICHTAG, zielAusVerwaltung } from "./demo-modus.mjs";
 import { formatDate } from "./komponenten.mjs";
 import { routeFromState } from "./routing.mjs";
 import { suchIndex, suche } from "./schnellsuche.mjs";
@@ -182,6 +182,7 @@ export function renderTopbar() {
         ${renderNextActionButton(kopf?.aktionen ?? [])}
       </div>`}
       ${state.ich.admin && !adminModus ? `<a href="/admin/" class="chip neutral linkish">${escapeHtml(t("chrome.verwaltung"))}</a>` : ""}
+      ${adminModus ? `<a href="${escapeHtml(zielAusVerwaltung({ mandanten: state.ich.mandanten ?? [], zuletzt: localStorage.getItem(storageKeys.mandant) }))}" class="chip neutral linkish">${escapeHtml(t("chrome.zurApp"))}</a>` : ""}
       ${adminModus ? "" : renderSchnellsuche()}
       ${renderDiffusorSchalter()}
       ${renderSettingsMenu()}

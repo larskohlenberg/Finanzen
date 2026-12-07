@@ -23,6 +23,10 @@ const ECHTE_KONTEXTE = new WeakSet();
 const RECHTE = ["lesen", "schreiben"];
 const NAME_MUSTER = /^[A-Za-z0-9._@-]{1,100}$/;
 
+// Anzeigename von Benutzern und Mandanten: 1 bis 60 Zeichen, nicht nur Leerraum.
+/** @param {unknown} t */
+const istAnzeigename = (t) => typeof t === "string" && t.trim() !== "" && t.length <= 60;
+
 /** @param {unknown} r */
 const istRecht = (r) => r === "lesen" || r === "schreiben";
 /** @param {Identitaet} identitaet */
@@ -46,22 +50,31 @@ export function pruefeZugangsdaten(daten) {
   if (!zugang || zugang.format !== 1) fehler.push("zugang.json: Format muss 1 sein");
   if (!mand || mand.format !== 1) fehler.push("mandanten.json: Format muss 1 sein");
   const ids = new Set();
-  if (Array.isArray(mand?.mandanten)) {
+  if (!Array.isArray(mand?.mandanten)) fehler.push("mandanten.json: mandanten muss eine Liste sein");
+  else {
     for (const m of mand.mandanten) {
+      if (!istAnzeigename(m?.name)) fehler.push(`mandanten.json: Name von ${m?.id} muss 1 bis 60 Zeichen haben`);
       if (!istMandantenKennung(m?.id)) fehler.push(`mandanten.json: ungueltige Kennung "${m?.id}"`);
       else if (ids.has(m.id)) fehler.push(`mandanten.json: doppelte Kennung ${m.id}`);
       else ids.add(m.id);
     }
   }
-  if (!Array.isArray(zugang?.benutzer)) return fehler;
+  if (!Array.isArray(zugang?.benutzer)) {
+    fehler.push("zugang.json: benutzer muss eine Liste sein", "zugang.json: es gibt keinen Admin");
+    return fehler;
+  }
   const namen = new Set();
   for (const b of zugang.benutzer) {
     if (typeof b?.name !== "string" || !NAME_MUSTER.test(b.name)) fehler.push(`zugang.json: ungueltiger Benutzername "${b?.name}"`);
     else if (namen.has(b.name)) fehler.push(`zugang.json: doppelter Benutzername ${b.name}`);
     else namen.add(b.name);
-    if (typeof b?.anzeigename !== "string" || b.anzeigename.length < 1 || b.anzeigename.length > 60) fehler.push(`zugang.json: Anzeigename von ${b?.name} muss 1 bis 60 Zeichen haben`);
+    if (!istAnzeigename(b?.anzeigename)) fehler.push(`zugang.json: Anzeigename von ${b?.name} muss 1 bis 60 Zeichen haben`);
     if (typeof b?.admin !== "boolean") fehler.push(`zugang.json: admin von ${b?.name} muss wahr oder falsch sein`);
-    for (const [id, recht] of Object.entries(b?.rechte ?? {})) {
+    if (typeof b?.rechte !== "object" || b.rechte === null || Array.isArray(b.rechte)) {
+      fehler.push(`zugang.json: rechte von ${b?.name} muss ein Objekt sein`);
+      continue;
+    }
+    for (const [id, recht] of Object.entries(b.rechte)) {
       if (!istMandantenKennung(id)) fehler.push(`zugang.json: ${b.name} hat Recht auf ungueltige Kennung "${id}"`);
       else if (!ids.has(id)) fehler.push(`zugang.json: ${b.name} hat Recht auf unbekannten Mandanten ${id}`);
       if (!istRecht(recht)) fehler.push(`zugang.json: ${b.name} hat unbekannte Rechtestufe "${recht}" auf ${id}`);
@@ -153,7 +166,7 @@ export function entferneBenutzer(daten, name) {
 
 /** @param {Daten} daten @param {string} id @param {string} name @returns {Daten} */
 export function benenneMandant(daten, id, name) {
-  if (typeof name !== "string" || name.trim() === "" || name.length > 100) throw new ZugangFehler("Der Name des Mandanten muss 1 bis 100 Zeichen haben");
+  if (!istAnzeigename(name)) throw new ZugangFehler("Der Name des Mandanten muss 1 bis 60 Zeichen haben");
   const neu = structuredClone(daten);
   const m = neu.mandanten.mandanten.find((x) => x.id === id);
   if (!m) throw new ZugangFehler(`Unbekannter Mandant ${id}`);

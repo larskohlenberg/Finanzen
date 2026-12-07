@@ -22,7 +22,7 @@ test("Matrix pruefe", () => {
   assert.equal(f("eigentuemer", "MND-002", "schreiben").ok, true);
   assert.deepEqual(f("mitglied", "MND-002", "lesen"), nf("kein-recht"));
   assert.deepEqual(f("eltern", "MND-002", "schreiben"), nf("nur-lesen"));
-  assert.equal(f("verwalter", "MND-001", "lesen").ok, false);
+  assert.deepEqual(f("verwalter", "MND-001", "lesen"), nf("kein-recht"));
   assert.deepEqual(f("fremd", "MND-001", "lesen"), nf("unbekannter-benutzer"));
   assert.deepEqual(f("eigentuemer", "MND-009", "lesen"), nf("unbekannter-mandant"));
 });
@@ -140,4 +140,24 @@ test("Verwaltung gibt neue Objekte zurueck und veraendert die Eingabe nicht", ()
   assert.throws(() => setzeBenutzer(daten, { name: "x", anzeigename: "X", admin: false, rechte: { "MND-009": "lesen" } }), ZugangFehler);
   assert.throws(() => setzeBenutzer(daten, { name: "x", anzeigename: "X", admin: false, rechte: { "MND-001": "keins" } }), ZugangFehler);
   assert.deepEqual(daten, vorher);
+});
+
+test("Mandantenname 1 bis 60 Zeichen, auch in Handdateien", () => {
+  assert.throws(() => benenneMandant(daten, "MND-001", "x".repeat(61)), ZugangFehler);
+  assert.throws(() => benenneMandant(daten, "MND-001", "   "), ZugangFehler);
+  assert.equal(benenneMandant(daten, "MND-001", "x".repeat(60)).mandanten.mandanten[0].name.length, 60);
+  const mod = (fn) => { const d = structuredClone(daten); fn(d); return pruefeZugangsdaten(d); };
+  assert.equal(mod((d) => { d.mandanten.mandanten[0].name = ""; }).length, 1);
+  assert.equal(mod((d) => { d.mandanten.mandanten[0].name = "x".repeat(61); }).length, 1);
+  assert.equal(mod((d) => { d.mandanten.mandanten[0].name = 5; }).length, 1);
+});
+
+test("Strukturpruefung: Listen, rechte, Leerzeichen-Anzeigename", () => {
+  assert.ok(pruefeZugangsdaten({ zugang: { format: 1 }, mandanten: daten.mandanten }).length >= 2);
+  assert.ok(pruefeZugangsdaten({ zugang: daten.zugang, mandanten: { format: 1 } }).length >= 1);
+  assert.ok(pruefeZugangsdaten({ zugang: { format: 1 } }).length >= 1);
+  const mod = (fn) => { const d = structuredClone(daten); fn(d); return pruefeZugangsdaten(d); };
+  assert.equal(mod((d) => { d.zugang.benutzer[1].rechte = null; }).length, 1);
+  assert.equal(mod((d) => { d.zugang.benutzer[1].rechte = ["MND-001"]; }).length, 1);
+  assert.equal(mod((d) => { d.zugang.benutzer[1].anzeigename = "  "; }).length, 1);
 });

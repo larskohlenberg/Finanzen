@@ -11,12 +11,17 @@
 // gestarteten CLIs: mitRollback legt den Entwurf an und reicht ihn weiter.
 import { spawn } from "node:child_process";
 import path from "node:path";
+import { existsSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { loadMasterData, validateMasterData } from "../validator.mjs";
 import { neueBefunde } from "../validate-core.mjs";
 import { dataRootFromArg } from "../data-root.mjs";
 import { findeBasis, mitSchreiber, StandVeraltet } from "./generationen.mjs";
 import { SperreBelegt, UMGEBUNG as SPERRE_UMGEBUNG } from "./schreibsperre.mjs";
+
+import { zugangOrdner } from "./datenort.mjs";
+import { istMandantenKennung } from "../../zugang/kennung.mjs";
+import { erstelleSicherheitsprotokoll } from "../../zugang/sicherheit.mjs";
 
 export const ENTWURF_UMGEBUNG = "FINANZEN_ENTWURF";
 export const BESTAND_UMGEBUNG = "FINANZEN_BESTAND";
@@ -141,6 +146,18 @@ export async function schreibeImEntwurf(datenroot, argv, { erwartet, fingerabdru
     }
     if (r.warnung) console.error(r.warnung);
     if (r.geaendert.length && r.id !== r.vorher) console.error(`Neuer Stand: G${r.id} (${r.geaendert.length} Datei(en) geaendert)`);
+    const mandant = process.env.FINANZEN_MANDANT;
+    if (istMandantenKennung(mandant) && (r.geaendert.length || aussenWirkung) && okCodes.includes(kindCode)) {
+      const app = fileURLToPath(new URL("../../", import.meta.url));
+      const zugang = zugangOrdner(app);
+      if (existsSync(zugang)) {
+        await erstelleSicherheitsprotokoll(path.join(zugang, "sicherheit.jsonl")).melde({
+          ereignis: "schreiben", mandant, benutzer: process.env.FINANZEN_BENUTZER ?? null,
+          weg: process.env.FINANZEN_ZUGANGSWEG ?? "betrieb", ergebnis: "ok",
+          grund: path.basename(process.argv[1] ?? "node"),
+        });
+      }
+    }
     return kindCode;
   } catch (error) {
     if (error instanceof Werkzeugfehler) {

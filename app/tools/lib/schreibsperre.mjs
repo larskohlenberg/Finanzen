@@ -115,8 +115,8 @@ async function raeumeVerwaiste(datei, halter) {
 // sie nach kurzer Wartezeit noch gehalten wird. pid: wessen Lebenszeit die
 // Sperre gilt (Default dieser Prozess; das Deploy-Skript traegt seine eigene
 // ein, damit die Sperre ueber den kurzen Hilfsprozess hinaus gilt).
-export async function nimmSperre(datenroot, { wer = path.basename(process.argv[1] ?? "node"), wartenMs = WARTEN_MS, pid = process.pid } = {}) {
-  const datei = sperrPfad(datenroot);
+export async function nimmSperre(datenroot, { wer = path.basename(process.argv[1] ?? "node"), wartenMs = WARTEN_MS, pid = process.pid, dateiname = SPERRDATEI } = {}) {
+  const datei = path.join(datenroot, dateiname);
   const kennung = randomBytes(12).toString("hex");
   const inhalt = `${JSON.stringify({ pid, rechner: hostname(), zeit: new Date().toISOString(), wer, kennung })}\n`;
   const bis = Date.now() + wartenMs;

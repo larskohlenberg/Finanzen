@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { categorize } from "./categorizer.mjs";
 import { loadMasterData, validateMasterData } from "./validator.mjs";
 import { neueFehler } from "./lib/validator-befund.mjs";
-import { dataRootFromArg } from "./data-root.mjs";
+import { cliFehler, dataRootFromArg } from "./data-root.mjs";
 import { beginneLauf } from "./lib/fingerabdruck.mjs";
 import { istWiderspruch, menschlichEntschieden } from "./lib/entscheidung.mjs";
 import { ersetzeDatei } from "./lib/datei.mjs";
@@ -182,8 +182,5 @@ async function main() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main().catch((error) => {
-    console.error(error);
-    process.exitCode = 1;
-  });
+  main().catch((error) => cliFehler(error, (e) => e));
 }

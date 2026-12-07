@@ -6,7 +6,7 @@
 // Ueberschreibt nie: liegt schon eine Masterdatei im Ziel, bricht das Tool ab.
 import { mkdir, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { dataRootFromArg } from "./data-root.mjs";
+import { cliFehler, dataRootFromArg } from "./data-root.mjs";
 import { legeDateiAn } from "./lib/datei.mjs";
 
 const USAGE = `Aufruf: node app/tools/neuer-bestand.mjs <datenroot> [--schreiben]
@@ -82,5 +82,5 @@ async function main() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main().catch((error) => { console.error(error.message); process.exitCode = 1; });
+  main().catch((error) => cliFehler(error));
 }

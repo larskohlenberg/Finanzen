@@ -41,7 +41,7 @@ import { runImport } from "./import.mjs";
 import { normalizeCsv } from "./normalize.mjs";
 import { loadMasterData, validateMasterData } from "./validator.mjs";
 import { neueFehler } from "./lib/validator-befund.mjs";
-import { pflichtDatenroot } from "./data-root.mjs";
+import { cliFehler, pflichtDatenroot } from "./data-root.mjs";
 import { beginneLauf } from "./lib/fingerabdruck.mjs";
 import { alsBestandsPfad } from "./lib/schreiblauf.mjs";
 import { validateImportProfil } from "./import-format.mjs";
@@ -617,8 +617,5 @@ async function main() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main().catch((error) => {
-    console.error(error.message);
-    process.exitCode = 1;
-  });
+  main().catch((error) => cliFehler(error));
 }

@@ -36,7 +36,7 @@ import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { categorize } from "./categorizer.mjs";
 import { hatLeerenZweig, toCents } from "./lib/text.mjs";
-import { pflichtDatenroot } from "./data-root.mjs";
+import { cliFehler, pflichtDatenroot } from "./data-root.mjs";
 import { istWiderspruch, menschlichEntschieden } from "./lib/entscheidung.mjs";
 import { referenzmenge, istSpezifisch } from "./lib/spezifitaet.mjs";
 
@@ -323,8 +323,5 @@ async function main() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main().catch((error) => {
-    console.error(error.message);
-    process.exitCode = 1;
-  });
+  main().catch((error) => cliFehler(error));
 }

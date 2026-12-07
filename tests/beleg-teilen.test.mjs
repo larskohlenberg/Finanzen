@@ -36,7 +36,7 @@ let abzug;
 let inbox;
 before(() => {
   abzug = legeAbzugAn();
-  inbox = join(abzug.app, "data", "inbox");
+  inbox = abzug.inbox;
 });
 after(() => abzug.aufraeumen());
 
@@ -60,7 +60,7 @@ test("beleg_teilen: Vorschau aendert nichts, Schreiben zerlegt und verwirft das 
     assert.doesNotMatch(text("brief-a.pdf"), /Seite 3/);
     assert.equal(text("brief-b.pdf").trim(), "Seite 3");
     assert.match(text("brief-c.pdf"), /Seite 4[\s\S]*Seite 5/);
-    const korb = join(abzug.app, "data", "papierkorb", localTodayIso());
+    const korb = join(abzug.papierkorb, localTodayIso());
     assert.ok(existsSync(join(korb, "sammel.pdf")));
     assert.equal(readFileSync(join(korb, "standardized", "sammel.txt"), "utf8"), "Vorlauf\n");
     assert.ok(!existsSync(join(inbox, "sammel.pdf")));
@@ -101,8 +101,8 @@ test("beleg_teilen: Luecken, Doppelte, vorhandene Ziele und Pfade werden abgewie
 test("beleg_teilen nur mit Schreibrecht", async () => {
   const s = starteServer(abzug, "lesen");
   try {
-    const r = await s.werkzeug("beleg_teilen", { quelle: "data/inbox/zwei.pdf", teile: [{ seiten: "1", name: "a.pdf" }, { seiten: "2-3", name: "b.pdf" }] });
-    assert.equal(r.isError, true);
+    const r = await s.anfrage("tools/call", { name: "beleg_teilen", arguments: { quelle: "data/inbox/zwei.pdf", teile: [{ seiten: "1", name: "a.pdf" }, { seiten: "2-3", name: "b.pdf" }] } });
+    assert.equal(r.error?.code, -32001);
   } finally {
     await s.beenden();
   }

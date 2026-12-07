@@ -25,7 +25,7 @@ import { createHash } from "node:crypto";
 import { lstat, readdir, readFile, rename, rm, symlink, unlink } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { pflichtDatenroot } from "./data-root.mjs";
+import { cliFehler, pflichtDatenroot } from "./data-root.mjs";
 import { synchronisiereOrdner } from "./lib/datei.mjs";
 import { bestandFingerabdruck } from "./lib/fingerabdruck.mjs";
 import { bestandsArt, einrichten, generationsOrdner, MANIFEST, ORDNER, pruefeGeneration } from "./lib/generationen.mjs";
@@ -188,8 +188,5 @@ async function main(argv) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main(process.argv.slice(2)).catch((error) => {
-    console.error(error.message);
-    process.exitCode = 1;
-  });
+  main(process.argv.slice(2)).catch((error) => cliFehler(error));
 }

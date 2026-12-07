@@ -28,10 +28,10 @@ const PROFIL = {
 
 function abzugMitProfil() {
   const abzug = legeAbzugAn();
-  const profile = join(abzug.app, "data", "import-profile");
+  const profile = abzug.profile;
   mkdirSync(profile, { recursive: true });
   writeFileSync(join(profile, "test-lauf.json"), JSON.stringify(PROFIL));
-  return { ...abzug, inbox: join(abzug.app, "data", "inbox") };
+  return { ...abzug, inbox: abzug.inbox };
 }
 
 function csv(...zeilen) {
@@ -41,7 +41,7 @@ function csv(...zeilen) {
 // Realer Pfad: unter macOS ist das Temp-Verzeichnis ein Symlink, und die CLI
 // startet nur, wenn argv[1] ihrem eigenen (aufgeloesten) Modulpfad entspricht.
 function inboxLauf(abzug, schreiben = true) {
-  const r = spawnSync(process.execPath, [join(realpathSync(abzug.app), "tools", "inbox.mjs"), abzug.master, ...(schreiben ? ["--schreiben"] : [])], { cwd: abzug.wurzel, encoding: "utf8" });
+  const r = spawnSync(process.execPath, [join(realpathSync(abzug.app), "tools", "inbox.mjs"), abzug.master, ...(schreiben ? ["--schreiben"] : [])], { cwd: abzug.wurzel, encoding: "utf8", env: { ...process.env, ...abzug.umgebung } });
   return { status: r.status, stdout: r.stdout, stderr: r.stderr };
 }
 
@@ -197,7 +197,7 @@ test("import.mjs protokolliert Dubletten-Prueffaelle beim Schreiben (fuer den Pr
   const abzug = legeAbzugAn();
   try {
     const eintrag = JSON.stringify({ konto_id: "KTO-001", buchungsdatum: "2026-09-05", betrag: "-4.20", gegenpartei: "Testbaecker", verwendungszweck: "Broetchen", rohquelle: "data/inbox/imp.jsonl" });
-    const lauf = (datei) => spawnSync(process.execPath, [join(realpathSync(abzug.app), "tools", "import.mjs"), datei, abzug.master, "--schreiben"], { cwd: abzug.wurzel, encoding: "utf8" });
+    const lauf = (datei) => spawnSync(process.execPath, [join(realpathSync(abzug.app), "tools", "import.mjs"), datei, abzug.master, "--schreiben"], { cwd: abzug.wurzel, encoding: "utf8", env: { ...process.env, ...abzug.umgebung } });
     const logZeilen = () => readFileSync(join(abzug.master, "agent_log.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
     const vorher = logZeilen().length;
     writeFileSync(join(abzug.wurzel, "a.jsonl"), `${eintrag}\n`);
@@ -219,23 +219,23 @@ test("import.mjs protokolliert Dubletten-Prueffaelle beim Schreiben (fuer den Pr
 test("Bestand mit eigener Inbox (nicht data/master): Archivieren ueberlebt das Uebernehmen des Entwurfs", () => {
   const abzug = legeAbzugAn();
   try {
-    const bestand = join(abzug.app, "data", "nebenbestand");
+    const bestand = join(abzug.wurzel, "nebenbestand");
     cpSync(abzug.master, bestand, { recursive: true });
     mkdirSync(join(bestand, "import-profile"), { recursive: true });
     mkdirSync(join(bestand, "inbox"), { recursive: true });
     writeFileSync(join(bestand, "import-profile", "test-lauf.json"), JSON.stringify(PROFIL));
     writeFileSync(join(bestand, "inbox", "lauf-9.csv"), csv("09.09.2026;-9,99;Testladen Neun;Einkauf Neun"));
     const vorher = readFileSync(join(bestand, "transaktionen.jsonl"), "utf8").trim().split("\n").length;
-    const r = spawnSync(process.execPath, [join(realpathSync(abzug.app), "tools", "inbox.mjs"), realpathSync(bestand), "--schreiben"], { cwd: abzug.wurzel, encoding: "utf8" });
+    const r = spawnSync(process.execPath, [join(realpathSync(abzug.app), "tools", "inbox.mjs"), realpathSync(bestand), "--schreiben"], { cwd: abzug.wurzel, encoding: "utf8", env: { ...process.env, ...abzug.umgebung } });
     assert.equal(r.status, 0, r.stderr);
     assert.equal(readFileSync(join(bestand, "transaktionen.jsonl"), "utf8").trim().split("\n").length, vorher + 1);
     assert.ok(!existsSync(join(bestand, "inbox", "lauf-9.csv")), "Quelle wieder in der Inbox");
     assert.deepEqual(liste(join(bestand, "inbox", "processed")), ["lauf-9.csv"]);
     const neu = JSON.parse(readFileSync(join(bestand, "transaktionen.jsonl"), "utf8").trim().split("\n").at(-1));
-    assert.equal(neu.rohquelle, "data/nebenbestand/inbox/processed/lauf-9.csv");
+    assert.equal(neu.rohquelle, "../nebenbestand/inbox/processed/lauf-9.csv");
     assert.ok(!readdirSync(bestand).some((n) => n.startsWith(".entwurf")));
     // Die echte Inbox von data/master blieb unberuehrt.
-    assert.deepEqual(liste(join(abzug.app, "data", "inbox", "processed")), []);
+    assert.deepEqual(liste(join(abzug.inbox, "processed")), []);
   } finally {
     abzug.aufraeumen();
   }

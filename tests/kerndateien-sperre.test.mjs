@@ -74,7 +74,7 @@ test("Sperre greift auch bei anderer Schreibweise und fuer Hardlinks", async () 
 
 test("beleg_verwerfen mit ersetzt_durch stellt Verweise um und verschiebt die Doublette", async () => {
   const { mkdirSync, writeFileSync, existsSync } = await import("node:fs");
-  const ordner = join(abzug.app, "Belege", "Konten", "Test");
+  const ordner = join(abzug.belege, "Konten", "Test");
   mkdirSync(ordner, { recursive: true });
   writeFileSync(join(ordner, "original.pdf"), "%PDF-1.4 a");
   writeFileSync(join(ordner, "doppelt.pdf"), "%PDF-1.4 a");
@@ -101,7 +101,7 @@ test("beleg_verwerfen mit ersetzt_durch stellt Verweise um und verschiebt die Do
 
 test("beleg_verwerfen: ersetzt_durch mit Anfuehrungszeichen im Namen wird abgewiesen", async () => {
   const { mkdirSync, writeFileSync } = await import("node:fs");
-  const ordner = join(abzug.app, "Belege", "Konten", "Haerte");
+  const ordner = join(abzug.belege, "Konten", "Haerte");
   mkdirSync(ordner, { recursive: true });
   writeFileSync(join(ordner, "a.pdf"), "%PDF-1.4 a");
   writeFileSync(join(ordner, "b\",\"x.pdf"), "%PDF-1.4 a");
@@ -117,7 +117,7 @@ test("beleg_verwerfen: ersetzt_durch mit Anfuehrungszeichen im Namen wird abgewi
 
 test("beleg_verwerfen: ersetzt_durch darf nicht ueber einen Symlink auf den verworfenen Beleg zeigen", async () => {
   const { mkdirSync, writeFileSync, symlinkSync } = await import("node:fs");
-  const ordner = join(abzug.app, "Belege", "Konten", "Alias");
+  const ordner = join(abzug.belege, "Konten", "Alias");
   mkdirSync(ordner, { recursive: true });
   writeFileSync(join(ordner, "weg.pdf"), "%PDF-1.4 a");
   symlinkSync(join(ordner, "weg.pdf"), join(ordner, "alias.pdf"));

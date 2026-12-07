@@ -11,6 +11,8 @@ import { istMandantenKennung } from "../../zugang/kennung.mjs";
 
 const VERSIONIERT = new Set(["demo", "demo-belege"]);
 const MANDANTEN_DATEN = new Set(["master", "inbox", "import-profile", "papierkorb"]);
+const RESERVIERT = new Set(["mandanten", "zugang"]);
+const BEKANNTE_DATENORTE = new Set([...VERSIONIERT, ...MANDANTEN_DATEN, ...RESERVIERT, "logs"]);
 
 export class DatenortFehler extends Error {}
 export class MandantFehler extends DatenortFehler {}
@@ -27,8 +29,12 @@ export function datenortWurzel(app, env = process.env) {
   return externerDatenort(env) ?? path.resolve(app, "data");
 }
 
-function mandantenOrdnerIn(wurzel, mandant) {
+function pruefeMandant(mandant) {
   if (!istMandantenKennung(mandant)) throw new MandantFehler(`Ungueltige Mandantenkennung "${String(mandant)}"`);
+}
+
+function mandantenOrdnerIn(wurzel, mandant) {
+  pruefeMandant(mandant);
   return path.join(wurzel, "mandanten", mandant);
 }
 
@@ -45,21 +51,38 @@ function mandantFehlt(mandant) {
 }
 
 // Logischen Pfad (relativ zum App-Raum) auf den Ort auf der Platte abbilden.
+// physisch(app, "data") kann alle Mandanten umfassen und darf nie als
+// Pruefwurzel dienen.
 export function physisch(app, relativ, env = process.env, mandant = env.FINANZEN_MANDANT) {
   const absolut = path.resolve(app, relativ);
-  const wurzel = datenortWurzel(app, env);
+  const extern = externerDatenort(env);
+  const wurzel = extern ?? path.resolve(app, "data");
   const [bereich, ...teile] = path.relative(app, absolut).split(path.sep);
-  if (bereich === "data" && ["mandanten", "zugang"].includes(teile[0])) {
-    throw new DatenortFehler(`Kein logischer Pfad: ${relativ}`);
+  const bereichKlein = bereich.toLowerCase();
+  if ((bereichKlein === "data" && bereich !== "data") || (bereichKlein === "belege" && bereich !== "Belege")) {
+    throw new DatenortFehler(`Schreibweise von "${bereich}" nicht erlaubt: ${relativ}`);
   }
-  if (bereich === "Belege" || (bereich === "data" && MANDANTEN_DATEN.has(teile[0]))) {
+  const [teil] = teile;
+  if (bereich === "data" && teil !== undefined) {
+    if (!BEKANNTE_DATENORTE.has(teil)) {
+      if (BEKANNTE_DATENORTE.has(teil.toLowerCase())) {
+        throw new DatenortFehler(`Schreibweise von "${teil}" nicht erlaubt: ${relativ}`);
+      }
+      throw new DatenortFehler(`Kein bekannter Datenort: ${relativ}`);
+    }
+    if (RESERVIERT.has(teil)) throw new DatenortFehler(`Kein logischer Pfad: ${relativ}`);
+    if (teil === "logs") return path.join(wurzel, ...teile);
+  }
+  if (bereich === "Belege" || (bereich === "data" && MANDANTEN_DATEN.has(teil))) {
     if (mandantFehlt(mandant)) {
       throw new MandantFehler(`Mandant fehlt fuer ${relativ}: FINANZEN_MANDANT setzen (z. B. FINANZEN_MANDANT=MND-001).`);
     }
     const unterpfad = bereich === "Belege" ? [bereich, ...teile] : teile;
     return path.join(mandantenOrdnerIn(wurzel, mandant), ...unterpfad);
   }
-  if (bereich === "data" && teile.length > 0 && !VERSIONIERT.has(teile[0])) return path.join(wurzel, ...teile);
+  if (bereich !== "data" && extern && relativInnerhalb(extern, absolut) !== null) {
+    throw new DatenortFehler(`Direkter Pfad in den externen Datenort nicht erlaubt: ${relativ}`);
+  }
   return absolut;
 }
 
@@ -87,19 +110,23 @@ export function logisch(app, absolut, env = process.env) {
 }
 
 // Die Suche unter "data" umfasst nur die Orte des Mandanten und die Demo-Orte.
+// physischeWurzeln(app, ".") kann alle Mandanten umfassen und darf nie als
+// Pruefwurzel dienen.
 export function physischeWurzeln(app, relativ, env = process.env, mandant = env.FINANZEN_MANDANT) {
+  const fehlt = mandantFehlt(mandant);
+  if (!fehlt) pruefeMandant(mandant);
   const absolut = path.resolve(app, relativ);
-  if (absolut === path.resolve(app, "data")) {
-    const demo = [...VERSIONIERT].map((teil) => path.join(absolut, teil));
-    if (mandantFehlt(mandant)) return demo;
-    const ordner = mandantenOrdner(app, mandant, env);
-    const daten = Array.from(MANDANTEN_DATEN, (teil) => path.join(ordner, teil));
-    return [...daten, ...demo];
-  }
   try {
+    if (absolut === path.resolve(app, "data")) {
+      const demo = [...VERSIONIERT].map((teil) => path.join(absolut, teil));
+      if (fehlt) return demo;
+      const ordner = mandantenOrdner(app, mandant, env);
+      const daten = Array.from(MANDANTEN_DATEN, (teil) => path.join(ordner, teil));
+      return [...daten, ...demo];
+    }
     return [physisch(app, relativ, env, mandant)];
   } catch (fehler) {
-    if (fehler instanceof MandantFehler) return [];
+    if (fehler instanceof DatenortFehler) return [];
     throw fehler;
   }
 }
@@ -138,7 +165,7 @@ export function pruefeDatenort(app, env = process.env) {
   if (eintrag(path.join(wurzel, "master")) && !eintrag(path.join(wurzel, "mandanten"))) {
     throw new DatenortFehler(`Altes Layout in ${wurzel}: master/ liegt ohne mandanten/. Erst node app/tools/mandanten-umzug.mjs ausfuehren (docs/betrieb.md).`);
   }
-  if (!extern) return `Daten im Checkout (${checkout})`;
+  if (!extern || (eintrag(checkout) && realpathSync(extern) === realpathSync(checkout))) return `Daten im Checkout (${checkout})`;
 
   for (const teil of ["master", "mandanten"]) {
     const alt = path.join(checkout, teil);

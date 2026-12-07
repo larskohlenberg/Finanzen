@@ -14,7 +14,7 @@
 // Schreibt nur kategorisierungsregeln.json und eine Zeile ins agent_log.jsonl.
 // Die Buchungen bewertet danach `recategorize.mjs` (MCP nachkategorisieren) neu.
 import { fileURLToPath } from "node:url";
-import { pflichtDatenroot } from "./data-root.mjs";
+import { cliFehler, pflichtDatenroot } from "./data-root.mjs";
 import { probelauf } from "./regel-probelauf.mjs";
 import { beginneLauf } from "./lib/fingerabdruck.mjs";
 import { meldeNachSchreiben, validatorBefunde } from "./lib/validator-befund.mjs";
@@ -148,8 +148,5 @@ async function main() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main().catch((error) => {
-    console.error(error.message);
-    process.exitCode = 1;
-  });
+  main().catch((error) => cliFehler(error));
 }

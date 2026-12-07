@@ -16,7 +16,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { categorize } from "./categorizer.mjs";
 import { referenzmenge } from "./lib/spezifitaet.mjs";
-import { dataRootFromArg } from "./data-root.mjs";
+import { cliFehler, dataRootFromArg } from "./data-root.mjs";
 import { ersetzeDatei } from "./lib/datei.mjs";
 
 export function belegstufeAusBestand(regeln, transaktionen) {
@@ -65,5 +65,5 @@ async function main() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main().catch((error) => { console.error(error.message); process.exitCode = 1; });
+  main().catch((error) => cliFehler(error));
 }

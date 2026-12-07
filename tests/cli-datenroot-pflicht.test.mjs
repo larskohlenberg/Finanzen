@@ -10,7 +10,11 @@ import test from "node:test";
 import { legeAbzugAn } from "./mcp-hilfe.mjs";
 
 function cli(abzug, skript, ...args) {
-  const r = spawnSync(process.execPath, [join(realpathSync(abzug.app), "tools", skript), ...args], { cwd: abzug.wurzel, encoding: "utf8" });
+  return cliMit(abzug, abzug.umgebung, skript, ...args);
+}
+
+function cliMit(abzug, umgebung, skript, ...args) {
+  const r = spawnSync(process.execPath, [join(realpathSync(abzug.app), "tools", skript), ...args], { cwd: abzug.wurzel, encoding: "utf8", env: { ...process.env, ...umgebung } });
   return { status: r.status, stdout: r.stdout, stderr: r.stderr };
 }
 
@@ -40,6 +44,30 @@ test("ohne Datenbestand bricht jede CLI ab, statt data/master anzunehmen", () =>
       const r = cli(abzug, skript, ...args(datei));
       assert.notEqual(r.status, 0, `${skript}: ${r.stdout}`);
       assert.match(r.stderr, /Datenbestand|Datenroot/, `${skript}: ${r.stderr}`);
+    }
+    assert.deepEqual(stand(abzug.master), vorher);
+  } finally {
+    abzug.aufraeumen();
+  }
+});
+
+test("CLI mit data/master ohne Mandant bricht mit Exitcode 2 ab", () => {
+  const r = spawnSync(process.execPath, ["app/tools/validator.mjs", "data/master"], { env: { ...process.env, FINANZEN_MANDANT: "" } });
+  assert.equal(r.status, 2);
+  assert.match(String(r.stderr), /FINANZEN_MANDANT=MND-001/);
+});
+
+test("ohne Mandant bricht jede CLI mit data/master ab und schreibt nichts", () => {
+  const abzug = legeAbzugAn();
+  try {
+    const datei = join(abzug.wurzel, "lauf.jsonl");
+    writeFileSync(datei, "");
+    const vorher = stand(abzug.master);
+    const ohneMandant = { ...abzug.umgebung, FINANZEN_MANDANT: "" };
+    for (const [skript, args] of [["validator.mjs", () => []], ...OHNE_DEFAULT]) {
+      const r = cliMit(abzug, ohneMandant, skript, ...args(datei), "data/master");
+      assert.equal(r.status, 2, `${skript}: ${r.stdout}${r.stderr}`);
+      assert.match(r.stderr, /Mandant fehlt: FINANZEN_MANDANT=MND-001 setzen \(Datenbestand data\/master\)\./, `${skript}: ${r.stderr}`);
     }
     assert.deepEqual(stand(abzug.master), vorher);
   } finally {

@@ -51,6 +51,8 @@ app/data/demo/papierkorb/
 app/data/master
 app/data/mandanten/
 app/data/zugang/
+# Zentrale Logo-Bibliothek aller Mandanten (ADR 0043), auch ohne FINANZEN_DATEN.
+app/data/logos/
 app/data/*.gen/
 app/data/*.ordner-*/
 app/data/*.zurueck/

@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { deflateSync, crc32 } from "node:zlib";
 import { dekodierePng, istPng, kodierePng, verkleinere } from "../app/tools/lib/png.mjs";
-import { kuerzel, kuerzelFarbe, logoFuerText, logoVerzeichnis, KUERZEL_FARBEN } from "../app/logos.mjs";
+import { genutzteLogos, kuerzel, kuerzelFarbe, logoForm, logoFuerText, logoVerzeichnis, wirksameLogos, KUERZEL_FARBEN } from "../app/logos.mjs";
 import { eigenesLogo, holeLogo, leseLogoDatei, logoBericht, normalisiereDomain, planeLogos, schreibeLogos, uebernehme, dienstUrl } from "../app/tools/logos.mjs";
 import { loadMasterData, validateMasterData } from "../app/tools/validator.mjs";
 
@@ -159,6 +159,56 @@ test("Konto: Logo ueber den Kontonamen", () => {
   assert.equal(v.fuerKonto({ konto_id: "KTO-001", name: "Musterladen Reisen Kreditkarte" })?.logo_id, "LOGO-002");
   assert.equal(v.fuerKonto({ konto_id: "KTO-002", name: "Gemeinschaftsgiro" }), null);
   assert.equal(v.fuerKonto(null), null);
+});
+
+test("Wirksame Liste: Ausblendung nimmt den zentralen Eintrag heraus, Zusatzmuster steht vorn", () => {
+  const abweichungen = [
+    { domain: "musterladen.example", ausblenden: true },
+    { domain: "beispiel-vers.example", gegenpartei_pattern: "BSP VERSICHERUNG" },
+    { domain: "musterladen.example", gegenpartei_pattern: "ML FILIALE" },
+    { domain: "unbekannt.example", gegenpartei_pattern: "IRGENDWAS" },
+  ];
+  assert.deepEqual(abweichungen.map(logoForm), ["ausblendung", "zusatzmuster", "zusatzmuster", "zusatzmuster"]);
+  assert.equal(logoForm(LOGOS[0]), "vollform");
+  const wirksam = wirksameLogos(LOGOS, abweichungen);
+  assert.deepEqual(wirksam.map((l) => `${l.logo_id}:${l.gegenpartei_pattern}`), [
+    "LOGO-003:BSP VERSICHERUNG",
+    "LOGO-001:ML FILIALE",
+    "LOGO-002:MUSTERLADEN REISEN|ML REISEN",
+    "LOGO-003:BEISPIEL VERS",
+  ]);
+  // Ausgeblendet: das allgemeine Muster greift nicht mehr, das Zusatzmuster schon.
+  assert.equal(logoFuerText(wirksam, "MUSTERLADEN 0815"), null);
+  assert.equal(logoFuerText(wirksam, "ML FILIALE 12")?.datei, "logos/musterladen.example.png");
+  // Gleichstand: das Zusatzmuster gewinnt.
+  const gleich = wirksameLogos(LOGOS, [{ domain: "ml-reisen.example", gegenpartei_pattern: "MUSTERLADEN" }]);
+  assert.equal(logoFuerText(gleich, "Musterladen")?.domain, "ml-reisen.example");
+  // Ohne Abweichungen: die zentrale Liste; Vollform zaehlt nur ohne zentrale Domain.
+  assert.deepEqual(wirksameLogos(LOGOS, []), LOGOS);
+  const eigen = { ...LOGOS[0], logo_id: "LOGO-009", domain: "eigen.example", datei: "logos/eigen.example.png" };
+  assert.deepEqual(wirksameLogos([], [eigen, { ...LOGOS[1] }]).map((l) => l.logo_id), ["LOGO-009", "LOGO-002"]);
+  assert.deepEqual(wirksameLogos(LOGOS, [{ ...LOGOS[1], name: "alt" }]).map((l) => l.name), LOGOS.map((l) => l.name));
+});
+
+test("Genutzte Logos: nur Eintraege, deren Muster Buchung, Regelzahlung, Vertrag oder Konto trifft", () => {
+  const nur = (daten) => genutzteLogos(LOGOS, daten).map((l) => l.logo_id);
+  assert.deepEqual(nur({}), []);
+  assert.deepEqual(nur({ transaktionen: [{ gegenpartei: "musterladen sagt danke" }] }), ["LOGO-001"]);
+  assert.deepEqual(nur({ regelzahlungen: [{ bezeichnung: "ML Reisen Abo" }] }), ["LOGO-002"]);
+  assert.deepEqual(nur({ vorsorge: [{ name: "Beispiel Vers Leben" }] }), ["LOGO-003"]);
+  assert.deepEqual(nur({ konten: [{ name: "Musterladen Reisen Karte" }] }), ["LOGO-001", "LOGO-002"]);
+});
+
+test("Vererbung zaehlt je Domain: Zusatzmuster und zentrales Muster sind ein Logo", () => {
+  const logos = wirksameLogos(LOGOS, [{ domain: "beispiel-vers.example", gegenpartei_pattern: "BV KASSE" }]);
+  const transaktionen = [
+    { regelzahlung_id: "RZ-001", gegenpartei: "BV Kasse" },
+    { regelzahlung_id: "RZ-001", gegenpartei: "Beispiel Vers" },
+    { regelzahlung_id: "RZ-001", gegenpartei: "Musterladen" },
+    { regelzahlung_id: "RZ-001", gegenpartei: "Musterladen" },
+  ];
+  const v = logoVerzeichnis({ logos, transaktionen, regelzahlungen: [{ regelzahlung_id: "RZ-001", bezeichnung: "x" }] });
+  assert.equal(v.fuerRegelzahlung({ regelzahlung_id: "RZ-001" })?.domain, "beispiel-vers.example");
 });
 
 // --- Plan, Abruf, Bericht -----------------------------------------------------------

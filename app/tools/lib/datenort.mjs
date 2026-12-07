@@ -1,6 +1,7 @@
 // app/tools/lib/datenort.mjs
 // FINANZEN_DATEN nennt die absolute Datenwurzel, sonst ist es <app>/data.
-// Dort liegen zugang/, logs/ und mandanten/<Kennung>/. Jeder Mandant hat
+// Dort liegen zugang/, logs/, logos/ (zentrale Logo-Bibliothek aller
+// Mandanten, ADR 0043) und mandanten/<Kennung>/. Jeder Mandant hat
 // master/ (mit generationen/ und aktuell), inbox/, import-profile/,
 // papierkorb/ und Belege/. Logische Pfade wie data/master, data/inbox und
 // Belege/ bleiben gleich. Die Mandantenkennung kommt separat hinzu.
@@ -12,7 +13,10 @@ import { istMandantenKennung } from "../../zugang/kennung.mjs";
 const VERSIONIERT = new Set(["demo", "demo-belege"]);
 const MANDANTEN_DATEN = new Set(["master", "inbox", "import-profile", "papierkorb"]);
 const RESERVIERT = new Set(["mandanten", "zugang"]);
-const BEKANNTE_DATENORTE = new Set([...VERSIONIERT, ...MANDANTEN_DATEN, ...RESERVIERT, "logs"]);
+// logs/ und logos/ gehoeren keinem Mandanten; sie stehen nie in
+// physischeWurzeln("data"), Suche und Dateiwerkzeuge erreichen sie also nicht.
+const GEMEINSAM = new Set(["logs", "logos"]);
+const BEKANNTE_DATENORTE = new Set([...VERSIONIERT, ...MANDANTEN_DATEN, ...RESERVIERT, ...GEMEINSAM]);
 
 export class DatenortFehler extends Error {}
 export class MandantFehler extends DatenortFehler {}
@@ -46,6 +50,12 @@ export function zugangOrdner(app, env = process.env) {
   return path.join(datenortWurzel(app, env), "zugang");
 }
 
+// Zentrale Logo-Bibliothek (ADR 0043): <Wurzel>/logos mit logos.json und
+// <domain>.png, fuer alle Mandanten gemeinsam.
+export function logoBibliothekOrdner(app, env = process.env) {
+  return path.join(datenortWurzel(app, env), "logos");
+}
+
 function mandantFehlt(mandant) {
   return mandant === undefined || mandant === null || mandant === "";
 }
@@ -71,7 +81,7 @@ export function physisch(app, relativ, env = process.env, mandant = env.FINANZEN
       throw new DatenortFehler(`Kein bekannter Datenort: ${relativ}`);
     }
     if (RESERVIERT.has(teil)) throw new DatenortFehler(`Kein logischer Pfad: ${relativ}`);
-    if (teil === "logs") return path.join(wurzel, ...teile);
+    if (GEMEINSAM.has(teil)) return path.join(wurzel, ...teile);
   }
   if (bereich === "Belege" || (bereich === "data" && MANDANTEN_DATEN.has(teil))) {
     if (mandantFehlt(mandant)) {

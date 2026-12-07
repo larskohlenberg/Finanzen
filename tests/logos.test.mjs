@@ -6,14 +6,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { execFile } from "node:child_process";
-import { cp, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { deflateSync, crc32 } from "node:zlib";
 import { dekodierePng, istPng, kodierePng, verkleinere } from "../app/tools/lib/png.mjs";
-import { kuerzel, kuerzelFarbe, logoFuerText, logoVerzeichnis, KUERZEL_FARBEN } from "../app/logos.mjs";
-import { eigenesLogo, holeLogo, leseLogoDatei, logoBericht, normalisiereDomain, planeLogos, schreibeLogos, uebernehme, dienstUrl } from "../app/tools/logos.mjs";
+import { genutzteLogos, kuerzel, kuerzelFarbe, logoForm, logoFuerText, logoVerzeichnis, wirksameLogos, KUERZEL_FARBEN } from "../app/logos.mjs";
+import { bibliotheksRecht, eigenesLogo, holeLogo, istDemoBestand, leseLogoDatei, logoBericht, normalisiereDomain, planeLogos, planeZuordnungen, schreibeLogos, wendeZuordnungenAn, dienstUrl } from "../app/tools/logos.mjs";
 import { loadMasterData, validateMasterData } from "../app/tools/validator.mjs";
 
 const DEMO = fileURLToPath(new URL("../app/data/demo/", import.meta.url));
@@ -159,6 +159,58 @@ test("Konto: Logo ueber den Kontonamen", () => {
   assert.equal(v.fuerKonto({ konto_id: "KTO-001", name: "Musterladen Reisen Kreditkarte" })?.logo_id, "LOGO-002");
   assert.equal(v.fuerKonto({ konto_id: "KTO-002", name: "Gemeinschaftsgiro" }), null);
   assert.equal(v.fuerKonto(null), null);
+});
+
+test("Wirksame Liste: Ausblendung nimmt den zentralen Eintrag heraus, Zusatzmuster steht vorn", () => {
+  const abweichungen = [
+    { domain: "musterladen.example", ausblenden: true },
+    { domain: "beispiel-vers.example", gegenpartei_pattern: "BSP VERSICHERUNG" },
+    { domain: "musterladen.example", gegenpartei_pattern: "ML FILIALE" },
+    { domain: "unbekannt.example", gegenpartei_pattern: "IRGENDWAS" },
+  ];
+  assert.deepEqual(abweichungen.map(logoForm), ["ausblendung", "zusatzmuster", "zusatzmuster", "zusatzmuster"]);
+  assert.equal(logoForm(LOGOS[0]), "vollform");
+  const wirksam = wirksameLogos(LOGOS, abweichungen);
+  assert.deepEqual(wirksam.map((l) => `${l.logo_id}:${l.gegenpartei_pattern}`), [
+    "LOGO-003:BSP VERSICHERUNG",
+    "LOGO-001:ML FILIALE",
+    "LOGO-002:MUSTERLADEN REISEN|ML REISEN",
+    "LOGO-003:BEISPIEL VERS",
+  ]);
+  // Ausgeblendet: das allgemeine Muster greift nicht mehr, das Zusatzmuster schon.
+  assert.equal(logoFuerText(wirksam, "MUSTERLADEN 0815"), null);
+  assert.equal(logoFuerText(wirksam, "ML FILIALE 12")?.datei, "logos/musterladen.example.png");
+  // Gleichstand: das Zusatzmuster gewinnt.
+  const gleich = wirksameLogos(LOGOS, [{ domain: "ml-reisen.example", gegenpartei_pattern: "MUSTERLADEN" }]);
+  assert.equal(logoFuerText(gleich, "Musterladen")?.domain, "ml-reisen.example");
+  // Ohne Abweichungen: die zentrale Liste; Vollform zaehlt nur ohne zentrale Domain.
+  assert.deepEqual(wirksameLogos(LOGOS, []), LOGOS);
+  const eigen = { ...LOGOS[0], logo_id: "LOGO-009", domain: "eigen.example", datei: "logos/eigen.example.png" };
+  assert.deepEqual(wirksameLogos([], [eigen, { ...LOGOS[1] }]).map((l) => l.logo_id), ["LOGO-009", "LOGO-002"]);
+  // Vollform (alter Bestand) gewinnt ueber den zentralen Eintrag derselben Domain:
+  // ob es die Domain zentral gibt, aendert an ihr nichts.
+  assert.deepEqual(wirksameLogos(LOGOS, [{ ...LOGOS[1], name: "alt" }]).map((l) => l.name), ["alt", "Musterladen", "Beispiel Versicherung"]);
+});
+
+test("Genutzte Logos: nur Eintraege, deren Muster Buchung, Regelzahlung, Vertrag oder Konto trifft", () => {
+  const nur = (daten) => genutzteLogos(LOGOS, daten).map((l) => l.logo_id);
+  assert.deepEqual(nur({}), []);
+  assert.deepEqual(nur({ transaktionen: [{ gegenpartei: "musterladen sagt danke" }] }), ["LOGO-001"]);
+  assert.deepEqual(nur({ regelzahlungen: [{ bezeichnung: "ML Reisen Abo" }] }), ["LOGO-002"]);
+  assert.deepEqual(nur({ vorsorge: [{ name: "Beispiel Vers Leben" }] }), ["LOGO-003"]);
+  assert.deepEqual(nur({ konten: [{ name: "Musterladen Reisen Karte" }] }), ["LOGO-001", "LOGO-002"]);
+});
+
+test("Vererbung zaehlt je Domain: Zusatzmuster und zentrales Muster sind ein Logo", () => {
+  const logos = wirksameLogos(LOGOS, [{ domain: "beispiel-vers.example", gegenpartei_pattern: "BV KASSE" }]);
+  const transaktionen = [
+    { regelzahlung_id: "RZ-001", gegenpartei: "BV Kasse" },
+    { regelzahlung_id: "RZ-001", gegenpartei: "Beispiel Vers" },
+    { regelzahlung_id: "RZ-001", gegenpartei: "Musterladen" },
+    { regelzahlung_id: "RZ-001", gegenpartei: "Musterladen" },
+  ];
+  const v = logoVerzeichnis({ logos, transaktionen, regelzahlungen: [{ regelzahlung_id: "RZ-001", bezeichnung: "x" }] });
+  assert.equal(v.fuerRegelzahlung({ regelzahlung_id: "RZ-001" })?.domain, "beispiel-vers.example");
 });
 
 // --- Plan, Abruf, Bericht -----------------------------------------------------------
@@ -332,7 +384,7 @@ test("Bericht: haeufigste Gegenparteien ohne Logo, fehlende Dateien, Regelzahlun
   assert.equal(bericht.buchungen_mit_logo, 1);
   assert.equal(bericht.gegenparteien_ohne_logo, 2);
   assert.deepEqual(bericht.haeufigste_ohne_logo, [{ gegenpartei: "Kiosk Nord", buchungen: 2, zuletzt: "2026-02-02" }]);
-  assert.deepEqual(bericht.dateien_fehlen, ["LOGO-001 logos/musterladen.example.png"]);
+  assert.deepEqual(bericht.dateien_fehlen, ["logos/musterladen.example.png"]);
   assert.deepEqual(bericht.regelzahlungen_ohne_logo, ["RZ-001 Kiosk"]);
   assert.deepEqual(bericht.vorsorge_ohne_logo, ["VS-001 Rente"]);
   assert.deepEqual(bericht.konten_ohne_logo, ["KTO-002 Giro Nord"]);
@@ -346,30 +398,98 @@ async function wegwerfBestand() {
   return ordner;
 }
 
-test("Schreiben: PNG, logos.json und Protokoll; Bestand bleibt gueltig", async () => {
+test("Schreiben: PNG und Eintrag in die zentrale Bibliothek, Protokoll im Bestand; Bestand bleibt gueltig", async () => {
   const ordner = await wegwerfBestand();
+  const bibliothek = join(ordner, "..", `${ordner.split("/").at(-1)}-logos`);
   try {
     const root = pathToFileURL(`${ordner}/`);
     const data = await loadMasterData(root);
-    const { plan } = planeLogos({ logos: data.logos, eintraege: [{ name: "Musterladen", domain: "musterladen.example", muster: "MusterladenA|MusterladenB" }, { name: "Fehlt", domain: "fehlt.example", muster: "FEHLT" }] });
+    const { plan } = planeLogos({ logos: [], eintraege: [{ name: "Musterladen", domain: "musterladen.example", muster: "MusterladenA|MusterladenB" }, { name: "Fehlt", domain: "fehlt.example", muster: "FEHLT" }] });
     const ergebnisse = [
       { ...plan[0], abruf: await holeLogo("musterladen.example", { holen: async () => pngAntwort(kodierePng(einfarbig(32, 32, [5, 5, 5, 255]))) }) },
       { ...plan[1], abruf: { ok: false, quelle: dienstUrl("fehlt.example"), fehler: "404" } },
     ];
-    const logos = uebernehme(data.logos, ergebnisse, "2026-10-16");
-    const r = await schreibeLogos(root, data, ergebnisse, logos, new Date("2026-10-16T10:00:00Z"));
-    assert.deepEqual(r, { ok: true, anzahl: 1, fehler: [] });
+    const r = await schreibeLogos({ root, bibliothek, data, ergebnisse, heute: "2026-10-16", jetzt: new Date("2026-10-16T10:00:00Z") });
+    assert.deepEqual(r, { ok: true, anzahl: 1, zuordnungen: 0, zentral: 1, fehler: [] });
 
-    const json = JSON.parse(await readFile(join(ordner, "logos.json"), "utf8"));
+    const json = JSON.parse(await readFile(join(bibliothek, "logos.json"), "utf8"));
     assert.deepEqual(json, [{ logo_id: "LOGO-001", name: "Musterladen", gegenpartei_pattern: "MusterladenA|MusterladenB", domain: "musterladen.example", datei: "logos/musterladen.example.png", quelle: dienstUrl("musterladen.example"), abgerufen_am: "2026-10-16" }]);
-    assert.equal(dekodierePng(await readFile(join(ordner, "logos", "musterladen.example.png"))).breite, 32);
+    assert.equal(dekodierePng(await readFile(join(bibliothek, "musterladen.example.png"))).breite, 32);
+    // Der Bestand bekommt weder Eintrag noch Bild, nur das Protokoll.
+    assert.deepEqual(JSON.parse(await readFile(join(ordner, "logos.json"), "utf8")), []);
+    await assert.rejects(stat(join(ordner, "logos")));
     const protokoll = (await readFile(join(ordner, "agent_log.jsonl"), "utf8")).trim().split("\n").map((z) => JSON.parse(z)).at(-1);
     assert.equal(protokoll.anlass, "logos");
     assert.deepEqual(protokoll.betroffene_ids, ["LOGO-001"]);
     assert.deepEqual(protokoll.fehlgeschlagen, ["fehlt.example"]);
-    await assert.rejects(stat(join(ordner, "logos", "fehlt.example.png")));
+    await assert.rejects(stat(join(bibliothek, "fehlt.example.png")));
+
+    // Gleiche Domain spaeter: Eintrag aktualisiert, Id bleibt; neue Domain: naechste Id.
+    const zwei = planeLogos({ logos: json, eintraege: [{ name: "Musterladen", domain: "musterladen.example", muster: "MUSTERLADEN" }, { name: "Musterpraxis", domain: "musterpraxis.example", muster: "MUSTERPRAXIS" }] }).plan;
+    const bild = await holeLogo("x.example", { holen: async () => pngAntwort(kodierePng(einfarbig(40, 40, [1, 2, 3, 255]))) });
+    const r2 = await schreibeLogos({ root, bibliothek, data: await loadMasterData(root), ergebnisse: zwei.map((p) => ({ ...p, abruf: bild })), heute: "2026-10-17", jetzt: new Date() });
+    assert.equal(r2.ok, true);
+    assert.deepEqual(JSON.parse(await readFile(join(bibliothek, "logos.json"), "utf8")).map((l) => `${l.logo_id} ${l.domain} ${l.gegenpartei_pattern}`), [
+      "LOGO-001 musterladen.example MUSTERLADEN",
+      "LOGO-002 musterpraxis.example MUSTERPRAXIS",
+    ]);
   } finally {
     await rm(ordner, { recursive: true, force: true });
+    await rm(bibliothek, { recursive: true, force: true });
+  }
+});
+
+test("Zuordnungen: Zusatzmuster, Ausblendung und Entfernen im Bestand", () => {
+  const { plan, fehler } = planeZuordnungen([
+    { domain: "https://www.Musterladen.example", muster: "ML FILIALE" },
+    { domain: "beispiel-vers.example", ausblenden: true },
+    { domain: "alt.example", entfernen: true },
+  ]);
+  assert.deepEqual(fehler, []);
+  assert.deepEqual(plan, [
+    { aktion: "zusatzmuster", domain: "musterladen.example", muster: "ML FILIALE" },
+    { aktion: "ausblendung", domain: "beispiel-vers.example" },
+    { aktion: "entfernen", domain: "alt.example" },
+  ]);
+  const ungueltig = planeZuordnungen([
+    { domain: "x", muster: "A" },
+    { domain: "a.example", muster: "A", ausblenden: true },
+    { domain: "b.example", ausblenden: false },
+    { domain: "c.example", muster: "A|" },
+    { domain: "d.example", muster: "D" },
+    { domain: "d.example", entfernen: true },
+  ]);
+  assert.deepEqual(ungueltig.plan, []);
+  assert.equal(ungueltig.fehler.length, 5, ungueltig.fehler.join("\n"));
+
+  const bestand = [LOGOS[2], { domain: "alt.example", gegenpartei_pattern: "ALT" }, { domain: "alt.example", ausblenden: true }, { domain: "musterladen.example", gegenpartei_pattern: "ML" }];
+  const r = wendeZuordnungenAn(bestand, plan);
+  assert.deepEqual(r.logos, [LOGOS[2], { domain: "musterladen.example", gegenpartei_pattern: "ML FILIALE" }, { domain: "beispiel-vers.example", ausblenden: true }]);
+  assert.deepEqual(r.aenderungen.map((a) => a.ergebnis), ["geaendert", "geaendert", "geaendert"]);
+  const nochmal = wendeZuordnungenAn(r.logos, plan);
+  assert.deepEqual(nochmal.logos, r.logos);
+  assert.deepEqual(nochmal.aenderungen.map((a) => a.ergebnis), ["unveraendert", "unveraendert", "unveraendert"]);
+});
+
+test("Rechte: zentrale Eintraege nur Betrieb oder Admin", async () => {
+  const daten = await mkdtemp(join(tmpdir(), "logos-recht-"));
+  try {
+    await mkdir(join(daten, "zugang"));
+    await writeFile(join(daten, "zugang", "zugang.json"), JSON.stringify({ format: 1, benutzer: [
+      { name: "chef", anzeigename: "Chef", admin: true, rechte: { "MND-001": "schreiben" } },
+      { name: "gast", anzeigename: "Gast", admin: false, rechte: { "MND-001": "schreiben" } },
+    ] }));
+    await writeFile(join(daten, "zugang", "mandanten.json"), JSON.stringify({ format: 1, mandanten: [{ id: "MND-001", name: "Haushalt", angelegt: "2026-12-07" }] }));
+    const env = { FINANZEN_DATEN: daten };
+    assert.deepEqual(await bibliotheksRecht(env), { ok: true });
+    assert.deepEqual(await bibliotheksRecht({ ...env, FINANZEN_ZUGANGSWEG: "betrieb" }), { ok: true });
+    assert.deepEqual(await bibliotheksRecht({ ...env, FINANZEN_ZUGANGSWEG: "mcp-ssh", FINANZEN_BENUTZER: "chef" }), { ok: true });
+    const gast = await bibliotheksRecht({ ...env, FINANZEN_ZUGANGSWEG: "mcp-ssh", FINANZEN_BENUTZER: "gast" });
+    assert.equal(gast.ok, false);
+    assert.match(gast.grund, /gast ist kein Admin/);
+    assert.equal((await bibliotheksRecht({ FINANZEN_DATEN: join(daten, "fehlt"), FINANZEN_ZUGANGSWEG: "mcp-ssh", FINANZEN_BENUTZER: "chef" })).ok, false);
+  } finally {
+    await rm(daten, { recursive: true, force: true });
   }
 });
 
@@ -388,64 +508,185 @@ test("Validator: Datei passt zur Domain, Domain eindeutig, kein leerer Mustertei
   assert.match(fehler([{ ...basis, farbe: "rot" }]).join(), /unbekanntes Feld/);
 });
 
+test("Validator: Abweichungen des Mandanten (Zusatzmuster, Ausblendung) und Warnungen", () => {
+  const leer = { personen: [], konten: [], kategorien: [], transaktionen: [], transfers: [], regelzahlungen: [] };
+  const pruefe = (logos, optionen) => validateMasterData({ ...leer, logos }, optionen);
+  const fehler = (logos) => pruefe(logos).errors.filter((f) => f.startsWith("logos"));
+  const zusatz = { domain: "musterladen.example", gegenpartei_pattern: "ML FILIALE" };
+  const aus = { domain: "beispiel-vers.example", ausblenden: true };
+  assert.deepEqual(fehler([zusatz, aus]), []);
+  assert.match(fehler([{ domain: "musterladen.example" }]).join(), /gegenpartei_pattern: Pflichtfeld fehlt/);
+  assert.match(fehler([{ gegenpartei_pattern: "X" }]).join(), /domain: Pflichtfeld fehlt/);
+  assert.match(fehler([{ ...aus, ausblenden: false }]).join(), /ausblenden: Wert nicht erlaubt/);
+  assert.match(fehler([{ ...aus, gegenpartei_pattern: "X" }]).join(), /gehoert nicht zu einer Abweichung/);
+  assert.match(fehler([{ ...zusatz, name: "Musterladen" }]).join(), /name: gehoert nicht zu einer Abweichung/);
+  assert.match(fehler([zusatz, { ...zusatz, gegenpartei_pattern: "Y" }]).join(), /zusatzmuster fuer musterladen\.example doppelt/);
+  assert.match(fehler([{ ...zusatz, gegenpartei_pattern: "|A" }]).join(), /leerer Musterteil/);
+  assert.match(fehler([{ ...LOGOS[0], ausblenden: true }]).join(), /ausblenden: passt nicht/);
+  // Ohne Bibliothek keine Warnungen; mit ihr: unbekannte Domain, alte Vollform.
+  assert.deepEqual(pruefe([zusatz, LOGOS[1]]).warnungen, []);
+  const r = pruefe([zusatz, { domain: "fremd.example", ausblenden: true }, LOGOS[1]], { logoBibliothek: [LOGOS[0]] });
+  assert.equal(r.valid, true);
+  assert.deepEqual(r.warnungen.map((w) => w.code), ["logo-domain-unbekannt", "logo-vollform"]);
+  assert.match(r.warnungen[0].meldung, /fremd\.example steht nicht in der zentralen Logo-Bibliothek/);
+});
+
+test("Validator: zentrale Bibliothek nur in Vollform, Domain und Id eindeutig", async () => {
+  const { validateLogoBibliothek } = await import("../app/tools/validate-core.mjs");
+  assert.deepEqual(validateLogoBibliothek(LOGOS).errors, []);
+  assert.match(validateLogoBibliothek([{ domain: "a.example", gegenpartei_pattern: "A" }]).errors.join(), /logo_id: Pflichtfeld fehlt/);
+  assert.match(validateLogoBibliothek([LOGOS[0], { ...LOGOS[1], logo_id: "LOGO-001" }]).errors.join(), /LOGO-001 doppelt/);
+  assert.match(validateLogoBibliothek([LOGOS[0], { ...LOGOS[1], domain: LOGOS[0].domain, datei: LOGOS[0].datei }]).errors.join(), /domain: musterladen\.example doppelt/);
+  assert.match(validateLogoBibliothek([{ ...LOGOS[0], ausblenden: true }]).errors.join(), /unbekanntes Feld/);
+  assert.match(validateLogoBibliothek({}).errors.join(), /muss eine Liste sein/);
+});
+
 // --- CLI ---------------------------------------------------------------------
 
-function cli(args) {
+// Die CLI schreibt zentrale Logos an den Datenort: in Tests immer ein eigener.
+function cli(args, env = {}) {
   return new Promise((resolve) => {
-    execFile(process.execPath, [LOGOS_CLI, ...args], (error, stdout, stderr) => resolve({ code: error ? error.code : 0, stdout, stderr }));
+    execFile(process.execPath, [LOGOS_CLI, ...args], { env: { ...process.env, FINANZEN_MANDANT: "", FINANZEN_ZUGANGSWEG: "", FINANZEN_BENUTZER: "", ...env } }, (error, stdout, stderr) => resolve({ code: error ? error.code : 0, stdout, stderr }));
   });
 }
 
 test("CLI: ohne Datenbestand Abbruch, Bericht schreibt nichts, ungueltiger Plan ruft nichts ab", async () => {
   assert.equal((await cli([])).code, 2);
   const ordner = await wegwerfBestand();
+  const daten = await mkdtemp(join(tmpdir(), "logos-datenort-"));
   try {
-    const bericht = await cli([ordner, "--top", "3"]);
+    const bericht = await cli([ordner, "--top", "3"], { FINANZEN_DATEN: daten });
     assert.equal(bericht.code, 0, bericht.stderr);
     const json = JSON.parse(bericht.stdout.slice(0, bericht.stdout.lastIndexOf("}") + 1));
     assert.equal(json.logos, 0);
     assert.equal(json.haeufigste_ohne_logo.length, 3);
     assert.match(bericht.stdout, /nichts geschrieben/);
-    const plan = await cli([ordner, "--domain", "nicht gueltig", "--name", "X", "--muster", "X", "--schreiben"]);
+    assert.equal(json.zentrale_eintraege, 0);
+    const plan = await cli([ordner, "--domain", "nicht gueltig", "--name", "X", "--muster", "X", "--schreiben"], { FINANZEN_DATEN: daten });
     assert.equal(plan.code, 2);
     assert.match(plan.stderr, /keine gueltige Domain/);
     await assert.rejects(stat(join(ordner, "logos")));
+    await assert.rejects(stat(join(daten, "logos")));
   } finally {
     await rm(ordner, { recursive: true, force: true });
+    await rm(daten, { recursive: true, force: true });
   }
 });
 
 test("CLI: --datei uebernimmt das Bild ohne Logodienst und schreibt quelle datei:<name>", async () => {
   const ordner = await wegwerfBestand();
+  const daten = await mkdtemp(join(tmpdir(), "logos-datenort-"));
+  const cli2 = (args, env = {}) => cli(args, { FINANZEN_DATEN: daten, ...env });
   try {
     const bild = join(ordner, "inbox-beispiel-logo.png");
     await writeFile(bild, kodierePng(einfarbig(300, 300, [20, 40, 60, 255])));
     const args = [ordner, "--domain", "musterladen.example", "--name", "Musterladen", "--muster", "MUSTERLADEN", "--datei", bild];
-    const vorschau = await cli(args);
+    const vorschau = await cli2(args);
     assert.equal(vorschau.code, 0, vorschau.stderr);
     assert.match(vorschau.stdout, /"quelle": "datei:inbox-beispiel-logo.png"/);
     assert.match(vorschau.stdout, /"pixel": "128x128"/);
-    await assert.rejects(stat(join(ordner, "logos")));
+    await assert.rejects(stat(join(daten, "logos")));
 
-    const lauf = await cli([...args, "--schreiben"]);
+    // Ein Benutzer ohne Admin-Recht wird abgewiesen, schon in der Vorschau.
+    const gast = await cli2(args, { FINANZEN_ZUGANGSWEG: "mcp-ssh", FINANZEN_BENUTZER: "gast" });
+    assert.equal(gast.code, 2);
+    assert.match(gast.stderr, /Abgewiesen: zentrale Logo-Eintraege schreibt nur ein Admin oder der Betrieb/);
+
+    const lauf = await cli2([...args, "--schreiben"]);
     assert.equal(lauf.code, 0, lauf.stderr);
-    const json = JSON.parse(await readFile(join(ordner, "logos.json"), "utf8"));
+    const json = JSON.parse(await readFile(join(daten, "logos", "logos.json"), "utf8"));
     assert.equal(json[0].quelle, "datei:inbox-beispiel-logo.png");
-    assert.equal(dekodierePng(await readFile(join(ordner, "logos", "musterladen.example.png"))).breite, 128);
+    assert.equal(dekodierePng(await readFile(join(daten, "logos", "musterladen.example.png"))).breite, 128);
+    assert.deepEqual(JSON.parse(await readFile(join(ordner, "logos.json"), "utf8")), []);
     const protokoll = (await readFile(join(ordner, "agent_log.jsonl"), "utf8")).trim().split("\n").map((z) => JSON.parse(z)).at(-1);
     assert.deepEqual(protokoll.aus_datei, ["musterladen.example"]);
     assert.equal(validateMasterData(await loadMasterData(pathToFileURL(`${ordner}/`))).valid, true);
 
     const svg = join(ordner, "logo.svg");
     await writeFile(svg, "<svg xmlns='http://www.w3.org/2000/svg'/>");
-    const abgelehnt = await cli([ordner, "--domain", "svg.example", "--name", "Svg", "--muster", "SVG", "--datei", svg, "--schreiben"]);
+    const abgelehnt = await cli2([ordner, "--domain", "svg.example", "--name", "Svg", "--muster", "SVG", "--datei", svg, "--schreiben"]);
     assert.equal(abgelehnt.code, 1);
     assert.match(abgelehnt.stdout, /weder PNG noch JPEG/);
-    await assert.rejects(stat(join(ordner, "logos", "svg.example.png")));
-    assert.equal((await cli([ordner, "--plan", "x.json", "--datei", svg])).code, 2);
+    await assert.rejects(stat(join(daten, "logos", "svg.example.png")));
+    assert.equal((await cli2([ordner, "--plan", "x.json", "--datei", svg])).code, 2);
+
+    // Zuordnung im Bestand: Zusatzmuster, dann Bericht gegen die wirksame Liste.
+    const zuordnen = await cli2([ordner, "--domain", "musterladen.example", "--muster", "ML MARKT|MUSTERLADEN NORD", "--zuordnen", "--schreiben"]);
+    assert.equal(zuordnen.code, 0, zuordnen.stderr);
+    assert.deepEqual(JSON.parse(await readFile(join(ordner, "logos.json"), "utf8")), [{ domain: "musterladen.example", gegenpartei_pattern: "ML MARKT|MUSTERLADEN NORD" }]);
+    const fremd = await cli2([ordner, "--domain", "fremd.example", "--ausblenden"]);
+    assert.equal(fremd.code, 0, fremd.stderr);
+    assert.match(fremd.stdout, /fremd\.example steht nicht in der zentralen Logo-Bibliothek/);
+    const bericht = JSON.parse((await cli2([ordner])).stdout.split("\n\nBericht")[0]);
+    assert.equal(bericht.zentrale_eintraege, 1);
+    assert.deepEqual(bericht.abweichungen, { zusatzmuster: 1, ausblendungen: 0, vollform_alt: 0 });
   } finally {
     await rm(ordner, { recursive: true, force: true });
+    await rm(daten, { recursive: true, force: true });
   }
+});
+
+test("CLI ohne Bibliotheksrecht: Bericht und Zuordnung verraten nichts ueber fremde Logos", async () => {
+  const ordner = await wegwerfBestand();
+  const daten = await mkdtemp(join(tmpdir(), "logos-datenort-"));
+  try {
+    // Zentral: ein Logo, das dieser Bestand nutzt, und eines, das er nicht nutzt.
+    const gegenpartei = (await loadMasterData(pathToFileURL(`${ordner}/`))).transaktionen.find((t) => t.gegenpartei)?.gegenpartei;
+    assert.ok(gegenpartei);
+    const eintrag = (domain, muster, id) => ({ logo_id: id, name: domain, gegenpartei_pattern: muster, domain, datei: `logos/${domain}.png`, quelle: "https://x.example", abgerufen_am: "2026-12-07" });
+    await mkdir(join(daten, "logos"), { recursive: true });
+    await writeFile(join(daten, "logos", "logos.json"), JSON.stringify([eintrag("genutzt.example", gegenpartei, "LOGO-001"), eintrag("musterpraxis.example", "MUSTERPRAXIS ZZQ", "LOGO-002")]));
+    await mkdir(join(daten, "zugang"));
+    await writeFile(join(daten, "zugang", "zugang.json"), JSON.stringify({ format: 1, benutzer: [
+      { name: "chef", anzeigename: "Chef", admin: true, rechte: {} },
+      { name: "gast", anzeigename: "Gast", admin: false, rechte: { "MND-001": "schreiben" } },
+    ] }));
+    await writeFile(join(daten, "zugang", "mandanten.json"), JSON.stringify({ format: 1, mandanten: [{ id: "MND-001", name: "Haushalt", angelegt: "2026-12-07" }] }));
+    const gast = (args) => cli([ordner, ...args], { FINANZEN_DATEN: daten, FINANZEN_ZUGANGSWEG: "mcp-ssh", FINANZEN_BENUTZER: "gast" });
+
+    const bericht = await gast([]);
+    assert.equal(bericht.code, 0, bericht.stderr);
+    const json = JSON.parse(bericht.stdout.split("\n\nBericht")[0]);
+    assert.equal(json.zentrale_eintraege, undefined);
+    assert.equal(json.logos, 1);
+    assert.doesNotMatch(bericht.stdout, /musterpraxis/);
+
+    // Zentral vorhanden, aber hier ungenutzt, und gar nicht vorhanden: dieselbe Meldung, keine Zahl.
+    const ungenutzt = await gast(["--domain", "musterpraxis.example", "--muster", "PRAXIS NORD", "--zuordnen"]);
+    const unbekannt = await gast(["--domain", "gibtsnicht.example", "--muster", "PRAXIS NORD", "--zuordnen"]);
+    for (const r of [ungenutzt, unbekannt]) {
+      assert.equal(r.code, 2);
+      assert.equal(r.stdout, "");
+      // Die Zeile "Fingerabdruck: ..." betrifft den eigenen Bestand.
+      assert.doesNotMatch(r.stderr.replace(/^Fingerabdruck: .*\n/m, ""), /\d/);
+      assert.doesNotMatch(r.stderr, /Bibliothek/);
+    }
+    assert.equal(ungenutzt.stderr.replace("musterpraxis.example", "D"), unbekannt.stderr.replace("gibtsnicht.example", "D"));
+    assert.match(ungenutzt.stderr, /Zuordnung nur auf Logos moeglich, die in deinem Mandanten schon angezeigt werden oder die ein Admin freigibt/);
+    assert.equal((await gast(["--domain", "musterpraxis.example", "--ausblenden"])).stderr.replace("musterpraxis.example", "D"), (await gast(["--domain", "gibtsnicht.example", "--ausblenden"])).stderr.replace("gibtsnicht.example", "D"));
+
+    // Genutzte Domain: Zusatzmuster und Ausblendung gehen; Entfernen immer.
+    const ok = await gast(["--domain", "genutzt.example", "--muster", "GENUTZT FILIALE", "--zuordnen"]);
+    assert.equal(ok.code, 0, ok.stderr);
+    assert.doesNotMatch(ok.stdout, /hinweise/);
+    assert.equal((await gast(["--domain", "gibtsnicht.example", "--entfernen"])).code, 0);
+
+    // Mit Bibliotheksrecht (Admin): Gesamtzahl und Zuordnung auf ein ungenutztes Logo.
+    const admin = (args) => cli([ordner, ...args], { FINANZEN_DATEN: daten, FINANZEN_ZUGANGSWEG: "mcp-ssh", FINANZEN_BENUTZER: "chef" });
+    assert.equal(JSON.parse((await admin([])).stdout.split("\n\nBericht")[0]).zentrale_eintraege, 2);
+    assert.equal((await admin(["--domain", "musterpraxis.example", "--muster", "PRAXIS NORD", "--zuordnen"])).code, 0);
+  } finally {
+    await rm(ordner, { recursive: true, force: true });
+    await rm(daten, { recursive: true, force: true });
+  }
+});
+
+test("CLI: die Demo nutzt keine zentrale Bibliothek", async () => {
+  const r = await cli(["data/demo", "--domain", "musterladen.example", "--muster", "X", "--zuordnen"]);
+  assert.equal(r.code, 2);
+  assert.match(r.stderr, /Demo nutzt keine zentrale Logo-Bibliothek/);
+  assert.equal(istDemoBestand(DEMO), true);
+  assert.equal(istDemoBestand(tmpdir()), false);
 });
 
 test("Schreiben: ein schon vorher vorhandener Validatorfehler macht den Lauf nicht ungueltig", async () => {
@@ -459,19 +700,20 @@ test("Schreiben: ein schon vorher vorhandener Validatorfehler macht den Lauf nic
     const data = await loadMasterData(root);
     const { plan } = planeLogos({ logos: data.logos, eintraege: [{ name: "Musterladen", domain: "musterladen.example", muster: "MusterladenA" }] });
     const ergebnisse = [{ ...plan[0], abruf: await holeLogo("musterladen.example", { holen: async () => pngAntwort(kodierePng(einfarbig(32, 32, [5, 5, 5, 255]))) }) }];
-    const r = await schreibeLogos(root, data, ergebnisse, uebernehme(data.logos, ergebnisse, "2026-10-16"), new Date("2026-10-16T10:00:00Z"));
-    assert.deepEqual(r, { ok: true, anzahl: 1, fehler: [] });
+    const bibliothek = join(ordner, "zentral");
+    const r = await schreibeLogos({ root, bibliothek, data, ergebnisse, heute: "2026-10-16", jetzt: new Date("2026-10-16T10:00:00Z") });
+    assert.deepEqual(r, { ok: true, anzahl: 1, zuordnungen: 0, zentral: 1, fehler: [] });
   } finally {
     await rm(ordner, { recursive: true, force: true });
   }
 });
 
-test("Grunddaten: geerbte Logos als Id, ein Vertrag erbt wie mit Buchungen das haeufigste", async () => {
+test("Grunddaten: geerbte Logos als Domain, ein Vertrag erbt wie mit Buchungen das haeufigste", async () => {
   const { logoVerzeichnis } = await import("../app/logos.mjs");
   const { grunddatenAus } = await import("../app/stand.mjs");
   const logos = [
-    { logo_id: "LOGO-001", name: "Alpha", gegenpartei_pattern: "Alpha Versicherung", datei: "logos/alpha.png" },
-    { logo_id: "LOGO-002", name: "Beta", gegenpartei_pattern: "Beta Versicherung", datei: "logos/beta.png" },
+    { logo_id: "LOGO-001", name: "Alpha", gegenpartei_pattern: "Alpha Versicherung", domain: "alpha.example", datei: "logos/alpha.example.png" },
+    { logo_id: "LOGO-002", name: "Beta", gegenpartei_pattern: "Beta Versicherung", domain: "beta.example", datei: "logos/beta.example.png" },
   ];
   const regelzahlungen = ["RZ-1", "RZ-2", "RZ-3"].map((id) => ({ regelzahlung_id: id, bezeichnung: `Beitrag ${id}`, vorsorge_id: "VS-1" }));
   regelzahlungen.push({ regelzahlung_id: "RZ-4", bezeichnung: "Ohne Buchung" });
@@ -480,9 +722,22 @@ test("Grunddaten: geerbte Logos als Id, ein Vertrag erbt wie mit Buchungen das h
   const vs = { vorsorge_id: "VS-1", name: "Vertrag" };
   const vorher = logoVerzeichnis({ logos, transaktionen, regelzahlungen });
   const { daten } = JSON.parse(JSON.stringify(grunddatenAus({ format: 1, stand: "s", validierung: {}, daten: { logos, transaktionen, regelzahlungen } })));
-  assert.deepEqual(daten.regelzahlung_logos, { "RZ-1": "LOGO-002", "RZ-2": "LOGO-001", "RZ-3": "LOGO-001", "RZ-4": null });
+  assert.deepEqual(daten.regelzahlung_logos, { "RZ-1": "beta.example", "RZ-2": "alpha.example", "RZ-3": "alpha.example", "RZ-4": null });
   const nachher = logoVerzeichnis({ logos: daten.logos, regelzahlungen: daten.regelzahlungen, regelzahlungLogos: daten.regelzahlung_logos });
-  assert.equal(nachher.fuerVorsorge(vs)?.logo_id, vorher.fuerVorsorge(vs)?.logo_id);
-  assert.equal(nachher.fuerVorsorge(vs)?.logo_id, "LOGO-001");
-  for (const rz of regelzahlungen) assert.equal(nachher.fuerRegelzahlung(rz)?.logo_id ?? null, vorher.fuerRegelzahlung(rz)?.logo_id ?? null, rz.regelzahlung_id);
+  assert.equal(nachher.fuerVorsorge(vs)?.domain, vorher.fuerVorsorge(vs)?.domain);
+  assert.equal(nachher.fuerVorsorge(vs)?.domain, "alpha.example");
+  for (const rz of regelzahlungen) assert.equal(nachher.fuerRegelzahlung(rz)?.domain ?? null, vorher.fuerRegelzahlung(rz)?.domain ?? null, rz.regelzahlung_id);
+});
+
+test("Auslieferung: nur domain, name, datei und die treffenden Musterteile", async () => {
+  const { ausgelieferteLogos } = await import("../app/logos.mjs");
+  const daten = { transaktionen: [{ gegenpartei: "ML Reisen Buchung" }], konten: [{ name: "Beispiel Vers Konto" }] };
+  assert.deepEqual(ausgelieferteLogos(LOGOS, daten), [
+    { domain: "ml-reisen.example", name: "Musterladen Reisen", datei: "logos/ml-reisen.example.png", gegenpartei_pattern: "ML REISEN" },
+    { domain: "beispiel-vers.example", name: "Beispiel Versicherung", datei: "logos/beispiel-vers.example.png", gegenpartei_pattern: "BEISPIEL VERS" },
+  ]);
+  // Die Auswahl bleibt dieselbe wie mit den vollen Mustern.
+  for (const text of ["ML Reisen Buchung", "Beispiel Vers Konto"]) {
+    assert.equal(logoFuerText(ausgelieferteLogos(LOGOS, daten), text)?.domain, logoFuerText(LOGOS, text)?.domain, text);
+  }
 });

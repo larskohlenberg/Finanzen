@@ -24,6 +24,7 @@ export const PFLICHT = Object.freeze([
   { id: "fachwerkzeuge", text: "Buchungen, Transfers, Regeln und Agentenprotokoll nur ueber die Fachwerkzeuge aendern (datei_schreiben/datei_ersetzen weisen sie ab); bestaetigen nur nach ausdruecklicher Entscheidung des Nutzers." },
   { id: "kategorie", text: KATEGORIE_REGEL },
   { id: "mandant", text: "Mandant und Datenbestand ausdruecklich benennen. Jede Verbindung ist an einen Mandanten oder an die Demo gebunden. Wissen ueber Personen und Regeln nur in dessen agent_log.jsonl festhalten. Globales Gedaechtnis und AGENTS.local.md bleiben Arbeitsweise und Betrieb vorbehalten." },
+  { id: "logos", text: "Logos liegen zentral fuer alle Mandanten: neue Logo-Eintraege (logos mit eintraege) nur als Admin oder Betrieb und mit allgemeinem Muster; was nur diesen Mandanten betrifft, ueber zuordnungen." },
   { id: "echtdaten", text: "Echte Namen, Betraege, IBANs, Bank- und Haendlernamen gehoeren nie in Repo, Doku oder Commit-Texte; konkrete Werte ins Agentenprotokoll (protokoll_eintrag)." },
 ]);
 

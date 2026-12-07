@@ -64,8 +64,11 @@ das ist **kategorisierung-review**.
    wiederkehrenden (Versicherer, Arbeitgeber, Haendler mit mehreren Buchungen)
    die Domain bestimmen, das ist Agentenurteil, im Zweifel per Websuche, und
    `logos` mit `eintraege: [{ name, domain, muster }]` erst als Vorschau, dann
-   mit `schreiben: true` laufen lassen. Das Muster deckt alle Schreibweisen der
-   Gegenpartei ab (`|` trennt). Meldet der Dienst 404, bleibt es beim Kuerzel;
+   mit `schreiben: true` laufen lassen. Die Logos liegen zentral fuer alle
+   Mandanten: das darf nur ein Admin oder der Betrieb; sonst weist das Tool ab,
+   dann dem Nutzer die Domain nennen. Das Muster deckt alle allgemeinen
+   Schreibweisen der Gegenpartei ab (`|` trennt); was nur in diesem Mandanten
+   so heisst, kommt als `zuordnungen: [{ domain, muster }]` dazu. Meldet der Dienst 404, bleibt es beim Kuerzel;
    das ist kein Fehler. Meldet er nur ein sehr kleines Bild (Hinweis im
    Ergebnis), wirkt das Logo gross unscharf: dem Nutzer anbieten, eine bessere
    Datei (PNG oder JPEG, z. B. aus einem Briefkopf oder dem Pressebereich der

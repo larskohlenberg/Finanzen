@@ -104,7 +104,6 @@ test("Statik: App-Shell, Module, Logos und Dokumente kommen", async () => {
   for (const pfad of [
     "/m/MND-001/", "/m/MND-001/index.html", "/m/MND-001/styles.css", "/m/MND-001/i18n.js", "/m/MND-001/main.js", "/m/MND-001/views/a.mjs", "/m/MND-001/views/e.mjs", "/m/MND-001/tools/lib/text.mjs",
     "/m/MND-001/version.json", "/m/MND-001/sitzung.json",
-    "/m/MND-001/data/master/logos/a.example.png",
     "/m/MND-001/Belege/Konten/auszug.pdf", "/m/MND-001/Belege/Konten/foto.png", "/m/MND-001/Belege/Konten/notiz.txt",
     "/m/MND-001/data/inbox/auszug.csv",
     `/m/MND-001/Belege/Konten/${encodeURIComponent("Ärger mit Leerzeichen.pdf")}`,
@@ -123,6 +122,8 @@ test("Statik: Bestandsdateien, Quellen, Doku, Protokoll, Papierkorb, Inbox und A
     "/m/MND-001/data/master/personen.json", "/m/MND-001/data/master/transaktionen.jsonl", "/demo/data/demo/konten.json",
     "/m/MND-001/data/master/agent_log.jsonl", "/demo/data/demo/agent_log.jsonl",
     "/m/MND-001/data/master/boese.html", "/m/MND-001/data/master/boese.js",
+    // Logos kommen aus der zentralen Bibliothek (app-server-logos.test.mjs), nicht aus dem Bestand.
+    "/m/MND-001/data/master/logos/a.example.png",
     "/m/MND-001/data/master/papierkorb/2026-01-01/x.json", "/m/MND-001/data/master/belege-text/x.txt",
     "/m/MND-001/data/inbox/error/auszug.txt", "/m/MND-001/data/inbox/processed/alt.csv", "/m/MND-001/data/inbox/boese.html", "/m/MND-001/data/inbox/",
     "/m/MND-001/data/exports/x.zip",

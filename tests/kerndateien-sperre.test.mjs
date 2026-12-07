@@ -13,7 +13,7 @@ let abzug;
 before(() => { abzug = legeAbzugAn(); });
 after(() => abzug.aufraeumen());
 
-const GESPERRT = ["transaktionen.jsonl", "transfers.json", "agent_log.jsonl", "kategorisierungsregeln.json"];
+const GESPERRT = ["transaktionen.jsonl", "transfers.json", "agent_log.jsonl", "kategorisierungsregeln.json", "logos.json"];
 
 test("datei_schreiben und datei_ersetzen weisen Kerndateien ab, auch in der Vorschau", async () => {
   const s = starteServer(abzug, "schreiben");
@@ -43,6 +43,11 @@ test("Abweisung nennt das passende Fachwerkzeug", async () => {
     assert.match(log.text, /protokoll_eintrag/);
     const tx = await s.werkzeug("datei_schreiben", { pfad: "data/master/transaktionen.jsonl", inhalt: "{}", anhaengen: true });
     assert.match(tx.text, /bestaetigen/);
+    // Logo-Abweichungen nur ueber das Werkzeug logos (ADR 0043): ein Datei-Edit
+    // umginge die Pruefung, worauf ein Mandant ohne Bibliotheksrecht zuordnen darf.
+    const logos = await s.werkzeug("datei_schreiben", { pfad: "data/master/logos.json", inhalt: "[{\"domain\":\"fremd.example\",\"gegenpartei_pattern\":\"X\"}]", schreiben: true });
+    assert.equal(logos.isError, true);
+    assert.match(logos.text, /logos mit zuordnungen/);
   } finally {
     await s.beenden();
   }

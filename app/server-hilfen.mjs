@@ -46,8 +46,9 @@ export function erlaubteOrigins({ origins, port }) {
 
 // Was der Browser aus app/ bekommt; alles andere ist 404.
 // - App-Shell: SHELL plus die Module aus browserModule (Modulgraph ab index.html)
-// - data/<bestand>/: nur die Logos in data/<bestand>/logos/, dort nur PNG, wie
-//   es tools/logos.mjs ablegt. Die Bestandsdateien kommen ueber die Grunddaten.
+// - data/<bestand>/: nur die Logos unter data/<bestand>/logos/, dort nur PNG
+//   (Mandant: aus der zentralen Bibliothek und nur genutzte Domains, ADR 0043;
+//   bestand-dienst.mjs). Die Bestandsdateien kommen ueber die Grunddaten.
 // - Belege/ und data/demo-belege/: Dokumente, aber nichts, was der Browser
 //   ausfuehren koennte
 // - data/inbox/: nur wartende Uploads (oberste Ebene, Upload-Endungen), fuer

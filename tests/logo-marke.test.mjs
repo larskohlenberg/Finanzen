@@ -32,14 +32,15 @@ test("ohne Logo: Kuerzel in fester Farbe, ohne Bild; ohne Namen nichts", () => {
 });
 
 test("mit Logo: Bild aus dem gewaehlten Datenbestand, Kuerzel bleibt darunter", () => {
-  data.logos = [{ logo_id: "LOGO-001", name: "Muster", gegenpartei_pattern: "Muster GmbH", domain: "muster.example", datei: "logos/muster.example.png", quelle: "https://x", abgerufen_am: "2026-10-16" }];
+  // Form wie in den Grunddaten (ausgelieferteLogos): ohne logo_id und Quelle.
+  data.logos = [{ domain: "muster.example", name: "Muster", datei: "logos/muster.example.png", gegenpartei_pattern: "Muster GmbH" }];
   const html = logoMarke({ gegenpartei: "Muster GmbH" });
   assert.match(html, /^<span class="logo-marke kuerzel-farbe-\d" aria-hidden="true">MU<img src="\.\/data\/demo\/logos\/muster\.example\.png" alt="" loading="lazy" decoding="async"><\/span>$/);
   assert.doesNotMatch(html, /style=/);
 
   // Das von Buchungen geerbte Logo einer Regelzahlung kommt mit den Grunddaten.
   const rz = { regelzahlung_id: "RZ-TEST", bezeichnung: "Gehalt" };
-  data.regelzahlung_logos = { "RZ-TEST": "LOGO-001" };
+  data.regelzahlung_logos = { "RZ-TEST": "muster.example" };
   assert.match(logoMarke({ regelzahlung: rz }), /muster\.example\.png/);
   data.regelzahlung_logos = {};
   data.logos = [];

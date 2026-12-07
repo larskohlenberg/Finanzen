@@ -194,10 +194,11 @@ export async function legeAbOhneUeberschreiben(inhalt, ziel) {
   }
 }
 
-export function erstelleBestandsDienst({ art, mandant, datenDir, inboxDir, profileDir, belegeDir, origins, port, maxBytes, heicKonverter, log, meldeUpload }) {
+export function erstelleBestandsDienst({ art, mandant, datenDir, inboxDir, profileDir, belegeDir, logoOrt = null, origins, port, maxBytes, heicKonverter, log, meldeUpload }) {
   const demo = art === "demo";
   const quelle = demo ? "demo" : "live";
-  const snapshotQuelle = erstelleSnapshotQuelle(datenDir);
+  // Die Demo nutzt die zentrale Logo-Bibliothek nicht (ADR 0043).
+  const snapshotQuelle = erstelleSnapshotQuelle(datenDir, { logoOrt: demo ? null : logoOrt, log });
   let belegeWurzel = null;
   let inboxWurzel = null;
   // Uploads nacheinander abschliessen: Namenswahl ohne Wettlauf untereinander.
@@ -456,10 +457,9 @@ export function erstelleBestandsDienst({ art, mandant, datenDir, inboxDir, profi
     const segmente = statischeSegmente(rest);
     if (!segmente || !istBestandsstatik(segmente) || !statikErlaubt(segmente)) return nichtGefunden(res);
 
-    // Logos aus der aktuellen Generation, mit Lease bis zum Ende der Antwort.
-    if (segmente[0] === "data" && segmente[1] === (demo ? "demo" : "master")) {
-      return mitLesestand(datenDir, async (leser) => sendeDatei(req, res, await realpath(leser.ordner), segmente.slice(2), segmente));
-    }
+    // Logos nur fuer Domains, die die Grunddaten dieses Bestands nennen; jede
+    // andere Datei ist 404 wie eine fehlende.
+    if (segmente[0] === "data" && segmente[1] === (demo ? "demo" : "master")) return liefereLogo(req, res, segmente);
     if (!demo && segmente[0] === "data" && segmente[1] === "inbox") {
       inboxWurzel ??= await realpath(inboxDir).catch(() => null);
       return sendeDatei(req, res, inboxWurzel, segmente.slice(2), segmente);
@@ -467,6 +467,25 @@ export function erstelleBestandsDienst({ art, mandant, datenDir, inboxDir, profi
     if (segmente[0] !== "Belege" && !(demo && segmente[1] === "demo-belege")) return nichtGefunden(res);
     belegeWurzel ??= await realpath(belegeDir).catch(() => null);
     return sendeDatei(req, res, belegeWurzel, segmente.slice(segmente[0] === "Belege" ? 1 : 2), segmente);
+  }
+
+  // Bildquelle je Domain (stand.mjs): "zentral" aus der Bibliothek (nur
+  // Domains mit zentralem Eintrag), "bestand" fuer Vollform-Eintraege des
+  // Bestands aus dessen logos/ in der aktuellen Generation (Demo und alter
+  // Bestand bis zum Umzug), mit Lease bis zum Ende der Antwort.
+  async function liefereLogo(req, res, segmente) {
+    const datei = segmente[3];
+    if (segmente[2] !== "logos" || !datei?.endsWith(".png")) return nichtGefunden(res);
+    let bild;
+    try {
+      bild = await snapshotQuelle.logoQuelle(datei.slice(0, -".png".length));
+    } catch (fehler) {
+      log(`${new Date().toISOString()} logo quelle=${quelle} ergebnis=fehler:${fehler.message}`);
+      return nichtGefunden(res);
+    }
+    if (bild === "zentral" && logoOrt) return sendeDatei(req, res, await realpath(logoOrt).catch(() => null), [datei], segmente);
+    if (bild === "bestand") return mitLesestand(datenDir, async (leser) => sendeDatei(req, res, await realpath(leser.ordner), ["logos", datei], segmente));
+    return nichtGefunden(res);
   }
 
   async function behandle(req, res, rest, { kontext, appWurzel }) {

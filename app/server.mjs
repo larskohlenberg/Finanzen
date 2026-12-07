@@ -10,7 +10,7 @@ import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { erstelleBestandsDienst, heifConvert } from "./bestand-dienst.mjs";
 import { abgelehnt, erlaubteOrigins, inhaltsEtag, innerhalb, MIME, nichtGefunden, sendeDatei, sendeJson, SHELL, statikErlaubt, istBestandsstatik, statischeMethodeErlaubt, statischeSegmente } from "./server-hilfen.mjs";
-import { datenortWurzel, mandantenOrdner, physisch, pruefeDatenort, zugangOrdner } from "./tools/lib/datenort.mjs";
+import { datenortWurzel, logoBibliothekOrdner, mandantenOrdner, physisch, pruefeDatenort, zugangOrdner } from "./tools/lib/datenort.mjs";
 import { MAX_UPLOAD_BYTES } from "./upload-regeln.mjs";
 
 import { bestandOrte } from "./tools/lib/bestand-orte.mjs";
@@ -227,7 +227,7 @@ export function createAppServer({ appDir, env = process.env, proxyIp = null, lok
     }
     if (!dienste.has(mandant)) {
       dienste.set(mandant, erstelleBestandsDienst({
-        ...gemeinsam, art: "mandant", mandant, datenDir,
+        ...gemeinsam, art: "mandant", mandant, datenDir, logoOrt: logoBibliothekOrdner(appDir, env),
         inboxDir: orte.inbox, profileDir: orte.profile, belegeDir: orte.belege,
         meldeUpload: (identitaet) => protokoll.melde({ ...identitaet, ereignis: "schreiben", mandant, ergebnis: "ok", grund: "upload" }),
       }));

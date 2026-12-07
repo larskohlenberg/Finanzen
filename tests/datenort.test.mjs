@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "../app/server.mjs";
 import { dataRootFromArg } from "../app/tools/data-root.mjs";
 import { bestandOrte } from "../app/tools/lib/bestand-orte.mjs";
-import { DatenortFehler, MandantFehler, datenortWurzel, logisch, mandantenOrdner, physisch, physischeWurzeln, pruefeDatenort, zugangOrdner } from "../app/tools/lib/datenort.mjs";
+import { DatenortFehler, MandantFehler, datenortWurzel, logisch, logoBibliothekOrdner, mandantenOrdner, physisch, physischeWurzeln, pruefeDatenort, zugangOrdner } from "../app/tools/lib/datenort.mjs";
 import { legeAbzugAn, MANDANT, starteServer } from "./mcp-hilfe.mjs";
 
 const app = "/x/app";
@@ -46,6 +46,11 @@ test("physisch/logisch: mit FINANZEN_DATEN liegen Echtdaten extern, Demo bleibt 
     assert.equal(physisch(app, "data/inbox/a.pdf", env, "MND-002"), "/srv/fin/mandanten/MND-002/inbox/a.pdf");
     assert.equal(physisch(app, "Belege/Haus/x.pdf", env, "MND-002"), "/srv/fin/mandanten/MND-002/Belege/Haus/x.pdf");
     assert.equal(physisch(app, "data/logs/mcp.log", env, "MND-002"), "/srv/fin/logs/mcp.log");
+    // Zentrale Logo-Bibliothek: ohne Mandant, nie unter den Suchwurzeln.
+    assert.equal(physisch(app, "data/logos/logos.json", env), "/srv/fin/logos/logos.json");
+    assert.equal(logoBibliothekOrdner(app, env), "/srv/fin/logos");
+    assert.equal(logoBibliothekOrdner(app, {}), path.join(app, "data/logos"));
+    assert.ok(!physischeWurzeln(app, "data", env, "MND-002").some((w) => w.includes("logos")));
     assert.equal(physisch(app, "data/demo/konten.json", env), path.join(app, "data/demo/konten.json"));
   });
   test("ohne Mandant bricht ein Mandantenpfad ab", () => {

@@ -10,7 +10,7 @@ import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, 
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { legeDatenortAn } from "./hilfe-datenort.mjs";
 
 const skript = fileURLToPath(new URL("../ops/aktualisieren.sh", import.meta.url));
@@ -392,6 +392,34 @@ test("deploy-pruefung: Sperre mit fremder PID, nur eigene Kennung gibt frei, tot
     assert.equal(helfer("sperre", root, `--pid=${process.pid}`, "--warten=1").status, 0);
     assert.equal(helfer("rauchtest", root).status, 0);
     assert.equal(helfer("sperre", root, "--pid=abc").status, 1);
+  } finally {
+    rmSync(w, { recursive: true, force: true });
+  }
+});
+
+test("deploy-pruefung: Rauchtest mit und ohne zentrale Logo-Bibliothek", async () => {
+  const { rauchtest } = await import("../app/tools/deploy-pruefung.mjs");
+  const w = realpathSync(mkdtempSync(join(tmpdir(), "finanzen-deploy-logos-")));
+  const root = join(w, "bestand");
+  cpSync(demo, root, { recursive: true });
+  try {
+    const env = { FINANZEN_DATEN: join(w, "daten") };
+    const url = pathToFileURL(`${root}/`);
+    assert.equal((await rauchtest(url, "2026-12-07", env)).logos, 0);
+    const gegenpartei = readFileSync(join(root, "transaktionen.jsonl"), "utf8").split("\n").filter(Boolean).map((z) => JSON.parse(z)).find((t) => t.gegenpartei).gegenpartei;
+    mkdirSync(join(w, "daten", "logos"), { recursive: true });
+    writeFileSync(join(w, "daten", "logos", "logos.json"), JSON.stringify([
+      { logo_id: "LOGO-001", name: "Genutzt", gegenpartei_pattern: gegenpartei, domain: "genutzt.example", datei: "logos/genutzt.example.png", quelle: "https://x.example", abgerufen_am: "2026-12-07" },
+      { logo_id: "LOGO-002", name: "Fremd", gegenpartei_pattern: "NIEMAND NUTZT DAS", domain: "fremd.example", datei: "logos/fremd.example.png", quelle: "https://x.example", abgerufen_am: "2026-12-07" },
+    ]));
+    assert.equal((await rauchtest(url, "2026-12-07", env)).logos, 1);
+    // Kaputte Bibliothek: kein Abbruch, aber eine deutliche Warnung.
+    writeFileSync(join(w, "daten", "logos", "logos.json"), "[ kaputt");
+    const kaputt = await rauchtest(url, "2026-12-07", env);
+    assert.equal(kaputt.logos, 0);
+    assert.match(kaputt.logoWarnung, /zentrale Logo-Bibliothek unlesbar/);
+    writeFileSync(join(w, "daten", "logos", "logos.json"), JSON.stringify([{ domain: "x.example" }]));
+    assert.match((await rauchtest(url, "2026-12-07", env)).logoWarnung, /ungueltig/);
   } finally {
     rmSync(w, { recursive: true, force: true });
   }

@@ -428,7 +428,7 @@ const CLI_WERKZEUGE = [
   cli({
     name: "logos",
     skript: "logos.mjs",
-    beschreibung: "Logo-Verzeichnis (tools/logos.mjs; DATENROOT/logos.json + logos/<domain>.png). Ohne eintraege ein Bericht: Eintraege, fehlende Dateien, haeufigste Gegenparteien sowie Regelzahlungen, Vorsorgevertraege und Konten ohne Logo (Konten ueber ihren Namen). Mit eintraege [{ name, domain, muster }] ruft es je Domain das Logo beim Logodienst ab (Google-Favicon-Dienst), verkleinert auf hoechstens 128 px und traegt es ein; gleiche Domain = Eintrag aktualisieren. Kennt der Dienst die Domain nicht oder liefert das falsche Logo, gibt der Agent bild (PNG/JPEG als Base64, z. B. das Website-Symbol, SVG vorher lokal gerastert) und quelle (https-URL der Herkunft) mit; dann wird nichts abgerufen. Liegt eine bessere Bilddatei vor (z. B. aus einem Briefkopf, in die Inbox gelegt), nennt datei ihren Pfad unter data/ oder Belege/ (PNG oder Baseline-JPEG); quelle ist dann optional, sonst datei:<name>. muster wie gegenpartei_pattern der Kategorisierungsregeln (Teiltext, | trennt Alternativen). Die Domain bestimmt der Agent. Vorschau ist Default (Abruf laeuft, geschrieben wird nichts).",
+    beschreibung: "Logos (tools/logos.mjs, ADR 0043). Die Logos liegen zentral fuer alle Mandanten (<Datenort>/logos/: logos.json + <domain>.png); logos.json im Bestand nennt nur die Abweichungen dieses Mandanten. Ohne eintraege und zuordnungen ein Bericht gegen die wirksame Liste des Mandanten: genutzte Logos, fehlende Dateien, haeufigste Gegenparteien sowie Regelzahlungen, Vorsorgevertraege und Konten ohne Logo (Konten ueber ihren Namen); nur mit Bibliotheksrecht (Admin oder Betrieb) auch die Zahl der zentralen Eintraege und Hinweise auf Domains, die zentral fehlen. eintraege [{ name, domain, muster }] schreibt in die zentrale Bibliothek und ist nur einem Admin oder dem Betrieb erlaubt (sonst abgewiesen): je Domain Abruf beim Logodienst (Google-Favicon-Dienst), verkleinert auf hoechstens 128 px; gleiche Domain = Eintrag aktualisieren. Kennt der Dienst die Domain nicht oder liefert das falsche Logo, gibt der Agent bild (PNG/JPEG als Base64, z. B. das Website-Symbol, SVG vorher lokal gerastert) und quelle (https-URL der Herkunft) mit; dann wird nichts abgerufen. Liegt eine bessere Bilddatei vor (z. B. aus einem Briefkopf, in die Inbox gelegt), nennt datei ihren Pfad unter data/ oder Belege/ (PNG oder Baseline-JPEG); quelle ist dann optional, sonst datei:<name>. muster wie gegenpartei_pattern der Kategorisierungsregeln (Teiltext, | trennt Alternativen); allgemein halten, der Eintrag gilt fuer alle Mandanten. zuordnungen schreibt Abweichungen in logos.json dieses Mandanten (mit Schreibrecht; ohne Bibliotheksrecht nur fuer Domains, deren Logo dieser Mandant schon angezeigt bekommt, sonst Abweisung mit immer gleicher Meldung; entfernen geht immer; ein Muster auf ein hier noch nicht angezeigtes Logo setzt ein Admin): { domain, muster } ordnet einer zentralen Domain ein weiteres Muster zu (die Gegenpartei heisst hier anders; geht bei Gleichstand vor), { domain, ausblenden: true } nimmt den zentralen Eintrag heraus, wenn sein Muster hier falsch greift, { domain, entfernen: true } hebt beides wieder auf. Die Demo nutzt keine zentrale Bibliothek. Die Domain bestimmt der Agent. Vorschau ist Default (Abruf laeuft, geschrieben wird nichts).",
     eigenschaften: {
       eintraege: {
         type: "array",
@@ -448,6 +448,22 @@ const CLI_WERKZEUGE = [
           additionalProperties: false,
         },
       },
+      zuordnungen: {
+        type: "array",
+        minItems: 1,
+        maxItems: 50,
+        items: {
+          type: "object",
+          properties: {
+            domain: { type: "string", description: "Domain eines zentralen Eintrags, z. B. beispielmarkt.de" },
+            muster: { type: "string", description: "Zusatzmuster fuer diesen Mandanten, z. B. BSP MARKT FILIALE" },
+            ausblenden: { type: "boolean", description: "true: zentralen Eintrag hier nicht verwenden" },
+            entfernen: { type: "boolean", description: "true: Zusatzmuster und Ausblendung dieser Domain aufheben" },
+          },
+          required: ["domain"],
+          additionalProperties: false,
+        },
+      },
       top: { type: "integer", minimum: 1, maximum: 200, description: "Bericht: so viele Gegenparteien ohne Logo (Default 20)" },
     },
     // Teilerfolg (einzelne Abrufe gescheitert) bleibt; der Validator wacht.
@@ -457,14 +473,14 @@ const CLI_WERKZEUGE = [
       /** @type {CliArgumente} */
       const out = [root];
       if (a.top) out.push("--top", String(a.top));
-      if (!a.eintraege) return out;
+      if (!a.eintraege && !a.zuordnungen) return out;
       const eintraege = [];
-      for (const e of a.eintraege) {
+      for (const e of a.eintraege ?? []) {
         eintraege.push(e.datei ? { ...e, datei: (await loesePfad(ctx.app, e.datei, logoQuellen(ctx))).absolut } : e);
       }
       const ordner = await mkdtemp(path.join(tmpdir(), "finanzen-mcp-logos-"));
       const datei = path.join(ordner, "plan.json");
-      await ersetzeDatei(datei, JSON.stringify(eintraege));
+      await ersetzeDatei(datei, JSON.stringify({ eintraege, zuordnungen: a.zuordnungen ?? [] }));
       out.push("--plan", datei);
       out.aufraeumen = () => rm(ordner, { recursive: true, force: true });
       return out;
@@ -890,6 +906,9 @@ export const KERNDATEIEN = Object.freeze({
   "transfers.json": "Transfers ueber transfers (interne Paare) oder transfer_extern",
   "agent_log.jsonl": "Protokollzeilen ueber protokoll_eintrag; die Werkzeuge protokollieren ihre Laeufe selbst",
   "kategorisierungsregeln.json": "Regeln ueber regel_schreiben (mit Probelauf), danach nachkategorisieren",
+  // Abweichungen von der zentralen Logo-Bibliothek (ADR 0043): das Werkzeug
+  // prueft, worauf ein Mandant ohne Bibliotheksrecht zuordnen darf.
+  "logos.json": "Logo-Zuordnungen ueber logos mit zuordnungen",
 });
 
 async function schreibZiel(ctx, pfad) {
@@ -913,7 +932,7 @@ async function schreibZiel(ctx, pfad) {
 
 const dateiSchreiben = {
   name: "datei_schreiben",
-  description: "Ganze Textdatei im Bestand der Sitzung oder in dessen Inbox/Importprofilen schreiben oder anlegen (max. 10 MB), z. B. eine standardisierte JSONL unter <inbox>/standardized/ (data/master: data/inbox/), ein Importprofil (data/master: data/import-profile/) oder eine Masterdatei. Nicht die Kerndateien transaktionen.jsonl, transfers.json, agent_log.jsonl, kategorisierungsregeln.json (dafuer die Fachwerkzeuge, u. a. protokoll_eintrag und regel_schreiben). Nur Endungen json, jsonl, csv, txt, md, pdf, png, jpg. Mit anhaengen:true wird der Inhalt als Zeile(n) ans Dateiende gehaengt. Nicht Belege/, nicht andere Bestaende. Vorschau ist Default; erst schreiben:true schreibt. Danach laeuft der Validator; bei neuen Fehlern oder einem Werkzeugfehler wird nichts uebernommen. Kategorien nie per Datei-Edit an Transaktionen setzen — dafuer gibt es bestaetigen/agent_vorschlag.",
+  description: "Ganze Textdatei im Bestand der Sitzung oder in dessen Inbox/Importprofilen schreiben oder anlegen (max. 10 MB), z. B. eine standardisierte JSONL unter <inbox>/standardized/ (data/master: data/inbox/), ein Importprofil (data/master: data/import-profile/) oder eine Masterdatei. Nicht die Kerndateien transaktionen.jsonl, transfers.json, agent_log.jsonl, kategorisierungsregeln.json, logos.json (dafuer die Fachwerkzeuge, u. a. protokoll_eintrag, regel_schreiben und logos). Nur Endungen json, jsonl, csv, txt, md, pdf, png, jpg. Mit anhaengen:true wird der Inhalt als Zeile(n) ans Dateiende gehaengt. Nicht Belege/, nicht andere Bestaende. Vorschau ist Default; erst schreiben:true schreibt. Danach laeuft der Validator; bei neuen Fehlern oder einem Werkzeugfehler wird nichts uebernommen. Kategorien nie per Datei-Edit an Transaktionen setzen — dafuer gibt es bestaetigen/agent_vorschlag.",
   inputSchema: {
     type: "object",
     properties: { pfad: { type: "string" }, inhalt: { type: "string" }, anhaengen: { type: "boolean" }, schreiben: SCHREIBEN },

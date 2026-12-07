@@ -139,9 +139,8 @@ test("App-Server: Grunddaten, 304, Logos und Export aus der aktuellen Generation
     assert.equal(snap.headers.etag, `"${stand}"`);
     assert.equal((await hole(port, "/m/MND-001/api/v1/grunddaten", { "If-None-Match": `"${stand}"` })).status, 304);
 
-    const logo = await hole(port, "/m/MND-001/data/master/logos/beispiel.example.png");
-    assert.equal(logo.status, 200);
-    assert.equal(logo.headers["content-type"], "image/png");
+    // Ein Logo-Ordner im Bestand wird seit ADR 0043 nicht mehr ausgeliefert.
+    assert.equal((await hole(port, "/m/MND-001/data/master/logos/beispiel.example.png")).status, 404);
     assert.equal((await hole(port, "/m/MND-001/data/master/konten.json")).status, 404);
     assert.equal((await hole(port, "/m/MND-001/data/master.gen/aktuell/konten.json")).status, 404);
 

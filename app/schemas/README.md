@@ -37,5 +37,6 @@ der Test sagt, was fehlt. Ausnahme: `importformat` und `importprofil` folgen
 | `darlehen.schema.json` | Hypotheken und sonstige Darlehen mit Zinssatz und Sollrate |
 | `vermoegenswerte.schema.json` | Weitere Vermoegenswerte (Edelmetalle, Beteiligungen, Sonstiges) mit Eigentumsanteilen |
 | `zeitwerte.schema.json` | Einzelner Zeitwert-Eintrag (Kontostand, Depotwert, Marktwert, Restschuld; bei Vorsorge auch Rueckkaufs- und Vertragswert, erwartete Leistungen und Absicherungswerte) fuer beliebige Entitaeten |
-| `logos.schema.json` | Logo-Verzeichnis: Gegenpartei-Muster, Domain, Datei unter `logos/`, Quelle und Abrufdatum (ADR 0030) |
+| `logos.schema.json` | `logos.json` eines Bestands: Abweichungen von der zentralen Logo-Bibliothek (Zusatzmuster, Ausblendung); Vollform nur Demo und alter Bestand (ADR 0043) |
+| `logo-bibliothek.schema.json` | Zentrale Logo-Bibliothek `<Datenort>/logos/logos.json` fuer alle Mandanten: Gegenpartei-Muster, Domain, Datei, Quelle und Abrufdatum (ADR 0030, 0043); nicht im Abgleich, Pruefung `validateLogoBibliothek` |
 | `importformat.schema.json` | Standardisierte Zwischenform fuer Bankimporte; enthaelt neben den Pflichtfeldern auch optionale Bankdetails wie `wertstellungsdatum`, `transaktionstyp`, `empfaenger_iban`, `mandatsreferenz` und `glaeubiger_id` |

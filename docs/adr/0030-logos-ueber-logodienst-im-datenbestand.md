@@ -1,6 +1,7 @@
 # Logos ueber einen Logodienst, abgelegt im Datenbestand
 
-Status: entschieden am 2026-10-16.
+Status: entschieden am 2026-10-16. Im Punkt Ablage abgeloest durch ADR 0043
+(zentrale Logo-Bibliothek fuer alle Mandanten); das Uebrige gilt weiter.
 
 ## Kontext
 

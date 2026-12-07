@@ -10,6 +10,7 @@
 - Buchungen, Transfers, Regeln und Agentenprotokoll nur ueber die Fachwerkzeuge aendern (datei_schreiben/datei_ersetzen weisen sie ab); bestaetigen nur nach ausdruecklicher Entscheidung des Nutzers.
 - Regeln nur mit Beleg (Belegleiter E1-E4). Einzelbuchungen ohne Beleg schaetzt der Agent: plausibelste Kategorie als Einzelvorschlag (agent_vorschlag); KAT-012 nur, wenn keine Kategorie plausibel ist.
 - Mandant und Datenbestand ausdruecklich benennen. Jede Verbindung ist an einen Mandanten oder an die Demo gebunden. Wissen ueber Personen und Regeln nur in dessen agent_log.jsonl festhalten. Globales Gedaechtnis und AGENTS.local.md bleiben Arbeitsweise und Betrieb vorbehalten.
+- Logos liegen zentral fuer alle Mandanten: neue Logo-Eintraege (logos mit eintraege) nur als Admin oder Betrieb und mit allgemeinem Muster; was nur diesen Mandanten betrifft, ueber zuordnungen.
 - Echte Namen, Betraege, IBANs, Bank- und Haendlernamen gehoeren nie in Repo, Doku oder Commit-Texte; konkrete Werte ins Agentenprotokoll (protokoll_eintrag).
 
 Werkzeuge nach Aufgaben: **Auswerten** (status, kennzahlen, plan_ist, transaktionen_abfragen, pruefbericht, verlauf); **Lesen** (datei_lesen, dateien_suchen); **Importieren** (inbox, import, transfers, transfer_extern, regelzahlungen_zuordnen, personenbezug, immobilienbezug, inbox_verwerfen, inbox_zurueckholen); **Kategorisieren** (regel_vorschlag, regel_probelauf, regel_schreiben, nachkategorisieren, agent_vorschlag, freigabe, bestaetigen, lernen); **Stammdaten** (stammdatum_setzen, zeitwert_anhaengen, logos); **Belege** (beleg_ablegen, beleg_teilen, beleg_ergaenzen, beleg_verwerfen, belege_umziehen, belege_text); **Protokoll und Rueckgaengig** (protokoll_eintrag, rueckgaengig); **Dateien (Inbox, Importprofile, uebrige)** (datei_schreiben, datei_ersetzen).
@@ -84,14 +85,15 @@ ohne MCP.
 | `tools/personenbezug.mjs` | `personenbezug` |
 | `tools/transfer-matcher.mjs` | `transfers` |
 | `tools/regelzahlung-matcher.mjs` | `regelzahlungen_zuordnen` (`details: true` listet jede Zuordnung) |
-| `tools/logos.mjs` | `logos` (ohne `eintraege` ein Bericht; mit `eintraege: [{ name, domain, muster }]` Abruf beim Logodienst; mit `bild` + `quelle` je Eintrag ein mitgebrachtes Bild, mit `datei` eine Bilddatei unter `data/` oder `Belege/`) |
+| `tools/logos.mjs` | `logos` (ohne `eintraege`/`zuordnungen` ein Bericht; mit `eintraege: [{ name, domain, muster }]` Abruf beim Logodienst in die zentrale Bibliothek, nur Admin oder Betrieb; mit `bild` + `quelle` je Eintrag ein mitgebrachtes Bild, mit `datei` eine Bilddatei unter `data/` oder `Belege/`; mit `zuordnungen` Abweichungen im Mandanten) |
+| `tools/logos-zentralisieren.mjs` | – (Betrieb: einmaliger Umzug der Logos eines Mandanten in die zentrale Bibliothek, docs/betrieb.md) |
 | `tools/freigabe.mjs` | `freigabe` |
 | `tools/lernen.mjs` | `lernen` (`schreiben: true` = `--anwenden`) |
 | `tools/belege-text.mjs` | `belege_text` |
 | `tools/belege-umziehen.mjs` | `belege_umziehen` (Umzugsplan als Liste `umzuege` oder `plan_datei` unter `data/`) |
 | `tools/pruefbericht.mjs` | `pruefbericht` |
 | Datei lesen, suchen | `datei_lesen`, `dateien_suchen`, `transaktionen_abfragen` |
-| Datei schreiben, editieren | `datei_schreiben`, `datei_ersetzen` (nur im Bestand der Sitzung samt dessen Inbox und Importprofilen; Endungen json, jsonl, csv, txt, md, pdf, png, jpg; Vorschau ist Default). **Gesperrt** fuer die Kerndateien `transaktionen.jsonl`, `transfers.json`, `agent_log.jsonl` und `kategorisierungsregeln.json`: dafuer die Fachwerkzeuge (Buchungen: `bestaetigen`, `agent_vorschlag`, `nachkategorisieren`, `freigabe`, neue Buchungen per Import; Transfers: `transfers`, `transfer_extern`; Protokoll: `protokoll_eintrag`; Regeln: `regel_schreiben`). Stammdaten und Zeitwerte besser ueber `stammdatum_setzen` und `zeitwert_anhaengen`. `bestaetigt_durch = mensch` setzt nur `bestaetigen`. |
+| Datei schreiben, editieren | `datei_schreiben`, `datei_ersetzen` (nur im Bestand der Sitzung samt dessen Inbox und Importprofilen; Endungen json, jsonl, csv, txt, md, pdf, png, jpg; Vorschau ist Default). **Gesperrt** fuer die Kerndateien `transaktionen.jsonl`, `transfers.json`, `agent_log.jsonl`, `kategorisierungsregeln.json` und `logos.json`: dafuer die Fachwerkzeuge (Buchungen: `bestaetigen`, `agent_vorschlag`, `nachkategorisieren`, `freigabe`, neue Buchungen per Import; Transfers: `transfers`, `transfer_extern`; Protokoll: `protokoll_eintrag`; Regeln: `regel_schreiben`; Logo-Zuordnungen: `logos` mit `zuordnungen`). Stammdaten und Zeitwerte besser ueber `stammdatum_setzen` und `zeitwert_anhaengen`. `bestaetigt_durch = mensch` setzt nur `bestaetigen`. |
 | Beleg wegsortieren | `beleg_ablegen` (`data/inbox/...` nach `Belege/...`, sprechend benannt; nur Bestand `data/master`; Vorschau ist Default) |
 | Sammelscan teilen | `beleg_teilen` (`quelle` unter `data/inbox/`, `teile` als `[{ seiten: "1-4", name }]`; jede Seite genau einem Teil, Teile in die Inbox-Wurzel, Original in den Papierkorb; Vorschau ist Default) |
 | Nachgereichte Seiten einfuegen | `beleg_ergaenzen` (`quelle` PDF unter `data/inbox/` oder schon unter `Belege/`, `ziel` PDF unter `Belege/`, optional `nach_seite`, 0 = vorn, ohne = ans Ende; alte Fassung samt Zwilling und Quelle in den Papierkorb, danach `belege_text`; Vorschau ist Default) |
@@ -1011,15 +1013,31 @@ und Annahmen entstehen ausschliesslich ueber den Agenten. Siehe Skill
 ## Logos
 
 Logos zeigen in der App, von wem eine Buchung kommt. Sie sind Echtdaten (das
-Verzeichnis verraet, bei wem der Haushalt Kunde ist) und liegen nur im
-Datenbestand, nie im Repo:
+Verzeichnis verraet, bei wem man Kunde ist) und liegen nur am Datenort, nie im
+Repo. Seit ADR 0043 liegen sie zentral fuer alle Mandanten:
 
-- `DATENROOT/logos.json`: Liste von `{ logo_id, name, gegenpartei_pattern,
-  domain, datei, quelle, abgerufen_am }`. `gegenpartei_pattern` wirkt wie bei
-  den Kategorisierungsregeln (lose normalisierter Teiltext, `|` trennt
-  Alternativen); passen mehrere, gewinnt der laengste passende Teil.
-- `DATENROOT/logos/<domain>.png`: so gross wie vom Dienst geliefert (bzw. wie die
-  Bilddatei), hoechstens 128 px, RGBA.
+- `<Datenort>/logos/logos.json` (ohne Datenort `app/data/logos/`): Liste von
+  `{ logo_id, name, gegenpartei_pattern, domain, datei, quelle, abgerufen_am }`.
+  `gegenpartei_pattern` wirkt wie bei den Kategorisierungsregeln (lose
+  normalisierter Teiltext, `|` trennt Alternativen); passen mehrere, gewinnt
+  der laengste passende Teil. Muster allgemein halten: der Eintrag gilt fuer
+  alle Mandanten.
+- `<Datenort>/logos/<domain>.png`: so gross wie vom Dienst geliefert (bzw. wie
+  die Bilddatei), hoechstens 128 px, RGBA.
+- `DATENROOT/logos.json` des Mandanten nennt nur Abweichungen, meist `[]`:
+  `{ domain, gegenpartei_pattern }` (Zusatzmuster: die Gegenpartei heisst hier
+  anders; geht bei Gleichstand vor) und `{ domain, ausblenden: true }` (ein
+  allgemeines Muster greift hier falsch). Schreiben ueber `logos` mit
+  `zuordnungen`; `{ domain, entfernen: true }` hebt beides auf.
+- Neue zentrale Eintraege (`logos` mit `eintraege`) schreibt nur ein Admin oder
+  der Betrieb; sonst weist das Werkzeug ab. Ohne dieses Recht gehen Zuordnungen
+  nur auf Logos, die der Mandant schon angezeigt bekommt, und der Bericht nennt
+  nichts ueber die uebrige Bibliothek.
+- Die App bekommt nur die Eintraege und Bilder, deren Muster Daten des
+  Mandanten treffen (Gegenparteien, Regelzahlungen, Vertraege, Kontonamen),
+  und davon nur Domain, Name, Datei und die treffenden Musterteile.
+  `logos.json` ist Kerndatei: aendern nur ueber `logos`.
+  Die Demo nutzt die zentrale Bibliothek nicht.
 - Regelzahlungen erben das Logo ueber ihre gebuchten Transaktionen
   (`regelzahlung_id`), Vorsorgevertraege ueber ihre Regelzahlungen
   (`vorsorge_id`). Ohne Treffer zeigt die App ein Kuerzel in fester Farbe.

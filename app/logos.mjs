@@ -6,6 +6,8 @@
 // Alternativen). Regelzahlungen erben das Logo ueber ihre gebuchten
 // Transaktionen, Vorsorgevertraege ueber ihre Regelzahlungen. Konten tragen
 // kein Gegenpartei-Feld; ihr Name nennt die Bank ("<Bank> Girokonto ...").
+// Die Eintraege liegen zentral fuer alle Mandanten (ADR 0043); welche ein
+// Mandant sieht, ergeben wirksameLogos und genutzteLogos.
 import { normalizeLoose } from "./tools/lib/text.mjs";
 
 export const KUERZEL_FARBEN = 8;
@@ -62,21 +64,109 @@ export function logoFuerText(logos, text) {
   return bester;
 }
 
+// Gezaehlt wird je Domain: ein Zusatzmuster und der zentrale Eintrag derselben
+// Domain sind zwei Objekte, aber ein Logo.
 function haeufigstes(logos) {
   const zaehler = new Map();
-  for (const logo of logos) if (logo) zaehler.set(logo, (zaehler.get(logo) ?? 0) + 1);
+  for (const logo of logos) {
+    if (!logo) continue;
+    const schluessel = logo.domain ?? logo;
+    const bisher = zaehler.get(schluessel);
+    zaehler.set(schluessel, { logo: bisher?.logo ?? logo, n: (bisher?.n ?? 0) + 1 });
+  }
   let bester = null;
-  for (const [logo, n] of zaehler) if (!bester || n > zaehler.get(bester)) bester = logo;
-  return bester;
+  for (const eintrag of zaehler.values()) if (!bester || eintrag.n > bester.n) bester = eintrag;
+  return bester?.logo ?? null;
+}
+
+// Form eines Eintrags in logos.json eines Bestands (ADR 0043): "vollform"
+// (eigener Eintrag mit logo_id, Demo und alter Bestand vor dem Umzug),
+// "ausblendung" ({ domain, ausblenden: true }) oder "zusatzmuster"
+// ({ domain, gegenpartei_pattern }).
+export function logoForm(eintrag) {
+  if (eintrag && Object.hasOwn(eintrag, "logo_id")) return "vollform";
+  if (eintrag && Object.hasOwn(eintrag, "ausblenden")) return "ausblendung";
+  return "zusatzmuster";
+}
+
+// Wirksame Liste eines Bestands: davor je Zusatzmuster ein Eintrag mit Bild
+// und Name des zentralen Eintrags (vorn, damit es bei Gleichstand gewinnt; es
+// wirkt auch fuer eine ausgeblendete Domain), dann die Vollform-Eintraege des
+// Bestands (Demo und alter Bestand vor dem Umzug; ihr Bild liegt im Bestand),
+// dann die zentralen Eintraege ohne die ausgeblendeten und ohne die Domains der
+// Vollform. Ein Zusatzmuster mit unbekannter Domain wirkt nicht (der Validator
+// warnt). Ob eine Vollform-Domain zentral existiert, aendert an ihr nichts.
+export function wirksameLogos(zentral = [], eigene = []) {
+  const jeDomain = new Map((zentral ?? []).map((logo) => [logo.domain, logo]));
+  const ausgeblendet = new Set();
+  const zusatz = [];
+  const vollform = [];
+  for (const eintrag of eigene ?? []) {
+    if (!eintrag || typeof eintrag !== "object") continue;
+    const form = logoForm(eintrag);
+    if (form === "vollform") {
+      vollform.push(eintrag);
+    } else if (form === "ausblendung") {
+      if (eintrag.ausblenden === true) ausgeblendet.add(eintrag.domain);
+    } else {
+      const logo = jeDomain.get(eintrag.domain);
+      if (logo && eintrag.gegenpartei_pattern) zusatz.push({ ...logo, gegenpartei_pattern: eintrag.gegenpartei_pattern });
+    }
+  }
+  const eigeneDomains = new Set(vollform.map((l) => l.domain));
+  return [...zusatz, ...vollform, ...(zentral ?? []).filter((logo) => !ausgeblendet.has(logo.domain) && !eigeneDomains.has(logo.domain))];
+}
+
+function texteDesBestands({ transaktionen = [], regelzahlungen = [], vorsorge = [], konten = [] } = {}) {
+  const texte = new Set();
+  const nimm = (text) => {
+    const norm = normalizeLoose(text);
+    if (norm) texte.add(norm);
+  };
+  for (const tx of transaktionen ?? []) nimm(tx?.gegenpartei);
+  for (const rz of regelzahlungen ?? []) nimm(rz?.bezeichnung);
+  for (const vs of vorsorge ?? []) nimm(vs?.name);
+  for (const konto of konten ?? []) nimm(konto?.name);
+  return [...texte];
+}
+
+// Die Musterteile eines Eintrags, die einen der Texte treffen.
+function treffendeTeile(logo, texte) {
+  return String(logo?.gegenpartei_pattern ?? "").split("|").filter((teil) => {
+    const norm = normalizeLoose(teil);
+    return norm && texte.some((text) => text.includes(norm));
+  });
+}
+
+// Nur die Eintraege, deren Muster irgendeinen Text des Bestands trifft:
+// Gegenparteien der Buchungen, Bezeichnungen der Regelzahlungen, Namen der
+// Vorsorgevertraege und der Konten.
+export function genutzteLogos(logos, daten = {}) {
+  const texte = texteDesBestands(daten);
+  return (logos ?? []).filter((logo) => treffendeTeile(logo, texte).length > 0);
+}
+
+// Was der Browser bekommt (Mandantentrennung, ADR 0043): je genutztem Eintrag
+// nur domain, name, datei und die Musterteile, die Texte des Bestands treffen.
+// Keine logo_id (sie verriete die Groesse der Bibliothek), keine Quelle, kein
+// Abrufdatum, keine Namensvarianten anderer Mandanten. Die Auswahl im Browser
+// (logoFuerText) aendert sich dadurch nicht: es zaehlen nur treffende Teile.
+export function ausgelieferteLogos(logos, daten = {}) {
+  const texte = texteDesBestands(daten);
+  const liste = [];
+  for (const logo of logos ?? []) {
+    const teile = treffendeTeile(logo, texte);
+    if (teile.length) liste.push({ domain: logo.domain, name: logo.name, datei: logo.datei, gegenpartei_pattern: teile.join("|") });
+  }
+  return liste;
 }
 
 // Nachschlagewerk fuer einen Bestand { logos, transaktionen, regelzahlungen }.
 // Ergebnisse werden je Text bzw. ID gemerkt; der Bestand aendert sich in der
 // App nur mit einem Neuladen.
-// regelzahlungLogos: je Regelzahlung die Id des schon ermittelten Logos (oder
-// null; Grunddaten des App-Servers, stand.mjs); damit braucht der Browser keine
-// Buchungen. Aufgeloest wird gegen logos, damit gleiche Logos dasselbe Objekt
-// sind (haeufigstes zaehlt nach Identitaet).
+// regelzahlungLogos: je Regelzahlung die Domain des schon ermittelten Logos
+// (oder null; Grunddaten des App-Servers, stand.mjs); damit braucht der Browser
+// keine Buchungen. Aufgeloest wird gegen logos (haeufigstes zaehlt je Domain).
 export function logoVerzeichnis({ logos = [], transaktionen = [], regelzahlungen = [], regelzahlungLogos = null }) {
   const jeText = new Map();
   const jeRz = new Map();
@@ -94,7 +184,7 @@ export function logoVerzeichnis({ logos = [], transaktionen = [], regelzahlungen
     if (!rz) return null;
     if (!jeRz.has(rz.regelzahlung_id) && regelzahlungLogos && Object.hasOwn(regelzahlungLogos, rz.regelzahlung_id)) {
       const id = regelzahlungLogos[rz.regelzahlung_id];
-      jeRz.set(rz.regelzahlung_id, id ? (logos.find((l) => l.logo_id === id) ?? null) : null);
+      jeRz.set(rz.regelzahlung_id, id ? (logos.find((l) => l.domain === id) ?? null) : null);
     }
     if (!jeRz.has(rz.regelzahlung_id)) {
       if (!buchungenJeRz) {

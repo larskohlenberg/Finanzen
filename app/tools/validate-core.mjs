@@ -14,6 +14,23 @@ const TRF_ID = /^TRF-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 // Arten eines Importauftrags (importauftraege.jsonl); ohne art: csv.
 export const IMPORT_ARTEN = ["csv", "import", "beleg", "teilen", "verworfen"];
 
+// Ein Eintrag der zentralen Logo-Bibliothek (und die Vollform in einem Bestand).
+const LOGO_FELDER = {
+  logo_id: { type: "string", pattern: /^LOGO-\d{3,}$/ },
+  name: { type: "string", minLength: 1 },
+  gegenpartei_pattern: { type: "string", minLength: 1 },
+  domain: { type: "string", pattern: /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}$/ },
+  datei: { type: "string", pattern: /^logos\/[a-z0-9.-]+\.png$/ },
+  quelle: { type: "string", pattern: /^(https:\/\/|datei:[^/\\]+$)/ },
+  abgerufen_am: { type: "string", format: "date" },
+};
+const LOGO_VOLLFORM = { required: ["logo_id", "name", "gegenpartei_pattern", "domain", "datei", "quelle", "abgerufen_am"], fields: LOGO_FELDER };
+// Felder je Abweichungsform; mehr ist dort ein unbekanntes Feld.
+const LOGO_ABWEICHUNG = {
+  zusatzmuster: ["domain", "gegenpartei_pattern"],
+  ausblendung: ["domain", "ausblenden"],
+};
+
 const schemas = {
   personen: {
     required: ["person_id", "name", "status"],
@@ -280,17 +297,16 @@ const schemas = {
       fuer_person_id: { type: "string", pattern: /^PER-\d{3,}$/ },
     },
   },
+  // logos.json eines Bestands (ADR 0043): Abweichungen von der zentralen
+  // Logo-Bibliothek ({ domain, gegenpartei_pattern } bzw. { domain, ausblenden:
+  // true }) oder Vollform-Eintraege (Demo, alter Bestand vor dem Umzug). Welche
+  // Felder je Form Pflicht sind, prueft validateLogos.
   logos: {
     optional: true,
-    required: ["logo_id", "name", "gegenpartei_pattern", "domain", "datei", "quelle", "abgerufen_am"],
+    required: [],
     fields: {
-      logo_id: { type: "string", pattern: /^LOGO-\d{3,}$/ },
-      name: { type: "string", minLength: 1 },
-      gegenpartei_pattern: { type: "string", minLength: 1 },
-      domain: { type: "string", pattern: /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}$/ },
-      datei: { type: "string", pattern: /^logos\/[a-z0-9.-]+\.png$/ },
-      quelle: { type: "string", pattern: /^(https:\/\/|datei:[^/\\]+$)/ },
-      abgerufen_am: { type: "string", format: "date" },
+      ...LOGO_FELDER,
+      ausblenden: { type: "boolean", enum: [true] },
     },
   },
   // Importauftraege (Review 1B.5): je Datei, die die Inbox verlaesst, ein
@@ -365,8 +381,12 @@ const erlaubteVorsorgeStatusJeArt = new Map([
 // stabil je Pruefung, `objekt` die ID des Datensatzes (nie der Zeilenindex,
 // wo eine ID lesbar ist): Rueckrollung und Schreiblaeufe vergleichen vorher und
 // nachher ueber neueBefunde, nicht ueber den Text.
-export function validateMasterData(data) {
+// `warnungen` (stufe "warnung") machen den Bestand nicht ungueltig.
+// optionen.logoBibliothek: die zentrale Logo-Liste (ADR 0043); nur dann
+// warnt der Validator vor unbekannten Domains und alter Vollform in logos.json.
+export function validateMasterData(data, { logoBibliothek = null } = {}) {
   const errors = [];
+  const warnungen = [];
   if (!istObjekt(data)) {
     melde(errors, "typ", "Bestand", "muss ein Objekt sein");
     data = {};
@@ -380,7 +400,9 @@ export function validateMasterData(data) {
   // Letztes Netz: ein uebersehener Sonderfall in den Querpruefungen wird zum
   // Fehlereintrag statt zum Absturz von CLI oder App-Start.
   try {
-    validateCrossFieldRules(strukturSicher(data), errors);
+    const sicher = strukturSicher(data);
+    validateCrossFieldRules(sicher, errors);
+    validateLogos(sicher.logos, errors, warnungen, logoBibliothek);
   } catch (error) {
     melde(errors, "konsistenz", `Querpruefung abgebrochen`, `${error?.message ?? error}`);
   }
@@ -389,7 +411,17 @@ export function validateMasterData(data) {
     valid: errors.length === 0,
     errors: errors.map((b) => b.meldung),
     befunde: errors,
+    warnungen,
   };
+}
+
+// Die zentrale Logo-Bibliothek (<Datenort>/logos/logos.json, ADR 0043): eine
+// Liste von Vollform-Eintraegen, eine Domain je Eintrag.
+export function validateLogoBibliothek(liste) {
+  const errors = [];
+  validateCollection("logos", liste, LOGO_VOLLFORM, errors);
+  validateLogos(liste, errors, [], null, { nurVollform: true });
+  return { valid: errors.length === 0, errors: errors.map((b) => b.meldung), befunde: errors };
 }
 
 // Haengt einen Befund an. `pfad` ist der lesbare Ort wie bisher
@@ -407,6 +439,11 @@ function melde(befunde, code, pfad, text, objekt) {
     text,
     meldung: `${pfad}: ${text}`,
   });
+}
+
+function warne(befunde, code, pfad, text) {
+  const ort = zerlegePfad(pfad);
+  befunde.push({ code, stufe: "warnung", sammlung: ort.sammlung, objekt: ort.objekt, feld: ort.feld, text, meldung: `${pfad}: ${text}` });
 }
 
 function zerlegePfad(pfad) {
@@ -869,7 +906,6 @@ function validateCrossFieldRules(data, errors) {
   validateImportauftraege(data.importauftraege ?? [], konten, errors);
   validateFristen(data, { vorsorge, darlehen, immobilie: immobilien, konto: konten, vermoegenswert: vermoegenswerte, regelzahlung: regelzahlungen }, errors);
   validateSzenarien(data, errors);
-  validateLogos(data.logos ?? [], errors);
 }
 
 const ZEILEN_ZAEHLER = ["gelesen", "uebernommen", "dubletten", "abgewiesen"];
@@ -1026,22 +1062,51 @@ function validatePhasen(sz, p, errors) {
   });
 }
 
-// Logo-Verzeichnis: eine Datei je Domain, Name der Datei folgt der Domain,
-// kein leerer Musterteil (der passte auf jede Gegenpartei).
-function validateLogos(logos, errors) {
+// logos.json: je Eintrag eine Form (logoForm in app/logos.mjs). Vollform: alle
+// Pflichtfelder, eine Datei je Domain, Name der Datei folgt der Domain.
+// Abweichung: nur ihre Felder, je Domain hoechstens ein Zusatzmuster und eine
+// Ausblendung. Kein leerer Musterteil (der passte auf jede Gegenpartei).
+// Mit der zentralen Bibliothek: Warnung bei unbekannter Domain und alter Vollform.
+function validateLogos(logos, errors, warnungen, bibliothek, { nurVollform = false } = {}) {
   if (!Array.isArray(logos)) return;
+  const zentral = Array.isArray(bibliothek) ? new Set(bibliothek.map((l) => l?.domain)) : null;
   const domains = new Map();
+  const ids = new Map();
+  const abweichungen = new Map();
   logos.forEach((logo, index) => {
     if (!logo || typeof logo !== "object") return;
     const ort = `logos[${index}]`;
-    if (typeof logo.domain === "string") {
-      if (domains.has(logo.domain)) melde(errors, "doppelt", `${ort}.domain`, `${logo.domain} doppelt mit ${domains.get(logo.domain)}`);
-      else domains.set(logo.domain, ort);
-      if (typeof logo.datei === "string" && logo.datei !== `logos/${logo.domain}.png`) melde(errors, "konsistenz", `${ort}.datei`, `muss logos/${logo.domain}.png sein`);
-    }
+    const form = nurVollform || Object.hasOwn(logo, "logo_id") ? "vollform" : Object.hasOwn(logo, "ausblenden") ? "ausblendung" : "zusatzmuster";
     if (typeof logo.gegenpartei_pattern === "string" && hatLeerenZweig(logo.gegenpartei_pattern)) {
       melde(errors, "musterzweig", `${ort}.gegenpartei_pattern`, `leerer Musterteil`);
     }
+    if (form === "vollform") {
+      if (!nurVollform) {
+        for (const feld of LOGO_VOLLFORM.required) if (!Object.hasOwn(logo, feld)) melde(errors, "pflichtfeld", `${ort}.${feld}`, `Pflichtfeld fehlt`);
+        if (Object.hasOwn(logo, "ausblenden")) melde(errors, "unbekanntes-feld", `${ort}.ausblenden`, `passt nicht zu einem Eintrag mit logo_id`);
+        if (typeof logo.logo_id === "string") {
+          if (ids.has(logo.logo_id)) melde(errors, "doppelt", `${ort}.logo_id`, `${logo.logo_id} doppelt mit ${ids.get(logo.logo_id)}`);
+          else ids.set(logo.logo_id, ort);
+        }
+        if (zentral) warne(warnungen, "logo-vollform", `${ort}`, `alte Vollform; mit app/tools/logos-zentralisieren.mjs in die zentrale Logo-Bibliothek umziehen`);
+      }
+      if (typeof logo.domain === "string") {
+        if (domains.has(logo.domain)) melde(errors, "doppelt", `${ort}.domain`, `${logo.domain} doppelt mit ${domains.get(logo.domain)}`);
+        else domains.set(logo.domain, ort);
+        if (typeof logo.datei === "string" && logo.datei !== `logos/${logo.domain}.png`) melde(errors, "konsistenz", `${ort}.datei`, `muss logos/${logo.domain}.png sein`);
+      }
+      return;
+    }
+    const erlaubt = LOGO_ABWEICHUNG[form];
+    for (const feld of erlaubt) if (!Object.hasOwn(logo, feld)) melde(errors, "pflichtfeld", `${ort}.${feld}`, `Pflichtfeld fehlt`);
+    for (const feld of Object.keys(logo)) {
+      if (!erlaubt.includes(feld) && Object.hasOwn(LOGO_FELDER, feld)) melde(errors, "unbekanntes-feld", `${ort}.${feld}`, `gehoert nicht zu einer Abweichung (${erlaubt.join(", ")})`);
+    }
+    if (typeof logo.domain !== "string") return;
+    const schluessel = `${form}:${logo.domain}`;
+    if (abweichungen.has(schluessel)) melde(errors, "doppelt", `${ort}.domain`, `${form} fuer ${logo.domain} doppelt mit ${abweichungen.get(schluessel)}`);
+    else abweichungen.set(schluessel, ort);
+    if (zentral && !zentral.has(logo.domain)) warne(warnungen, "logo-domain-unbekannt", `${ort}.domain`, `${logo.domain} steht nicht in der zentralen Logo-Bibliothek; die Abweichung wirkt nicht`);
   });
 }
 

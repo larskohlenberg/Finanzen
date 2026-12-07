@@ -18,7 +18,8 @@ import { join } from "node:path";
 import { BESTAND_TEILE, parseJsonl } from "./data-loader.mjs";
 import { strukturSicher, validateMasterData } from "./tools/validate-core.mjs";
 import { ORDNER, lesestandId, mitLesestand } from "./tools/lib/lesestand.mjs";
-import { logoVerzeichnis } from "./logos.mjs";
+import { ausgelieferteLogos, logoForm, logoVerzeichnis, wirksameLogos } from "./logos.mjs";
+import { bibliothekKennung, bildPfad, leseBibliothek } from "./tools/lib/logo-bibliothek.mjs";
 
 // Erhoehen, wenn sich die Form des Snapshots aendert: dann gilt kein alter
 // Stand mehr, und Browser mit altem Stand laden neu.
@@ -103,15 +104,21 @@ export async function leseSnapshot(datenDir) {
 }
 
 // Was der Browser vom Bestand bekommt: alles ausser Buchungen und Transfers
-// (die rechnen die Lese-APIs, lese-api.mjs), dazu je Regelzahlung die Id des
-// Logos, das sie von ihren gebuchten Gegenparteien erbt (logos.mjs).
+// (die rechnen die Lese-APIs, lese-api.mjs), dazu je Regelzahlung die Domain
+// des Logos, das sie von ihren gebuchten Gegenparteien erbt (logos.mjs).
 // Importauftraege tragen abgewiesene Rohzeilen: nur ueber GET /api/v1/importe.
+// logos ist nicht logos.json des Bestands, sondern die wirksame Liste aus
+// zentraler Bibliothek und Abweichungen, beschraenkt auf die Eintraege, die
+// Daten dieses Bestands treffen, und davon nur domain, name, datei und die
+// treffenden Musterteile (ausgelieferteLogos, ADR 0043): die Bibliothek als
+// Ganzes sieht der Browser nie.
 export const NUR_SERVER = Object.freeze(["transaktionen", "transfers", "importauftraege"]);
 
-export function grunddatenAus(snapshot) {
+export function grunddatenAus(snapshot, zentraleLogos = []) {
   const daten = Object.fromEntries(Object.entries(snapshot.daten).filter(([schluessel]) => !NUR_SERVER.includes(schluessel)));
-  const verzeichnis = logoVerzeichnis(snapshot.daten);
-  daten.regelzahlung_logos = Object.fromEntries((snapshot.daten.regelzahlungen ?? []).map((rz) => [rz.regelzahlung_id, verzeichnis.fuerRegelzahlung(rz)?.logo_id ?? null]));
+  daten.logos = ausgelieferteLogos(wirksameLogos(zentraleLogos, snapshot.daten.logos), snapshot.daten);
+  const verzeichnis = logoVerzeichnis({ ...snapshot.daten, logos: daten.logos });
+  daten.regelzahlung_logos = Object.fromEntries((snapshot.daten.regelzahlungen ?? []).map((rz) => [rz.regelzahlung_id, verzeichnis.fuerRegelzahlung(rz)?.domain ?? null]));
   return { format: snapshot.format, stand: snapshot.stand, validierung: snapshot.validierung, daten };
 }
 
@@ -119,7 +126,12 @@ export function grunddatenAus(snapshot) {
 // schmalen APIs, lese-api.mjs), die Grunddaten als JSON-Text erst bei Bedarf.
 // Neu gelesen wird nur bei neuem Stand; gleichzeitige Anfragen teilen sich das
 // Lesen. Abgeleitete Werte merkt sich merke() je Stand.
-export function erstelleSnapshotQuelle(datenDir) {
+// logoOrt: die zentrale Logo-Bibliothek (null in der Demo). Zur Kennung gehoert
+// ein Hash ueber die ausgelieferten Logo-Eintraege und Groesse und mtime ihrer
+// zentralen Bilder ("<Bestand>-l<Hash>"; ohne Logos wie bisher): Der Browser
+// laedt neu, wenn sich sein Ausschnitt aendert, und nur dann. Eine unlesbare
+// Bibliothek gilt als leer (Warnung im Log), statt alle Mandanten lahmzulegen.
+export function erstelleSnapshotQuelle(datenDir, { logoOrt = null, log = () => {} } = {}) {
   let letzter = null;
   let bau = null;
   async function bestand() {
@@ -143,13 +155,73 @@ export function erstelleSnapshotQuelle(datenDir) {
       .finally(() => { bau = null; });
     return bau;
   }
+
+  const LEER = Object.freeze([]);
+  let bibliothek = { kennung: undefined, logos: LEER };
+  async function zentraleLogos() {
+    if (!logoOrt) return LEER;
+    let kennung;
+    try {
+      kennung = await bibliothekKennung(logoOrt);
+      if (kennung === bibliothek.kennung || `fehler:${kennung}` === bibliothek.kennung) return bibliothek.logos;
+      const logos = kennung ? (await leseBibliothek(logoOrt)).filter((l) => l && typeof l === "object" && typeof l.domain === "string") : LEER;
+      bibliothek = { kennung, logos };
+    } catch (fehler) {
+      if (bibliothek.kennung !== `fehler:${kennung}`) log(`${new Date().toISOString()} logo-bibliothek ergebnis=warnung:${fehler.message} (gilt als leer)`);
+      bibliothek = { kennung: `fehler:${kennung}`, logos: LEER };
+    }
+    return bibliothek.logos;
+  }
+
+  // Grunddaten und Bildquellen je Stand von Bestand und Bibliothek.
+  // quellen: Domain -> "zentral" (Bild aus der Bibliothek) oder "bestand"
+  // (Vollform-Eintrag, Bild unter logos/ im Bestand, bis zum Umzug).
+  async function sicht() {
+    const eintrag = await bestand();
+    const zentral = await zentraleLogos();
+    if (eintrag.sicht?.zentral !== zentral) {
+      const grunddaten = grunddatenAus(eintrag.snapshot, zentral);
+      const eigene = new Set((eintrag.daten.logos ?? []).filter((l) => logoForm(l) === "vollform").map((l) => l.domain));
+      const quellen = new Map(grunddaten.daten.logos.map((l) => [l.domain, eigene.has(l.domain) ? "bestand" : "zentral"]));
+      eintrag.sicht = { zentral, grunddaten, quellen, logosText: JSON.stringify(grunddaten.daten.logos) };
+    }
+    const { grunddaten, quellen, logosText } = eintrag.sicht;
+    let stand = eintrag.stand;
+    if (quellen.size) {
+      const hash = createHash("sha256").update(logosText);
+      for (const [domain, quelle] of quellen) {
+        if (quelle !== "zentral") continue;
+        const info = await stat(bildPfad(logoOrt, domain)).catch(() => null);
+        hash.update(`\n${domain}:${info?.size ?? "-"}:${info?.mtimeMs ?? "-"}`);
+      }
+      stand = `${eintrag.stand}-l${hash.digest("hex").slice(0, 12)}`;
+    }
+    if (eintrag.sicht.stand !== stand) {
+      eintrag.sicht.stand = stand;
+      eintrag.sicht.body = JSON.stringify({ ...grunddaten, stand });
+    }
+    return eintrag.sicht;
+  }
+
   return {
-    stand: () => standKennung(datenDir),
+    // Ist der Bestand unlesbar, bleibt die Kennung die des Bestands; den
+    // Fehler meldet dann die Grunddaten-Anfrage.
+    stand: async () => {
+      try {
+        return (await sicht()).stand;
+      } catch {
+        return standKennung(datenDir);
+      }
+    },
     bestand,
     async grunddaten() {
-      const eintrag = await bestand();
-      eintrag.body ??= JSON.stringify(grunddatenAus(eintrag.snapshot));
-      return { stand: eintrag.stand, body: eintrag.body };
+      const { stand, body } = await sicht();
+      return { stand, body };
+    },
+    // Woher das Bild einer Domain kommt, die dieser Bestand ausgeliefert
+    // bekommt: "zentral", "bestand" oder null (dann 404).
+    async logoQuelle(domain) {
+      return (await sicht()).quellen.get(domain) ?? null;
     },
   };
 }

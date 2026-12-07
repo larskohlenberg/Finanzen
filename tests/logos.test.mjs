@@ -624,6 +624,61 @@ test("CLI: --datei uebernimmt das Bild ohne Logodienst und schreibt quelle datei
   }
 });
 
+test("CLI ohne Bibliotheksrecht: Bericht und Zuordnung verraten nichts ueber fremde Logos", async () => {
+  const ordner = await wegwerfBestand();
+  const daten = await mkdtemp(join(tmpdir(), "logos-datenort-"));
+  try {
+    // Zentral: ein Logo, das dieser Bestand nutzt, und eines, das er nicht nutzt.
+    const gegenpartei = (await loadMasterData(pathToFileURL(`${ordner}/`))).transaktionen.find((t) => t.gegenpartei)?.gegenpartei;
+    assert.ok(gegenpartei);
+    const eintrag = (domain, muster, id) => ({ logo_id: id, name: domain, gegenpartei_pattern: muster, domain, datei: `logos/${domain}.png`, quelle: "https://x.example", abgerufen_am: "2026-12-07" });
+    await mkdir(join(daten, "logos"), { recursive: true });
+    await writeFile(join(daten, "logos", "logos.json"), JSON.stringify([eintrag("genutzt.example", gegenpartei, "LOGO-001"), eintrag("musterpraxis.example", "MUSTERPRAXIS ZZQ", "LOGO-002")]));
+    await mkdir(join(daten, "zugang"));
+    await writeFile(join(daten, "zugang", "zugang.json"), JSON.stringify({ format: 1, benutzer: [
+      { name: "chef", anzeigename: "Chef", admin: true, rechte: {} },
+      { name: "gast", anzeigename: "Gast", admin: false, rechte: { "MND-001": "schreiben" } },
+    ] }));
+    await writeFile(join(daten, "zugang", "mandanten.json"), JSON.stringify({ format: 1, mandanten: [{ id: "MND-001", name: "Haushalt", angelegt: "2026-12-07" }] }));
+    const gast = (args) => cli([ordner, ...args], { FINANZEN_DATEN: daten, FINANZEN_ZUGANGSWEG: "mcp-ssh", FINANZEN_BENUTZER: "gast" });
+
+    const bericht = await gast([]);
+    assert.equal(bericht.code, 0, bericht.stderr);
+    const json = JSON.parse(bericht.stdout.split("\n\nBericht")[0]);
+    assert.equal(json.zentrale_eintraege, undefined);
+    assert.equal(json.logos, 1);
+    assert.doesNotMatch(bericht.stdout, /musterpraxis/);
+
+    // Zentral vorhanden, aber hier ungenutzt, und gar nicht vorhanden: dieselbe Meldung, keine Zahl.
+    const ungenutzt = await gast(["--domain", "musterpraxis.example", "--muster", "PRAXIS NORD", "--zuordnen"]);
+    const unbekannt = await gast(["--domain", "gibtsnicht.example", "--muster", "PRAXIS NORD", "--zuordnen"]);
+    for (const r of [ungenutzt, unbekannt]) {
+      assert.equal(r.code, 2);
+      assert.equal(r.stdout, "");
+      // Die Zeile "Fingerabdruck: ..." betrifft den eigenen Bestand.
+      assert.doesNotMatch(r.stderr.replace(/^Fingerabdruck: .*\n/m, ""), /\d/);
+      assert.doesNotMatch(r.stderr, /Bibliothek/);
+    }
+    assert.equal(ungenutzt.stderr.replace("musterpraxis.example", "D"), unbekannt.stderr.replace("gibtsnicht.example", "D"));
+    assert.match(ungenutzt.stderr, /Zuordnung nur auf Logos moeglich, die in deinem Mandanten schon angezeigt werden oder die ein Admin freigibt/);
+    assert.equal((await gast(["--domain", "musterpraxis.example", "--ausblenden"])).stderr.replace("musterpraxis.example", "D"), (await gast(["--domain", "gibtsnicht.example", "--ausblenden"])).stderr.replace("gibtsnicht.example", "D"));
+
+    // Genutzte Domain: Zusatzmuster und Ausblendung gehen; Entfernen immer.
+    const ok = await gast(["--domain", "genutzt.example", "--muster", "GENUTZT FILIALE", "--zuordnen"]);
+    assert.equal(ok.code, 0, ok.stderr);
+    assert.doesNotMatch(ok.stdout, /hinweise/);
+    assert.equal((await gast(["--domain", "gibtsnicht.example", "--entfernen"])).code, 0);
+
+    // Mit Bibliotheksrecht (Admin): Gesamtzahl und Zuordnung auf ein ungenutztes Logo.
+    const admin = (args) => cli([ordner, ...args], { FINANZEN_DATEN: daten, FINANZEN_ZUGANGSWEG: "mcp-ssh", FINANZEN_BENUTZER: "chef" });
+    assert.equal(JSON.parse((await admin([])).stdout.split("\n\nBericht")[0]).zentrale_eintraege, 2);
+    assert.equal((await admin(["--domain", "musterpraxis.example", "--muster", "PRAXIS NORD", "--zuordnen"])).code, 0);
+  } finally {
+    await rm(ordner, { recursive: true, force: true });
+    await rm(daten, { recursive: true, force: true });
+  }
+});
+
 test("CLI: die Demo nutzt keine zentrale Bibliothek", async () => {
   const r = await cli(["data/demo", "--domain", "musterladen.example", "--muster", "X", "--zuordnen"]);
   assert.equal(r.code, 2);

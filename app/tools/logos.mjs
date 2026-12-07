@@ -295,6 +295,19 @@ export function wendeZuordnungenAn(eigene = [], plan = []) {
 
 // --- Rechte ----------------------------------------------------------------
 
+export const ZUORDNUNG_NUR_SICHTBAR = "Zuordnung nur auf Logos moeglich, die in deinem Mandanten schon angezeigt werden oder die ein Admin freigibt";
+
+// Ohne Bibliotheksrecht darf eine Zuordnung (Zusatzmuster, Ausblendung) nur
+// Domains treffen, die der Mandant schon zu sehen bekommt: die Eintraege der
+// wirksamen Liste, die seine Daten treffen (wie die Grunddaten, stand.mjs).
+// Fuer jede andere Domain dieselbe Meldung, ob es sie zentral gibt oder nicht;
+// sonst wuerde die Zuordnung verraten, welche Logos andere Mandanten nutzen.
+// Entfernen betrifft nur den eigenen Bestand und bleibt immer erlaubt.
+export function zuordnungsFehlerOhneRecht(plan, zentral, daten) {
+  const sichtbar = new Set(genutzteLogos(wirksameLogos(zentral, daten.logos), daten).map((l) => l.domain));
+  return plan.filter((z) => z.aktion !== "entfernen" && !sichtbar.has(z.domain)).map((z) => `${z.domain}: ${ZUORDNUNG_NUR_SICHTBAR}`);
+}
+
 // Zentrale Eintraege schreibt nur der Betrieb (CLI auf dem Server bzw. MCP mit
 // --betrieb) oder ein Admin aus zugang.json; die Identitaet kommt wie beim
 // Sicherheitsprotokoll aus FINANZEN_ZUGANGSWEG und FINANZEN_BENUTZER (vom
@@ -400,10 +413,11 @@ async function main() {
   const { eintraege, zuordnungen } = planAus(opt, opt.plan ? JSON.parse(await readFile(opt.plan, "utf8")) : undefined);
   const demo = istDemoBestand(rootPfad);
   if (demo && (eintraege || zuordnungen)) return abbruch("Die Demo nutzt keine zentrale Logo-Bibliothek; Logos und Zuordnungen nur fuer einen Mandantenbestand.");
-  if (eintraege) {
-    const recht = await bibliotheksRecht();
-    if (!recht.ok) return abbruch(`Abgewiesen: zentrale Logo-Eintraege schreibt nur ein Admin oder der Betrieb (${recht.grund}). Zuordnungen im eigenen Bestand gehen mit zuordnungen.`);
-  }
+  // Bibliotheksrecht (Admin oder Betrieb) entscheidet auch, was der Bericht
+  // ueber die zentrale Bibliothek verraet: ohne es nichts ueber Eintraege, die
+  // dieser Mandant nicht nutzt (keine Gesamtzahl, kein Domain-Orakel).
+  const recht = demo ? { ok: false } : await bibliotheksRecht();
+  if (eintraege && !recht.ok) return abbruch(`Abgewiesen: zentrale Logo-Eintraege schreibt nur ein Admin oder der Betrieb (${recht.grund}). Zuordnungen im eigenen Bestand gehen mit zuordnungen.`);
   // Schreibsperre und ggf. Fingerabdruck-Pruefung fuer den ganzen Lauf
   // (Lesen bis Schreiben); die Vorschau nennt den Fingerabdruck.
   await beginneLauf(rootPfad, opt.schreiben, undefined, { aussenWirkung: true });
@@ -418,9 +432,9 @@ async function main() {
       const zentralerEintrag = bibliothek && logoForm(l) === "vollform" && zentral.some((z) => z.domain === l.domain);
       if (await vorhanden(zentralerEintrag ? bildPfad(bibliothek, l.domain) : new URL(l.datei, root))) dateien.add(l.datei);
     }
-    const warnungen = validateMasterData(data, bibliothek ? { logoBibliothek: zentral } : {}).warnungen.filter((w) => w.sammlung === "logos").map((w) => w.meldung);
+    const warnungen = validateMasterData(data, recht.ok ? { logoBibliothek: zentral } : {}).warnungen.filter((w) => w.sammlung === "logos").map((w) => w.meldung);
     console.log(JSON.stringify({
-      ...(bibliothek ? { zentrale_eintraege: zentral.length } : { zentrale_bibliothek: "keine (Demo)" }),
+      ...(!bibliothek ? { zentrale_bibliothek: "keine (Demo)" } : recht.ok ? { zentrale_eintraege: zentral.length } : {}),
       abweichungen: {
         zusatzmuster: data.logos.filter((l) => logoForm(l) === "zusatzmuster").length,
         ausblendungen: data.logos.filter((l) => logoForm(l) === "ausblendung").length,
@@ -436,6 +450,7 @@ async function main() {
   const geplant = eintraege ? planeLogos({ logos: zentral, eintraege }) : { plan: [], fehler: [] };
   const zugeordnet = zuordnungen ? planeZuordnungen(zuordnungen) : { plan: [], fehler: [] };
   const planFehler = [...geplant.fehler, ...zugeordnet.fehler];
+  if (!planFehler.length && !recht.ok) planFehler.push(...zuordnungsFehlerOhneRecht(zugeordnet.plan, zentral, data));
   if (planFehler.length) {
     console.error("Plan ungueltig, nichts abgerufen:");
     for (const f of planFehler) console.error(`- ${f}`);
@@ -454,7 +469,7 @@ async function main() {
   const fehlgeschlagen = ergebnisse.filter((e) => !e.abruf.ok);
   const zentraleDomains = new Set([...zentral.map((l) => l.domain), ...ergebnisse.filter((e) => e.abruf.ok).map((e) => e.eintrag.domain)]);
   const { logos: eigeneNeu, aenderungen } = wendeZuordnungenAn(data.logos, zugeordnet.plan);
-  const hinweise = zugeordnet.plan.filter((z) => z.aktion !== "entfernen" && !zentraleDomains.has(z.domain))
+  const hinweise = !recht.ok ? [] : zugeordnet.plan.filter((z) => z.aktion !== "entfernen" && !zentraleDomains.has(z.domain))
     .map((z) => `${z.domain} steht nicht in der zentralen Logo-Bibliothek; die Zuordnung wirkt erst, wenn sie dort eingetragen ist`);
 
   console.log(JSON.stringify({

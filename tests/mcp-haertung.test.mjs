@@ -15,7 +15,7 @@ test("regel_probelauf: kandidaten_datei wird nicht als URL dekodiert", async () 
   mkdirSync(join(abzug.wurzel, "geheim"), { recursive: true });
   writeFileSync(join(abzug.wurzel, "geheim", "kandidaten.json"), "GEHEIM-MARKER");
   // Ein Dateiname mit Prozentzeichen muss woertlich gelesen werden.
-  writeFileSync(join(abzug.app, "data", "inbox", "k%41.json"), JSON.stringify(KANDIDAT));
+  writeFileSync(join(abzug.inbox, "k%41.json"), JSON.stringify(KANDIDAT));
   const s = starteServer(abzug);
   try {
     const ausbruch = await s.werkzeug("regel_probelauf", { kandidaten_datei: "data/%2e%2e/%2e%2e/geheim/kandidaten.json", json: true });
@@ -31,7 +31,7 @@ test("regel_probelauf: kandidaten_datei wird nicht als URL dekodiert", async () 
 });
 
 test("Atomares Schreiben behaelt den Dateimodus, neue Dateien bekommen 0640", async () => {
-  const bestehend = join(abzug.app, "data", "inbox", "modus.txt");
+  const bestehend = join(abzug.inbox, "modus.txt");
   writeFileSync(bestehend, "a=1\n");
   chmodSync(bestehend, 0o600);
   const s = starteServer(abzug, "schreiben");
@@ -43,14 +43,14 @@ test("Atomares Schreiben behaelt den Dateimodus, neue Dateien bekommen 0640", as
 
     const neu = await s.werkzeug("datei_schreiben", { schreiben: true, pfad: "data/inbox/neu-modus.txt", inhalt: "x" });
     assert.ok(!neu.isError, neu.text);
-    assert.equal(statSync(join(abzug.app, "data", "inbox", "neu-modus.txt")).mode & 0o777, 0o640);
+    assert.equal(statSync(join(abzug.inbox, "neu-modus.txt")).mode & 0o777, 0o640);
   } finally {
     await s.beenden();
   }
 });
 
 test("Anhaengen an eine unlesbare Datei bricht ab statt sie zu ersetzen", { skip: process.getuid?.() === 0 && "als root greift chmod nicht" }, async () => {
-  const datei = join(abzug.app, "data", "inbox", "gesperrt.txt");
+  const datei = join(abzug.inbox, "gesperrt.txt");
   writeFileSync(datei, "alt\n");
   chmodSync(datei, 0o200);
   const s = starteServer(abzug, "schreiben");
@@ -62,7 +62,7 @@ test("Anhaengen an eine unlesbare Datei bricht ab statt sie zu ersetzen", { skip
 
     const neu = await s.werkzeug("datei_schreiben", { schreiben: true, pfad: "data/inbox/frisch.txt", inhalt: "erste", anhaengen: true });
     assert.ok(!neu.isError, neu.text);
-    assert.equal(readFileSync(join(abzug.app, "data", "inbox", "frisch.txt"), "utf8"), "erste\n");
+    assert.equal(readFileSync(join(abzug.inbox, "frisch.txt"), "utf8"), "erste\n");
   } finally {
     chmodSync(datei, 0o600);
     await s.beenden();
@@ -72,10 +72,10 @@ test("Anhaengen an eine unlesbare Datei bricht ab statt sie zu ersetzen", { skip
 test("datei_lesen: der .txt-Zwilling eines PDFs laeuft durch den Pfadschutz", async () => {
   mkdirSync(join(abzug.wurzel, "geheim"), { recursive: true });
   writeFileSync(join(abzug.wurzel, "geheim", "zwilling.txt"), "GEHEIM-ZWILLING\n");
-  writeFileSync(join(abzug.app, "Belege", "ausbruch.pdf"), "%PDF-1.4 x");
-  symlinkSync(join(abzug.wurzel, "geheim", "zwilling.txt"), join(abzug.app, "Belege", "ausbruch.txt"));
-  writeFileSync(join(abzug.app, "Belege", "echt.pdf"), "%PDF-1.4 y");
-  writeFileSync(join(abzug.app, "Belege", "echt.txt"), "Zwillingstext\n");
+  writeFileSync(join(abzug.belege, "ausbruch.pdf"), "%PDF-1.4 x");
+  symlinkSync(join(abzug.wurzel, "geheim", "zwilling.txt"), join(abzug.belege, "ausbruch.txt"));
+  writeFileSync(join(abzug.belege, "echt.pdf"), "%PDF-1.4 y");
+  writeFileSync(join(abzug.belege, "echt.txt"), "Zwillingstext\n");
   const s = starteServer(abzug);
   try {
     const r = await s.werkzeug("datei_lesen", { pfad: "Belege/ausbruch.pdf" });

@@ -5,21 +5,26 @@
 // stderr und nach <Datenort>/logs/ (metadaten-log.mjs; nur Methode/Tool/Dauer/
 // Fehlerklasse, nie Inhalte).
 //
-//   node app/mcp/server.mjs <datenroot> [--recht=lesen|schreiben]
+//   node app/mcp/server.mjs data/master --mandant=MND-001 (--benutzer=<name>|--betrieb) [--recht=lesen|schreiben]
 //
 // Gedacht fuer den Start per SSH-Forced-Command; SSH_ORIGINAL_COMMAND wird
 // bewusst nicht ausgewertet. App-Raum und Repo-Root ergeben sich aus der Lage
 // dieses Skripts, der Datenroot muss unter <app>/data/ liegen oder, mit
 // FINANZEN_DATEN, am externen Datenort (tools/lib/datenort.mjs).
-import { stat } from "node:fs/promises";
+import { lstat, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { dataRootFromArg } from "../tools/data-root.mjs";
-import { DatenortFehler, externerDatenort, logisch, pruefeDatenort } from "../tools/lib/datenort.mjs";
+import { DatenortFehler, datenortWurzel, logisch, mandantenOrdner, pruefeDatenort, zugangOrdner } from "../tools/lib/datenort.mjs";
 import { metadatenLog } from "./metadaten-log.mjs";
 import { verarbeiteZeile } from "./protokoll.mjs";
 import { releaseKennung } from "./version.mjs";
+
+import { istMandantenKennung } from "../zugang/kennung.mjs";
+import { erstelleZugangsAblage } from "../zugang/zugang-ablage.mjs";
+import { erstelleSicherheitsprotokoll } from "../zugang/sicherheit.mjs";
+import { pruefe } from "../zugang/zugang.mjs";
 
 const app = fileURLToPath(new URL("../", import.meta.url)).replace(/\/$/, "");
 const repo = path.dirname(app);
@@ -32,30 +37,92 @@ function abbruch(text) {
 }
 
 async function kontext(argv) {
-  const rechtArg = argv.find((a) => a.startsWith("--recht="));
-  const recht = rechtArg ? rechtArg.slice("--recht=".length) : "lesen";
-  if (!["lesen", "schreiben"].includes(recht)) abbruch(`--recht muss lesen oder schreiben sein, nicht "${recht}"`);
-  const unbekannt = argv.filter((a) => a.startsWith("--") && !a.startsWith("--recht="));
-  if (unbekannt.length) abbruch(`unbekannte Option: ${unbekannt.join(" ")}`);
-  const rootArg = argv.find((a) => !a.startsWith("--"));
-  if (!rootArg) abbruch("Aufruf: node app/mcp/server.mjs <datenroot> [--recht=lesen|schreiben]");
-
-  let ort;
-  let datenroot;
+  const optionen = new Map();
+  const roots = [];
+  for (const arg of argv) {
+    if (!arg.startsWith("--")) { roots.push(arg); continue; }
+    const gleich = arg.indexOf("=");
+    const name = gleich === -1 ? arg : arg.slice(0, gleich);
+    if (!["--recht", "--mandant", "--benutzer", "--betrieb"].includes(name) || optionen.has(name)
+      || (name === "--betrieb" ? gleich !== -1 : gleich === -1)) abbruch("Ungueltige oder doppelte Option");
+    optionen.set(name, gleich === -1 ? true : arg.slice(gleich + 1));
+  }
+  if (roots.length !== 1) abbruch("Genau einen Datenbestand angeben: data/master oder data/demo");
+  const recht = optionen.get("--recht") ?? "lesen";
+  if (!["lesen", "schreiben"].includes(recht)) abbruch("--recht muss lesen oder schreiben sein");
+  const [rootArg] = roots;
+  const demo = rootArg === "data/demo" || path.resolve(rootArg) === path.join(app, "data", "demo");
+  const mandant = optionen.get("--mandant") ?? null;
+  const benutzer = optionen.get("--benutzer") ?? null;
+  const betrieb = optionen.has("--betrieb");
+  if (demo ? mandant !== null || benutzer !== null || betrieb : !istMandantenKennung(mandant)) {
+    abbruch(demo ? "data/demo braucht keine Mandantenoptionen" : "--mandant=MND-xxx ist fuer data/master Pflicht");
+  }
+  if (!demo && ((benutzer === null) === !betrieb || (benutzer !== null && !/^[A-Za-z0-9._@-]{1,100}$/.test(benutzer)))) {
+    abbruch("Genau eine Identitaet angeben: --benutzer=<name> oder --betrieb");
+  }
+  const weg = betrieb ? "betrieb" : "mcp-ssh";
+  delete process.env.FINANZEN_MANDANT;
+  delete process.env.FINANZEN_BENUTZER;
+  delete process.env.FINANZEN_ZUGANGSWEG;
+  if (mandant) {
+    process.env.FINANZEN_MANDANT = mandant;
+    if (benutzer) process.env.FINANZEN_BENUTZER = benutzer;
+    process.env.FINANZEN_ZUGANGSWEG = weg;
+  }
+  let ort, datenroot;
   try {
     ort = pruefeDatenort(app);
-    datenroot = fileURLToPath(dataRootFromArg(rootArg, undefined, new URL("../", import.meta.url))).replace(/\/$/, "");
+    datenroot = path.resolve(fileURLToPath(dataRootFromArg(rootArg)));
   } catch (error) {
     if (error instanceof DatenortFehler) abbruch(error.message);
     throw error;
   }
-  const wurzeln = [path.join(app, "data"), externerDatenort()].filter(Boolean);
-  if (!wurzeln.some((w) => datenroot.startsWith(`${w}${path.sep}`))) abbruch("Datenroot muss unter <app>/data/ oder am Datenort FINANZEN_DATEN liegen (z. B. data/master)");
+  const erwartet = demo ? path.join(app, "data", "demo") : path.join(mandantenOrdner(app, mandant), "master");
+  if (datenroot !== erwartet) abbruch("Datenbestand passt nicht zur Sitzung");
   if (!(await stat(datenroot).catch(() => null))?.isDirectory()) abbruch("Datenroot existiert nicht");
   log(ort);
-  // Release-Kennung beim Start: weicht die installierte spaeter ab, weist die
-  // Sitzung fachliche Aufrufe ab (version.mjs).
-  return { app, repo, datenroot, datenrootRel: logisch(app, datenroot), recht, release: releaseKennung(app) };
+  const ctx = { app, repo, datenroot, datenrootRel: logisch(app, datenroot), recht, mandant, release: releaseKennung(app) };
+  if (demo) return ctx;
+
+  const zugang = zugangOrdner(app);
+  const ablage = erstelleZugangsAblage(zugang);
+  const protokoll = erstelleSicherheitsprotokoll(path.join(zugang, "sicherheit.jsonl"), { log });
+  const identitaet = { weg, benutzer };
+  const hatZugang = Boolean(await lstat(zugang).catch(() => null));
+  ctx.pruefeZugriff = async (schreibend) => {
+    const { daten } = await ablage.lies();
+    const registry = daten?.mandanten.mandanten.find((m) => m.id === mandant);
+    // Ein ausdruecklicher Betriebszugang bleibt zur Reparatur nutzbar.
+    const zugangsdaten = betrieb && !registry
+      ? { zugang: { benutzer: [] }, mandanten: { mandanten: [{ id: mandant, name: mandant }] } }
+      : daten;
+    const erlaubnis = zugangsdaten && pruefe({ identitaet, mandant, recht: schreibend ? "schreiben" : "lesen" }, zugangsdaten);
+    const basis = await realpath(datenortWurzel(app)).catch(() => null);
+    const ordner = mandantenOrdner(app, mandant);
+    const echt = basis && path.join(basis, "mandanten", mandant);
+    const master = await realpath(datenroot).catch(() => null);
+    let ortOk = Boolean(echt && await realpath(ordner).catch(() => null) === echt && master?.startsWith(echt + path.sep));
+    if (ortOk) {
+      for (const name of ["inbox", "import-profile", "Belege", "papierkorb"]) {
+        const eintrag = await lstat(path.join(ordner, name)).catch((fehler) => {
+          if (fehler.code === "ENOENT") return null;
+          throw fehler;
+        });
+        if (eintrag && !eintrag.isDirectory()) { ortOk = false; break; }
+      }
+    }
+    const melde = (ereignis, ergebnis, grund) => hatZugang || !betrieb
+      ? protokoll.melde({ ...identitaet, ereignis, mandant, ergebnis, grund })
+      : Promise.resolve();
+    if (!erlaubnis?.ok || !ortOk || (schreibend && recht !== "schreiben")) {
+      await melde("abgewiesen", "abgewiesen", erlaubnis?.detail ?? (!zugangsdaten ? "zugang-unlesbar" : !ortOk ? "unbekannter-mandant" : "nur-lesen"));
+      return null;
+    }
+    await melde("mandant-geoeffnet", "ok");
+    return { recht: recht === "schreiben" ? erlaubnis.kontext.recht : "lesen", mandantenname: registry?.name ?? mandant, melde };
+  };
+  return ctx;
 }
 
 async function main() {

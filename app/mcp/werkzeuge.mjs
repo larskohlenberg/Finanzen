@@ -574,7 +574,7 @@ const status = {
   async ausfuehren(ctx) {
     // Einmal laden, fuer Zaehler und Validator.
     /** @type {Record<string, any>} */
-    const bericht = { datenroot: ctx.datenrootRel, recht: ctx.recht, ...(ctx.release ? { version: releaseStand(ctx) } : {}) };
+    const bericht = { datenroot: ctx.datenrootRel, recht: ctx.recht, mandant: ctx.mandant ?? null, mandantenname: ctx.mandantenname ?? null, ...(ctx.release ? { version: releaseStand(ctx) } : {}) };
     let validator;
     let importauftraege = null;
     try {
@@ -1584,6 +1584,10 @@ function nacheinander(fn) {
   const lauf = schreibKette.then(fn);
   schreibKette = lauf.catch(() => {});
   return lauf;
+}
+
+export function werkzeugSchreibt(name, args) {
+  return WERKZEUGE.some((w) => w.name === name && w.nurSchreiben) || args?.schreiben === true;
 }
 
 // Liefert ein MCP-CallToolResult oder null (unbekanntes Tool).

@@ -13,8 +13,8 @@ let inbox;
 let korb;
 before(() => {
   abzug = legeAbzugAn();
-  inbox = join(abzug.app, "data", "inbox");
-  korb = join(abzug.app, "data", "papierkorb", localTodayIso());
+  inbox = abzug.inbox;
+  korb = join(abzug.papierkorb, localTodayIso());
 });
 after(() => abzug.aufraeumen());
 
@@ -95,7 +95,7 @@ test("inbox_verwerfen: aus error/ mit Fehlernotiz, Unterstruktur bleibt; Kollisi
 });
 
 test("inbox_verwerfen: Pfadschutz — ../, Symlink, Belege, master, Ordner", async () => {
-  writeFileSync(join(abzug.app, "Belege", "beleg.pdf"), "%PDF beleg");
+  writeFileSync(join(abzug.belege, "beleg.pdf"), "%PDF beleg");
   symlinkSync(join(abzug.master, "konten.json"), join(inbox, "verweis.json"));
   mkdirSync(join(inbox, "processed"), { recursive: true });
   const kontenVorher = readFileSync(join(abzug.master, "konten.json"), "utf8");
@@ -116,7 +116,7 @@ test("inbox_verwerfen: Pfadschutz — ../, Symlink, Belege, master, Ordner", asy
       assert.equal(r.isError, true, `${pfad} muss abgewiesen werden: ${r.text}`);
     }
     assert.equal(readFileSync(join(abzug.master, "konten.json"), "utf8"), kontenVorher);
-    assert.ok(existsSync(join(abzug.app, "Belege", "beleg.pdf")));
+    assert.ok(existsSync(join(abzug.belege, "beleg.pdf")));
     assert.ok(existsSync(join(inbox, "verweis.json")));
   } finally {
     await s.beenden();
@@ -132,11 +132,10 @@ test("inbox_verwerfen und inbox_zurueckholen nur mit Schreibrecht", async () => 
     const namen = (await s.anfrage("tools/list")).result.tools.map((t) => t.name);
     assert.ok(!namen.includes("inbox_verwerfen"));
     assert.ok(!namen.includes("inbox_zurueckholen"));
-    const v = await s.werkzeug("inbox_verwerfen", { schreiben: true, pfad: "data/inbox/lesend.pdf" });
-    assert.equal(v.isError, true);
-    assert.match(v.text, /recht=schreiben/);
-    const z = await s.werkzeug("inbox_zurueckholen", { schreiben: true, pfad: "data/inbox/error/lesend.csv" });
-    assert.equal(z.isError, true);
+    const v = await s.anfrage("tools/call", { name: "inbox_verwerfen", arguments: { schreiben: true, pfad: "data/inbox/lesend.pdf" } });
+    assert.equal(v.error?.code, -32001);
+    const z = await s.anfrage("tools/call", { name: "inbox_zurueckholen", arguments: { schreiben: true, pfad: "data/inbox/error/lesend.csv" } });
+    assert.equal(z.error?.code, -32001);
     assert.ok(existsSync(join(inbox, "lesend.pdf")));
     assert.ok(existsSync(join(inbox, "error", "lesend.csv")));
   } finally {

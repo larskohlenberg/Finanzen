@@ -4,7 +4,7 @@
 // Werkzeugfehler fuehrt nie zu einem Commit.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { after, before } from "node:test";
@@ -22,24 +22,26 @@ before(() => {
 });
 after(() => abzug.aufraeumen());
 
-test("bestandOrte: data/master behaelt data/inbox, jeder andere Bestand hat eigene Orte", () => {
+test("bestandOrte: Mandantenbestand hat Orte neben master, jeder andere Bestand hat eigene Orte", () => {
   const app = "/x/app";
-  assert.deepEqual(bestandOrte(app, "/x/app/data/master"), {
-    inbox: "/x/app/data/inbox", profile: "/x/app/data/import-profile", papierkorb: "/x/app/data/papierkorb", belege: "/x/app/Belege",
+  assert.deepEqual(bestandOrte(app, "/x/app/data/mandanten/MND-001/master"), {
+    inbox: "/x/app/data/mandanten/MND-001/inbox", profile: "/x/app/data/mandanten/MND-001/import-profile", papierkorb: "/x/app/data/mandanten/MND-001/papierkorb", belege: "/x/app/data/mandanten/MND-001/Belege",
   });
   assert.deepEqual(bestandOrte(app, "/x/app/data/demo"), {
     inbox: "/x/app/data/demo/inbox", profile: "/x/app/data/demo/import-profile", papierkorb: "/x/app/data/demo/papierkorb", belege: null,
   });
 });
 
-test("bestandOrte: data/master als Symlink bleibt data/master", () => {
+test("bestandOrte: Symlink auf einen Mandantenbestand behaelt dessen Orte", () => {
   const wurzel = mkdtempSync(join(tmpdir(), "finanzen-orte-"));
   try {
-    mkdirSync(join(wurzel, "app", "data"), { recursive: true });
-    mkdirSync(join(wurzel, "woanders"));
-    symlinkSync(join(wurzel, "woanders"), join(wurzel, "app", "data", "master"));
-    assert.equal(bestandOrte(join(wurzel, "app"), join(wurzel, "app", "data", "master")).inbox, join(wurzel, "app", "data", "inbox"));
-    assert.equal(bestandOrte(join(wurzel, "app"), join(wurzel, "woanders")).inbox, join(wurzel, "app", "data", "inbox"));
+    const mandant = join(wurzel, "mandanten", "MND-001");
+    const master = join(mandant, "master");
+    const alias = join(wurzel, "verweis");
+    mkdirSync(master, { recursive: true });
+    symlinkSync(master, alias);
+    assert.equal(bestandOrte(wurzel, alias).inbox, join(realpathSync(mandant), "inbox"));
+    assert.equal(bestandOrte(wurzel, master).inbox, join(mandant, "inbox"));
   } finally {
     rmSync(wurzel, { recursive: true, force: true });
   }
@@ -64,7 +66,7 @@ test("Sitzung auf data/master schreibt nicht in einen anderen Bestand", async ()
 });
 
 test("Sitzung auf data/demo: nur die eigene Inbox, nie die echte; keine Belege", async () => {
-  writeFileSync(join(abzug.app, "data", "inbox", "echt-fremd.csv"), "a;b\n");
+  writeFileSync(join(abzug.inbox, "echt-fremd.csv"), "a;b\n");
   const s = starteServer(abzug, "schreiben", "data/demo");
   try {
     for (const pfad of ["data/master/konten.json", "data/inbox/x.txt", "data/import-profile/x.json"]) {
@@ -81,7 +83,7 @@ test("Sitzung auf data/demo: nur die eigene Inbox, nie die echte; keine Belege",
 
     const verwerfen = await s.werkzeug("inbox_verwerfen", { pfad: "data/inbox/echt-fremd.csv", schreiben: true });
     assert.equal(verwerfen.isError, true, verwerfen.text);
-    assert.ok(existsSync(join(abzug.app, "data", "inbox", "echt-fremd.csv")));
+    assert.ok(existsSync(join(abzug.inbox, "echt-fremd.csv")));
 
     const ablegen = await s.werkzeug("beleg_ablegen", { quelle: "data/demo/inbox/notiz.txt", ziel: "Belege/Sonstiges/Allgemein/notiz.txt", schreiben: true });
     assert.equal(ablegen.isError, true, ablegen.text);
@@ -97,7 +99,7 @@ test("Dateiwerkzeuge schreiben nur erlaubte Endungen", async () => {
     for (const name of ["x.html", "x.htm", "x.js", "x.mjs", "x.svg", "x", "x.sh"]) {
       const r = await s.werkzeug("datei_schreiben", { pfad: `data/inbox/${name}`, inhalt: "x", schreiben: true });
       assert.equal(r.isError, true, `${name}: ${r.text}`);
-      assert.ok(!existsSync(join(abzug.app, "data", "inbox", name)), name);
+      assert.ok(!existsSync(join(abzug.inbox, name)), name);
     }
     for (const name of ["x.csv", "x.jsonl", "x.md", "x.TXT"]) {
       const r = await s.werkzeug("datei_schreiben", { pfad: `data/inbox/${name}`, inhalt: "x", schreiben: true });
@@ -109,7 +111,7 @@ test("Dateiwerkzeuge schreiben nur erlaubte Endungen", async () => {
 });
 
 test("Datei- und Belegwerkzeuge sind ohne schreiben:true eine Vorschau", async () => {
-  const inbox = join(abzug.app, "data", "inbox");
+  const inbox = abzug.inbox;
   mkdirSync(join(inbox, "error"), { recursive: true });
   writeFileSync(join(inbox, "vorschau.pdf"), "%PDF-1.4 v");
   writeFileSync(join(inbox, "error", "zurueck.csv"), "a;b\n");
@@ -212,7 +214,7 @@ test("mitRollback: schon vorher ungueltiger Bestand – alte Fehler sind kein We
 });
 
 test("beleg_ablegen: Belege behalten ihre Endung, aktive Typen nie", async () => {
-  const inbox = join(abzug.app, "data", "inbox");
+  const inbox = abzug.inbox;
   writeFileSync(join(inbox, "tabelle.xlsx"), "PK x");
   writeFileSync(join(inbox, "seite.html"), "<script>x</script>");
   const s = starteServer(abzug, "schreiben");

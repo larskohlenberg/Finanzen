@@ -47,11 +47,11 @@ test("Log legt keinen fehlenden Datenort an, relativer Datenort gibt die klare M
   try {
     const fehlt = join(abzug.wurzel, "nicht-eingehaengt");
     const server = join(abzug.app, "mcp", "server.mjs");
-    const r = spawnSync(process.execPath, [server, "data/master"], { input: "", encoding: "utf8", env: { ...process.env, FINANZEN_DATEN: fehlt } });
+    const r = spawnSync(process.execPath, [server, "data/master", "--mandant=MND-001", "--betrieb"], { input: "", encoding: "utf8", env: { ...process.env, FINANZEN_DATEN: fehlt } });
     assert.equal(r.status, 2);
     assert.match(r.stderr, /existiert nicht/);
     assert.equal(existsSync(fehlt), false);
-    const rel = spawnSync(process.execPath, [server, "data/master"], { input: "", encoding: "utf8", env: { ...process.env, FINANZEN_DATEN: "relativ" } });
+    const rel = spawnSync(process.execPath, [server, "data/master", "--mandant=MND-001", "--betrieb"], { input: "", encoding: "utf8", env: { ...process.env, FINANZEN_DATEN: "relativ" } });
     assert.equal(rel.status, 2, rel.stderr);
     assert.match(rel.stderr, /^\[finanzen-mcp\] FINANZEN_DATEN muss ein absoluter Pfad sein/m);
   } finally {
@@ -63,7 +63,7 @@ test("MCP-Log liegt am externen Datenort", async () => {
   const abzug = legeAbzugAn();
   const extern = join(abzug.wurzel, "datenort");
   mkdirSync(extern);
-  renameSync(abzug.master, join(extern, "master"));
+  renameSync(join(abzug.app, "data", "mandanten"), join(extern, "mandanten"));
   const s = starteServer(abzug, "lesen", "data/master", { FINANZEN_DATEN: extern });
   try {
     await s.werkzeug("status");

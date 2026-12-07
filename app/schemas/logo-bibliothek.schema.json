@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Zentrale Logo-Bibliothek",
+  "description": "<Datenort>/logos/logos.json, fuer alle Mandanten gemeinsam (ADR 0043); die Bilder liegen daneben als <domain>.png. Pruefung: validateLogoBibliothek in tools/validate-core.mjs.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["logo_id", "name", "gegenpartei_pattern", "domain", "datei", "quelle", "abgerufen_am"],
+    "additionalProperties": false,
+    "properties": {
+      "logo_id": { "type": "string", "pattern": "^LOGO-\\d{3,}$" },
+      "name": { "type": "string", "minLength": 1 },
+      "gegenpartei_pattern": { "type": "string", "minLength": 1, "description": "Teiltext wie bei den Kategorisierungsregeln, | trennt Alternativen" },
+      "domain": { "type": "string", "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z][a-z0-9-]{1,62}$", "description": "eindeutig je Eintrag, ohne www." },
+      "datei": { "type": "string", "pattern": "^logos/[a-z0-9.-]+\\.png$", "description": "immer logos/<domain>.png, relativ zur Datenwurzel" },
+      "quelle": { "type": "string", "pattern": "^(https://|datei:[^/\\\\]+$)", "description": "Dienst-URL oder datei:<name> bei Uebernahme aus einer lokalen Bilddatei" },
+      "abgerufen_am": { "type": "string", "format": "date" }
+    }
+  }
+}

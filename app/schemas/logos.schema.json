@@ -1,19 +1,26 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Logo",
+  "title": "Logo-Abweichungen eines Bestands",
+  "description": "logos.json eines Mandanten: Abweichungen von der zentralen Logo-Bibliothek (logo-bibliothek.schema.json, ADR 0043). Ein Zusatzmuster ordnet einer zentralen Domain ein weiteres Gegenpartei-Muster zu, eine Ausblendung nimmt den zentralen Eintrag fuer diesen Mandanten heraus. Die Vollform (alle Felder eines Bibliothekseintrags) gilt nur noch in der Demo und im alten Bestand vor dem Umzug (app/tools/logos-zentralisieren.mjs).",
   "type": "array",
   "items": {
     "type": "object",
-    "required": ["logo_id", "name", "gegenpartei_pattern", "domain", "datei", "quelle", "abgerufen_am"],
+    "required": [],
     "additionalProperties": false,
     "properties": {
       "logo_id": { "type": "string", "pattern": "^LOGO-\\d{3,}$" },
       "name": { "type": "string", "minLength": 1 },
       "gegenpartei_pattern": { "type": "string", "minLength": 1, "description": "Teiltext wie bei den Kategorisierungsregeln, | trennt Alternativen" },
-      "domain": { "type": "string", "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z][a-z0-9-]{1,62}$", "description": "eindeutig je Eintrag, ohne www." },
-      "datei": { "type": "string", "pattern": "^logos/[a-z0-9.-]+\\.png$", "description": "immer logos/<domain>.png" },
-      "quelle": { "type": "string", "pattern": "^(https://|datei:[^/\\\\]+$)", "description": "Dienst-URL oder datei:<name> bei Uebernahme aus einer lokalen Bilddatei" },
-      "abgerufen_am": { "type": "string", "format": "date" }
-    }
+      "domain": { "type": "string", "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z][a-z0-9-]{1,62}$", "description": "Domain des zentralen Eintrags, ohne www." },
+      "datei": { "type": "string", "pattern": "^logos/[a-z0-9.-]+\\.png$", "description": "nur Vollform: immer logos/<domain>.png" },
+      "quelle": { "type": "string", "pattern": "^(https://|datei:[^/\\\\]+$)", "description": "nur Vollform" },
+      "abgerufen_am": { "type": "string", "format": "date", "description": "nur Vollform" },
+      "ausblenden": { "type": "boolean", "enum": [true], "description": "Ausblendung: der zentrale Eintrag dieser Domain wirkt in diesem Bestand nicht" }
+    },
+    "oneOf": [
+      { "title": "Zusatzmuster", "required": ["domain", "gegenpartei_pattern"], "propertyNames": { "enum": ["domain", "gegenpartei_pattern"] } },
+      { "title": "Ausblendung", "required": ["domain", "ausblenden"], "propertyNames": { "enum": ["domain", "ausblenden"] } },
+      { "title": "Vollform", "required": ["logo_id", "name", "gegenpartei_pattern", "domain", "datei", "quelle", "abgerufen_am"], "not": { "required": ["ausblenden"] } }
+    ]
   }
 }

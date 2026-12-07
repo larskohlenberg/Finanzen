@@ -438,6 +438,39 @@ test("Validator: Datei passt zur Domain, Domain eindeutig, kein leerer Mustertei
   assert.match(fehler([{ ...basis, farbe: "rot" }]).join(), /unbekanntes Feld/);
 });
 
+test("Validator: Abweichungen des Mandanten (Zusatzmuster, Ausblendung) und Warnungen", () => {
+  const leer = { personen: [], konten: [], kategorien: [], transaktionen: [], transfers: [], regelzahlungen: [] };
+  const pruefe = (logos, optionen) => validateMasterData({ ...leer, logos }, optionen);
+  const fehler = (logos) => pruefe(logos).errors.filter((f) => f.startsWith("logos"));
+  const zusatz = { domain: "musterladen.example", gegenpartei_pattern: "ML FILIALE" };
+  const aus = { domain: "beispiel-vers.example", ausblenden: true };
+  assert.deepEqual(fehler([zusatz, aus]), []);
+  assert.match(fehler([{ domain: "musterladen.example" }]).join(), /gegenpartei_pattern: Pflichtfeld fehlt/);
+  assert.match(fehler([{ gegenpartei_pattern: "X" }]).join(), /domain: Pflichtfeld fehlt/);
+  assert.match(fehler([{ ...aus, ausblenden: false }]).join(), /ausblenden: Wert nicht erlaubt/);
+  assert.match(fehler([{ ...aus, gegenpartei_pattern: "X" }]).join(), /gehoert nicht zu einer Abweichung/);
+  assert.match(fehler([{ ...zusatz, name: "Musterladen" }]).join(), /name: gehoert nicht zu einer Abweichung/);
+  assert.match(fehler([zusatz, { ...zusatz, gegenpartei_pattern: "Y" }]).join(), /zusatzmuster fuer musterladen\.example doppelt/);
+  assert.match(fehler([{ ...zusatz, gegenpartei_pattern: "|A" }]).join(), /leerer Musterteil/);
+  assert.match(fehler([{ ...LOGOS[0], ausblenden: true }]).join(), /ausblenden: passt nicht/);
+  // Ohne Bibliothek keine Warnungen; mit ihr: unbekannte Domain, alte Vollform.
+  assert.deepEqual(pruefe([zusatz, LOGOS[1]]).warnungen, []);
+  const r = pruefe([zusatz, { domain: "fremd.example", ausblenden: true }, LOGOS[1]], { logoBibliothek: [LOGOS[0]] });
+  assert.equal(r.valid, true);
+  assert.deepEqual(r.warnungen.map((w) => w.code), ["logo-domain-unbekannt", "logo-vollform"]);
+  assert.match(r.warnungen[0].meldung, /fremd\.example steht nicht in der zentralen Logo-Bibliothek/);
+});
+
+test("Validator: zentrale Bibliothek nur in Vollform, Domain und Id eindeutig", async () => {
+  const { validateLogoBibliothek } = await import("../app/tools/validate-core.mjs");
+  assert.deepEqual(validateLogoBibliothek(LOGOS).errors, []);
+  assert.match(validateLogoBibliothek([{ domain: "a.example", gegenpartei_pattern: "A" }]).errors.join(), /logo_id: Pflichtfeld fehlt/);
+  assert.match(validateLogoBibliothek([LOGOS[0], { ...LOGOS[1], logo_id: "LOGO-001" }]).errors.join(), /LOGO-001 doppelt/);
+  assert.match(validateLogoBibliothek([LOGOS[0], { ...LOGOS[1], domain: LOGOS[0].domain, datei: LOGOS[0].datei }]).errors.join(), /domain: musterladen\.example doppelt/);
+  assert.match(validateLogoBibliothek([{ ...LOGOS[0], ausblenden: true }]).errors.join(), /unbekanntes Feld/);
+  assert.match(validateLogoBibliothek({}).errors.join(), /muss eine Liste sein/);
+});
+
 // --- CLI ---------------------------------------------------------------------
 
 function cli(args) {

@@ -85,7 +85,8 @@ ohne MCP.
 | `tools/personenbezug.mjs` | `personenbezug` |
 | `tools/transfer-matcher.mjs` | `transfers` |
 | `tools/regelzahlung-matcher.mjs` | `regelzahlungen_zuordnen` (`details: true` listet jede Zuordnung) |
-| `tools/logos.mjs` | `logos` (ohne `eintraege` ein Bericht; mit `eintraege: [{ name, domain, muster }]` Abruf beim Logodienst; mit `bild` + `quelle` je Eintrag ein mitgebrachtes Bild, mit `datei` eine Bilddatei unter `data/` oder `Belege/`) |
+| `tools/logos.mjs` | `logos` (ohne `eintraege`/`zuordnungen` ein Bericht; mit `eintraege: [{ name, domain, muster }]` Abruf beim Logodienst in die zentrale Bibliothek, nur Admin oder Betrieb; mit `bild` + `quelle` je Eintrag ein mitgebrachtes Bild, mit `datei` eine Bilddatei unter `data/` oder `Belege/`; mit `zuordnungen` Abweichungen im Mandanten) |
+| `tools/logos-zentralisieren.mjs` | – (Betrieb: einmaliger Umzug der Logos eines Mandanten in die zentrale Bibliothek, docs/betrieb.md) |
 | `tools/freigabe.mjs` | `freigabe` |
 | `tools/lernen.mjs` | `lernen` (`schreiben: true` = `--anwenden`) |
 | `tools/belege-text.mjs` | `belege_text` |
@@ -1012,15 +1013,29 @@ und Annahmen entstehen ausschliesslich ueber den Agenten. Siehe Skill
 ## Logos
 
 Logos zeigen in der App, von wem eine Buchung kommt. Sie sind Echtdaten (das
-Verzeichnis verraet, bei wem der Haushalt Kunde ist) und liegen nur im
-Datenbestand, nie im Repo:
+Verzeichnis verraet, bei wem man Kunde ist) und liegen nur am Datenort, nie im
+Repo. Seit ADR 0043 liegen sie zentral fuer alle Mandanten:
 
-- `DATENROOT/logos.json`: Liste von `{ logo_id, name, gegenpartei_pattern,
-  domain, datei, quelle, abgerufen_am }`. `gegenpartei_pattern` wirkt wie bei
-  den Kategorisierungsregeln (lose normalisierter Teiltext, `|` trennt
-  Alternativen); passen mehrere, gewinnt der laengste passende Teil.
-- `DATENROOT/logos/<domain>.png`: so gross wie vom Dienst geliefert (bzw. wie die
-  Bilddatei), hoechstens 128 px, RGBA.
+- `<Datenort>/logos/logos.json` (ohne Datenort `app/data/logos/`): Liste von
+  `{ logo_id, name, gegenpartei_pattern, domain, datei, quelle, abgerufen_am }`.
+  `gegenpartei_pattern` wirkt wie bei den Kategorisierungsregeln (lose
+  normalisierter Teiltext, `|` trennt Alternativen); passen mehrere, gewinnt
+  der laengste passende Teil. Muster allgemein halten: der Eintrag gilt fuer
+  alle Mandanten.
+- `<Datenort>/logos/<domain>.png`: so gross wie vom Dienst geliefert (bzw. wie
+  die Bilddatei), hoechstens 128 px, RGBA.
+- `DATENROOT/logos.json` des Mandanten nennt nur Abweichungen, meist `[]`:
+  `{ domain, gegenpartei_pattern }` (Zusatzmuster: die Gegenpartei heisst hier
+  anders; geht bei Gleichstand vor) und `{ domain, ausblenden: true }` (ein
+  allgemeines Muster greift hier falsch). Schreiben ueber `logos` mit
+  `zuordnungen`; `{ domain, entfernen: true }` hebt beides auf.
+- Neue zentrale Eintraege (`logos` mit `eintraege`) schreibt nur ein Admin oder
+  der Betrieb; sonst weist das Werkzeug ab. Ohne dieses Recht gehen Zuordnungen
+  nur auf Logos, die der Mandant schon angezeigt bekommt, und der Bericht nennt
+  nichts ueber die uebrige Bibliothek.
+- Die App bekommt nur die Eintraege und Bilder, deren Muster Daten des
+  Mandanten treffen (Gegenparteien, Regelzahlungen, Vertraege, Kontonamen).
+  Die Demo nutzt die zentrale Bibliothek nicht.
 - Regelzahlungen erben das Logo ueber ihre gebuchten Transaktionen
   (`regelzahlung_id`), Vorsorgevertraege ueber ihre Regelzahlungen
   (`vorsorge_id`). Ohne Treffer zeigt die App ein Kuerzel in fester Farbe.

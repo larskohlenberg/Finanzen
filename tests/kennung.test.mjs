@@ -4,6 +4,7 @@ import { MANDANT_MUSTER, istMandantenKennung, naechsteKennung } from "../app/zug
 
 test("naechsteKennung zaehlt ueber die hoechste hinaus", () => {
   assert.equal(naechsteKennung([]), "MND-001");
+  assert.equal(naechsteKennung(["MND-001", "MND-003"]), "MND-004");
   assert.equal(naechsteKennung(["MND-003", "MND-001"]), "MND-004");
   assert.equal(naechsteKennung(["MND-998"]), "MND-999");
   assert.throws(() => naechsteKennung(["MND-999"]), Error);

@@ -3,7 +3,10 @@
 /** @type {RegExp} */
 export const MANDANT_MUSTER = /^MND-\d{3}$/;
 
-/** @param {string} s */
+/**
+ * @param {string} s
+ * @returns {boolean}
+ */
 export function istMandantenKennung(s) {
   return typeof s === "string" && MANDANT_MUSTER.test(s);
 }

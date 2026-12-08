@@ -13,7 +13,7 @@
 - Logos liegen zentral fuer alle Mandanten: neue Logo-Eintraege (logos mit eintraege) nur als Admin oder Betrieb und mit allgemeinem Muster; was nur diesen Mandanten betrifft, ueber zuordnungen.
 - Echte Namen, Betraege, IBANs, Bank- und Haendlernamen gehoeren nie in Repo, Doku oder Commit-Texte; konkrete Werte ins Agentenprotokoll (protokoll_eintrag).
 
-Werkzeuge nach Aufgaben: **Auswerten** (status, kennzahlen, plan_ist, transaktionen_abfragen, pruefbericht, verlauf); **Lesen** (datei_lesen, dateien_suchen); **Importieren** (inbox, import, transfers, transfer_extern, regelzahlungen_zuordnen, personenbezug, immobilienbezug, inbox_verwerfen, inbox_zurueckholen); **Kategorisieren** (regel_vorschlag, regel_probelauf, regel_schreiben, nachkategorisieren, agent_vorschlag, freigabe, bestaetigen, lernen); **Stammdaten** (stammdatum_setzen, zeitwert_anhaengen, logos); **Belege** (beleg_ablegen, beleg_teilen, beleg_ergaenzen, beleg_verwerfen, belege_umziehen, belege_text); **Protokoll und Rueckgaengig** (protokoll_eintrag, rueckgaengig); **Dateien (Inbox, Importprofile, uebrige)** (datei_schreiben, datei_ersetzen).
+Werkzeuge nach Aufgaben: **Auswerten** (status, kennzahlen, plan_ist, transaktionen_abfragen, pruefbericht, verlauf); **Lesen** (datei_lesen, dateien_suchen); **Importieren** (inbox, import, transfers, transfer_extern, regelzahlungen_zuordnen, regelzahlung_loesen, personenbezug, immobilienbezug, inbox_verwerfen, inbox_zurueckholen); **Kategorisieren** (regel_vorschlag, regel_probelauf, regel_schreiben, nachkategorisieren, agent_vorschlag, freigabe, bestaetigen, lernen); **Stammdaten** (stammdatum_setzen, zeitwert_anhaengen, logos); **Belege** (beleg_ablegen, beleg_teilen, beleg_ergaenzen, beleg_verwerfen, belege_umziehen, belege_text); **Protokoll und Rueckgaengig** (protokoll_eintrag, rueckgaengig); **Dateien (Inbox, Importprofile, uebrige)** (datei_schreiben, datei_ersetzen).
 <!-- vertrag:pflicht:ende -->
 
 Gemeinsame Betriebsgrundlage fuer Agentenarbeit im deploybaren App-Raum.
@@ -85,6 +85,7 @@ ohne MCP.
 | `tools/personenbezug.mjs` | `personenbezug` |
 | `tools/transfer-matcher.mjs` | `transfers` |
 | `tools/regelzahlung-matcher.mjs` | `regelzahlungen_zuordnen` (`details: true` listet jede Zuordnung) |
+| `tools/regelzahlung-loesen.mjs` | `regelzahlung_loesen` |
 | `tools/logos.mjs` | `logos` (ohne `eintraege`/`zuordnungen` ein Bericht; mit `eintraege: [{ name, domain, muster }]` Abruf beim Logodienst in die zentrale Bibliothek, nur Admin oder Betrieb; mit `bild` + `quelle` je Eintrag ein mitgebrachtes Bild, mit `datei` eine Bilddatei unter `data/` oder `Belege/`; mit `zuordnungen` Abweichungen im Mandanten) |
 | `tools/logos-zentralisieren.mjs` | – (Betrieb: einmaliger Umzug der Logos eines Mandanten in die zentrale Bibliothek, docs/betrieb.md) |
 | `tools/freigabe.mjs` | `freigabe` |
@@ -841,6 +842,13 @@ matcht nur noch:
    Termin. Vergeben werden gegenseitig beste Paare (kleinste Betragsabweichung,
    dann kleinster Abstand). Gleich gute Alternativen stehen unter `mehrdeutig`.
    Eine vorhandene `regelzahlung_id` bleibt immer stehen.
+7. **Falsche Zuordnung loesen.** Hat der Matcher eine Buchung falsch
+   zugeordnet (etwa eine Einzelueberweisung in der Toleranz einer Rate), loest
+   `tools/regelzahlung-loesen.mjs` (MCP `regelzahlung_loesen`) sie auf
+   Nutzerentscheidung: `regelzahlung_id` faellt weg, `regelzahlung_ausgeschlossen:
+   true` haelt die Buchung kuenftig aus jedem Matcher-Lauf heraus. `automatisch`
+   nimmt den Ausschluss zurueck. Beides zugleich an einer Buchung weist der
+   Validator ab.
 
 Die Vorschau nennt je Regelzahlung Signal, Ankerbuchung, Termine, neue und
 fehlende Buchungen (`je_regelzahlung`) sowie `uebersprungen` mit Grund. Die

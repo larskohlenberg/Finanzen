@@ -4,6 +4,7 @@ import { mkdtemp, writeFile, readFile, rm, stat, utimes, unlink } from 'node:fs/
 import os from 'node:os';
 import path from 'node:path';
 import { erstelleZugangsAblage, StandVeraltet } from '../app/zugang/zugang-ablage.mjs';
+import { erstelleSicherheitsprotokoll } from '../app/zugang/sicherheit.mjs';
 import { benenneMandant, ZugangFehler } from '../app/zugang/zugang.mjs';
 
 const daten = {
@@ -95,3 +96,34 @@ test('Aenderung eines Leseergebnisses beeinflusst Cache nicht', async (t) => {
   try { ergebnis.daten.mandanten.mandanten[1].name = 'Falsch'; } catch (e) { assert.ok(e instanceof TypeError); }
   assert.equal((await ablage.lies()).daten.mandanten.mandanten[1].name, 'Eltern');
 });
+
+for (const bereitsGeliefert of [false, true]) {
+  test(`Protokoll nach Neustart genau einmal, Ausfall ${bereitsGeliefert ? "nach" : "vor"} Zustellung`, async (t) => {
+    const ordner = await tmpZugang(t);
+    const datei = path.join(ordner, 'sicherheit.jsonl');
+    const protokoll = erstelleSicherheitsprotokoll(datei);
+    const ausfall = {
+      ...protokoll,
+      async uebernehme(auftrag) {
+        if (bereitsGeliefert) await protokoll.uebernehme(auftrag);
+        throw new Error('Zustellung unterbrochen');
+      },
+    };
+    const ablage = erstelleZugangsAblage(ordner, ausfall);
+    const { stand } = await ablage.lies();
+    const ereignis = { ereignis: 'mandant-umbenannt', mandant: 'MND-002', benutzer: 'verwalter', weg: 'web', ergebnis: 'ok' };
+    await assert.rejects(ablage.aendere((d, meldungen) => {
+      meldungen.push(ereignis);
+      return umbenennen(d);
+    }, { stand }), /Protokoll.*ausstehend/);
+    const neu = erstelleZugangsAblage(ordner, protokoll);
+    const gespeichert = await neu.lies();
+    assert.equal(gespeichert.daten.mandanten.mandanten[1].name, 'Eltern Nord');
+    await neu.holeProtokollNach();
+    await neu.holeProtokollNach();
+    const zeilen = await protokoll.lies();
+    assert.equal(zeilen.length, 1);
+    assert.deepEqual(zeilen[0], { ...ereignis, zeit: zeilen[0].zeit, grund: null });
+    assert.equal((await neu.lies()).stand, gespeichert.stand);
+  });
+}

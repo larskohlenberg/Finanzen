@@ -1,7 +1,7 @@
 // Verwaltung der Zugangsdateien. Der Zugang wird bei jeder Anfrage geprueft.
 import { abgelehnt, erlaubteOrigins, sendeJson } from "./server-hilfen.mjs";
 import { benenneMandant, entferneBenutzer, istAdmin, setzeBenutzer, ZugangFehler } from "./zugang/zugang.mjs";
-import { StandVeraltet } from "./zugang/zugang-ablage.mjs";
+import { ProtokollAusstehend, StandVeraltet } from "./zugang/zugang-ablage.mjs";
 
 const MAX_JSON = 64 * 1024;
 class NichtAdmin extends Error {}
@@ -76,6 +76,7 @@ export async function behandleAdmin(req, res, rest, { identitaet, ablage, protok
   if (req.method === "GET" && pfad === "/api/protokoll") {
     const tage = Number(new URLSearchParams(query).get("tage") ?? 30);
     if (!Number.isInteger(tage) || tage < 1 || tage > 365) return abgelehnt(res, 400, "tage-ungueltig");
+    await ablage.holeProtokollNach();
     const [zeilen, zuletzt] = await Promise.all([protokoll.lies({ seitTagen: tage }), zuletztGesehen(protokoll)]);
     return sendeJson(res, 200, { zeilen, zuletzt_gesehen: Object.fromEntries(zuletzt) });
   }
@@ -88,21 +89,20 @@ export async function behandleAdmin(req, res, rest, { identitaet, ablage, protok
     return abgelehnt(res, 415, "content-type");
   }
 
-  let meldungen = [];
   try {
     const rumpf = await liesRumpf(req);
     if (rumpf === null) return abgelehnt(res, 413, "zu-gross");
     if (typeof rumpf?.stand !== "string" || !rumpf.stand) throw new ZugangFehler("Stand fehlt");
-    const { stand } = await ablage.aendere(async (daten) => {
+    const { stand } = await ablage.aendere(async (daten, meldungen) => {
       if (!istAdmin(identitaet, daten)) throw new NichtAdmin();
       const plan = aenderung(pfad, rumpf, daten);
-      meldungen = plan.meldungen;
+      meldungen.push(...plan.meldungen.map((meldung) => ({ ...identitaet, ...meldung, ergebnis: "ok" })));
       await protokoll.probe().catch(() => { throw new ProtokollNichtSchreibbar(); });
       return plan.neu;
     }, { stand: rumpf.stand });
-    for (const meldung of meldungen) await protokoll.melde({ ...identitaet, ...meldung, ergebnis: "ok" });
     return sendeJson(res, 200, { stand });
   } catch (fehler) {
+    if (fehler instanceof ProtokollAusstehend) return abgelehnt(res, 503, "protokoll-ausstehend");
     if (fehler instanceof NichtAdmin) return abgelehnt(res, 404, "nicht-gefunden");
     if (fehler instanceof StandVeraltet) return abgelehnt(res, 409, "stand-veraltet");
     if (fehler instanceof ProtokollNichtSchreibbar) return abgelehnt(res, 503, "protokoll-nicht-schreibbar");

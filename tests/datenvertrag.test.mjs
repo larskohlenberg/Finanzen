@@ -58,7 +58,9 @@ test("Betragsmuster der JSON-Schemas entsprechen istGueltigerBetrag", async () =
 
 test("jedes Feld des Validators nennt einen Typ (sonst weist er jeden Wert ab)", () => {
   for (const [sammlung, vertrag] of Object.entries(DATENVERTRAG)) {
-    for (const [feld, spec] of Object.entries(vertrag.properties ?? {})) {
+    const felder = Object.entries(vertrag.fields);
+    assert.ok(felder.length > 0, `Keine Feldregeln in ${sammlung}`);
+    for (const [feld, spec] of felder) {
       assert.ok(spec.type, `${sammlung}.${feld}`);
     }
   }

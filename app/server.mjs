@@ -196,8 +196,8 @@ export function createAppServer({ appDir, env = process.env, proxyIp = null, lok
   const port = () => server.address()?.port;
   const gemeinsam = { origins, port, maxBytes, heicKonverter, log };
   const zugang = zugangOrdner(appDir, env);
-  const ablage = erstelleZugangsAblage(zugang);
   const protokoll = erstelleSicherheitsprotokoll(join(zugang, "sicherheit.jsonl"), { jetzt, log });
+  const ablage = erstelleZugangsAblage(zugang, protokoll);
   let letzterLesefehler = -Infinity;
   const dienste = new Map();
   const demo = erstelleBestandsDienst({
@@ -309,6 +309,7 @@ export function createAppServer({ appDir, env = process.env, proxyIp = null, lok
     if (adresse.bereich === "mandant" && adresse.rest === "/api/protokoll" && req.method === "GET") {
       const tage = Number(new URLSearchParams(query).get("tage") ?? 30);
       if (!Number.isInteger(tage) || tage < 1 || tage > 365) return abgelehnt(res, 400, "tage-ungueltig");
+      await ablage.holeProtokollNach();
       const zeilen = await protokoll.lies({ seitTagen: tage, mandant: kontext.mandant });
       return sendeJson(res, 200, {
         zeilen: istAdmin(identitaet, daten) ? zeilen : zeilen.filter((z) => z.benutzer === identitaet.benutzer),

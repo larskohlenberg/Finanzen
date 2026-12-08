@@ -115,11 +115,12 @@ Kannst du Unteragenten mit eigener Modellwahl starten, gib klar umrissene Aufgab
 | Aufgabe | Modell |
 |---|---|
 | Nutzerführung, Freigabe, Prüfbericht, Korrekturen | du selbst |
-| Rohdatei normalisieren und importieren | stark; eine falsche Spaltenzuordnung verdirbt still tausende Zeilen |
-| Offene Buchungen verregeln (Recherche mit Websuche) | stark, mit Websuche |
+| Rohdatei normalisieren und importieren, bekanntes Format | mittel |
+| Rohdatei normalisieren, neue Bank, neues Format oder erster Import eines Kontos | stark; eine falsche Spaltenzuordnung verdirbt still tausende Zeilen |
+| Offene Buchungen verregeln (Recherche mit Websuche) | mittel, mit Websuche |
 | Belege lesen und Werte übertragen | mittel; nicht das kleinste Modell, Verlesen fällt hier nicht auf |
 
-Für Claude Code liegen die ersten beiden fertig in `.claude/agents/` (`import-normalisierung`, `regel-recherche`); sie brauchen den MCP-Server. Anderen Unteragenten gibst du die passende Anleitung aus `app/docs/skills/` und genau die Dateien, die sie brauchen. Prüfe ihre Ergebnisse, bevor du weitermachst.
+Kleine Läufe (eine Datei, bis etwa 30 Buchungen) erledigst du ohne Unteragent: Er startet ohne Vorwissen und liest erst seine Anleitung. Für Claude Code liegen die Import-Unteragenten fertig in `.claude/agents/` (`import-normalisierung`, `regel-recherche`, beide auf Sonnet); sie brauchen den MCP-Server. Für ein neues Format rufst du `import-normalisierung` mit `model: "opus"` auf. Anderen Unteragenten gibst du die passende Anleitung aus `app/docs/skills/` und genau die Dateien, die sie brauchen. Prüfe ihre Ergebnisse, bevor du weitermachst.
 
 ## Am Code arbeiten
 - `npm test` muss grün sein. Werkzeuge sind eine reine Funktion plus CLI, getestet mit `node --test`.

@@ -18,6 +18,11 @@ Jeder Schritt laeuft ueber die Tools des
 MCP-Servers `finanzen` (`mcp__finanzen__*`). Ohne `schreiben: true` ist jeder
 Lauf eine Vorschau.
 
+0. Unteragent oder selbst? Kleiner Lauf (eine Datei, bekanntes Format, bis
+   etwa 30 Buchungen; bis etwa 5 unbekannte Gegenparteien): selbst erledigen.
+   Unteragenten laufen auf Sonnet; bei neuer Bank, neuem Format oder erstem
+   Import eines Kontos `import-normalisierung` mit `model: "opus"` aufrufen.
+   Details im Abschnitt „Unteragenten und Modell“ der Betriebsanweisung.
 1. `lernen` — Metriken vor den Lauf stellen.
 2. Je Rohdatei den Subagenten **`import-normalisierung`** beauftragen. Der
    Inbox-Lauf legt fuer PDFs und Fotos den Textvorlauf an (Scans und Fotos per

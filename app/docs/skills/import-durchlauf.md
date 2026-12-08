@@ -25,12 +25,31 @@ das ist **kategorisierung-review**.
   Kategorisierung, Validierung und Agentenprotokoll.
 - ADR 0025 (Auto-Freigabe mit Gate) und ADR 0026 (Lernschleife).
 
+## Unteragenten und Modell
+
+Unteragenten halten grosse Rohdateien, Belegtexte und Suchergebnisse aus dem
+Hauptkontext heraus. Sie starten aber ohne Vorwissen und lesen erst ihre
+Anleitung. Deshalb:
+
+- **Kleiner Lauf: selbst erledigen.** Eine einzelne Rohdatei in einem bekannten
+  Format mit bis zu etwa 30 Buchungen normalisierst du selbst, ebenso einen
+  Offen-Stapel mit bis zu etwa 5 unbekannten Gegenparteien. Die Anleitungen der
+  Unteragenten (`import-agent.md`, `kategorisierungsregel-pflege.md`) gelten
+  dann fuer dich.
+- **Sonst Unteragenten.** Sie laufen standardmaessig auf dem mittleren Modell.
+- **Neues Format: starkes Modell.** Bei einer Bank oder einem Exportformat, das
+  im Bestand noch nicht importiert wurde, und beim ersten Import eines Kontos
+  rufst du `import-normalisierung` ausdruecklich mit dem starken Modell auf
+  (Claude Code: `model: "opus"`). Hier droht die stille Fehlzuordnung von
+  Spalten, etwa eine vertauschte Gegenpartei, die keine Pruefung faengt.
+
 ## Ablauf
 
 1. **Lernmetriken lesen.** Tool `lernen` (Vorschau) und den Befund vor
    den Lauf stellen: gesperrte Belegstufen und stillzulegende Regeln nennen.
 2. **Normalisieren und importieren.** Je Rohdatei den Subagenten
-   `import-normalisierung` beauftragen. Der Lauf haelt nie an. Der Inbox-Lauf
+   `import-normalisierung` beauftragen (Ausnahmen siehe „Unteragenten und
+   Modell“). Der Lauf haelt nie an. Der Inbox-Lauf
    legt fuer PDFs und Belegfotos den Textvorlauf an, bei Scans und Fotos per
    OCR; Bild oder Scan selbst ansehen nur, wenn OCR nichts taugt. Erkannte
    Duplikate verwirft der Agent per Tool `inbox_verwerfen` (mit `grund`; die

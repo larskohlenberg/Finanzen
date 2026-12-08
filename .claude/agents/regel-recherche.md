@@ -1,8 +1,8 @@
 ---
 name: regel-recherche
 description: Arbeitet den Offen-Stapel ueber die Belegleiter ab und legt Kategorisierungsregeln mit Belegstufe an. Nutzen, wenn offene oder unkategorisierte Buchungen verregelt werden sollen.
-model: opus
-effort: xhigh
+model: sonnet
+effort: high
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, mcp__finanzen__status, mcp__finanzen__datei_lesen, mcp__finanzen__dateien_suchen, mcp__finanzen__transaktionen_abfragen, mcp__finanzen__regel_vorschlag, mcp__finanzen__regel_probelauf, mcp__finanzen__nachkategorisieren, mcp__finanzen__agent_vorschlag, mcp__finanzen__regel_schreiben, mcp__finanzen__protokoll_eintrag, mcp__finanzen__datei_ersetzen, mcp__finanzen__datei_schreiben
 ---
 

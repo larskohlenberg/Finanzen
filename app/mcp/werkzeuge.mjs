@@ -426,6 +426,19 @@ const CLI_WERKZEUGE = [
     argv: async (ctx, a, root) => [...(a.details ? ["--details"] : []), root],
   }),
   cli({
+    name: "regelzahlung_loesen",
+    skript: "regelzahlung-loesen.mjs",
+    beschreibung: "Falsche Zuordnung zu einer Regelzahlung loesen (tools/regelzahlung-loesen.mjs): entfernt regelzahlung_id an expliziten Buchungen und setzt regelzahlung_ausgeschlossen, damit regelzahlungen_zuordnen sie nicht wieder zuordnet. automatisch:true nimmt den Ausschluss zurueck. Nur auf Nutzerentscheidung oder eindeutigen Beleg. Exitcode 2 = blockiert. Vorschau ist Default.",
+    eigenschaften: {
+      ids: { type: "array", items: ID("TXN"), minItems: 1 },
+      automatisch: { type: "boolean" },
+    },
+    pflicht: ["ids"],
+    schreibFlag: "--schreiben",
+    okCodes: [0, 2],
+    argv: async (ctx, a, root) => [`--ids=${a.ids.join(",")}`, ...(a.automatisch ? ["--automatisch"] : []), root],
+  }),
+  cli({
     name: "logos",
     skript: "logos.mjs",
     beschreibung: "Logos (tools/logos.mjs, ADR 0043). Die Logos liegen zentral fuer alle Mandanten (<Datenort>/logos/: logos.json + <domain>.png); logos.json im Bestand nennt nur die Abweichungen dieses Mandanten. Ohne eintraege und zuordnungen ein Bericht gegen die wirksame Liste des Mandanten: genutzte Logos, fehlende Dateien, haeufigste Gegenparteien sowie Regelzahlungen, Vorsorgevertraege und Konten ohne Logo (Konten ueber ihren Namen); nur mit Bibliotheksrecht (Admin oder Betrieb) auch die Zahl der zentralen Eintraege und Hinweise auf Domains, die zentral fehlen. eintraege [{ name, domain, muster }] schreibt in die zentrale Bibliothek und ist nur einem Admin oder dem Betrieb erlaubt (sonst abgewiesen): je Domain Abruf beim Logodienst (Google-Favicon-Dienst), verkleinert auf hoechstens 128 px; gleiche Domain = Eintrag aktualisieren. Kennt der Dienst die Domain nicht oder liefert das falsche Logo, gibt der Agent bild (PNG/JPEG als Base64, z. B. das Website-Symbol, SVG vorher lokal gerastert) und quelle (https-URL der Herkunft) mit; dann wird nichts abgerufen. Liegt eine bessere Bilddatei vor (z. B. aus einem Briefkopf, in die Inbox gelegt), nennt datei ihren Pfad unter data/ oder Belege/ (PNG oder Baseline-JPEG); quelle ist dann optional, sonst datei:<name>. muster wie gegenpartei_pattern der Kategorisierungsregeln (Teiltext, | trennt Alternativen); allgemein halten, der Eintrag gilt fuer alle Mandanten. zuordnungen schreibt Abweichungen in logos.json dieses Mandanten (mit Schreibrecht; ohne Bibliotheksrecht nur fuer Domains, deren Logo dieser Mandant schon angezeigt bekommt, sonst Abweisung mit immer gleicher Meldung; entfernen geht immer; ein Muster auf ein hier noch nicht angezeigtes Logo setzt ein Admin): { domain, muster } ordnet einer zentralen Domain ein weiteres Muster zu (die Gegenpartei heisst hier anders; geht bei Gleichstand vor), { domain, ausblenden: true } nimmt den zentralen Eintrag heraus, wenn sein Muster hier falsch greift, { domain, entfernen: true } hebt beides wieder auf. Die Demo nutzt keine zentrale Bibliothek. Die Domain bestimmt der Agent. Vorschau ist Default (Abruf laeuft, geschrieben wird nichts).",
@@ -902,7 +915,7 @@ const dateienSuchen = {
 // setzt kein Datei-Edit `bestaetigt_durch: mensch`, keine Regel umgeht den
 // Probelauf, kein Protokolleintrag faelscht einen Werkzeug-Anlass.
 export const KERNDATEIEN = Object.freeze({
-  "transaktionen.jsonl": "Buchungen nur ueber die Fachwerkzeuge: bestaetigen (menschliche Entscheidung), agent_vorschlag, nachkategorisieren, freigabe, transfers, transfer_extern, immobilienbezug, personenbezug, regelzahlungen_zuordnen; neue Buchungen ueber eine standardisierte JSONL in der Inbox und import",
+  "transaktionen.jsonl": "Buchungen nur ueber die Fachwerkzeuge: bestaetigen (menschliche Entscheidung), agent_vorschlag, nachkategorisieren, freigabe, transfers, transfer_extern, immobilienbezug, personenbezug, regelzahlungen_zuordnen, regelzahlung_loesen; neue Buchungen ueber eine standardisierte JSONL in der Inbox und import",
   "transfers.json": "Transfers ueber transfers (interne Paare) oder transfer_extern",
   "agent_log.jsonl": "Protokollzeilen ueber protokoll_eintrag; die Werkzeuge protokollieren ihre Laeufe selbst",
   "kategorisierungsregeln.json": "Regeln ueber regel_schreiben (mit Probelauf), danach nachkategorisieren",

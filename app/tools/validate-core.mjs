@@ -112,6 +112,7 @@ const schemas = {
       mandatsreferenz: { type: "string" },
       glaeubiger_id: { type: "string" },
       regelzahlung_id: { type: "string", pattern: /^RZ-\d{3,}$/ },
+      regelzahlung_ausgeschlossen: { type: "boolean" },
       immobilie_id: { type: "string", pattern: /^IMM-\d{3,}$/ },
       fuer_person_id: { type: "string", pattern: /^PER-\d{3,}$/ },
       fuer_person_herkunft: { type: "string", enum: ["regel", "regelzahlung", "manuell"] },
@@ -737,6 +738,12 @@ function validateCrossFieldRules(data, errors) {
       if (transaktion.transaktion_id !== transfer.abgang_transaktion_id && transaktion.transaktion_id !== transfer.zugang_transaktion_id) {
         melde(errors, "konsistenz", `transaktionen.${transaktion.transaktion_id}.transfer_id`, `Buchung ist keine Seite von ${transaktion.transfer_id}`);
       }
+    }
+    if (transaktion.regelzahlung_ausgeschlossen === false) {
+      melde(errors, "typ", `transaktionen.${transaktion.transaktion_id}.regelzahlung_ausgeschlossen`, "nur true oder weglassen");
+    }
+    if (transaktion.regelzahlung_ausgeschlossen && transaktion.regelzahlung_id) {
+      melde(errors, "konsistenz", `transaktionen.${transaktion.transaktion_id}.regelzahlung_ausgeschlossen`, "ausgeschlossene Buchung traegt trotzdem regelzahlung_id");
     }
     if (transaktion.regelzahlung_id && !regelzahlungen.has(transaktion.regelzahlung_id)) {
       melde(errors, "verweis", `transaktionen.${transaktion.transaktion_id}.regelzahlung_id`, `${transaktion.regelzahlung_id} existiert nicht`);

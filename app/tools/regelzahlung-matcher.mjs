@@ -174,6 +174,8 @@ export function matchRegelzahlungen(transaktionen, regelzahlungen) {
   const proKonto = new Map();
   for (const tx of transaktionen) {
     if (toCents(tx.betrag) === 0) continue;
+    // Von Hand geloest (regelzahlung-loesen.mjs): nie wieder zuordnen.
+    if (tx.regelzahlung_ausgeschlossen) continue;
     if (!proKonto.has(tx.konto_id)) proKonto.set(tx.konto_id, []);
     proKonto.get(tx.konto_id).push(tx);
   }

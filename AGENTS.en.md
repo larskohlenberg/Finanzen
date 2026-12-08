@@ -115,11 +115,12 @@ If you can start sub-agents with their own model choice, hand off clearly scoped
 | Task | Model |
 |---|---|
 | Guiding the user, approval, review report, corrections | you |
-| Normalising and importing a raw file | strong; a wrong column mapping silently spoils thousands of rows |
-| Creating rules for open transactions (research with web search) | strong, with web search |
+| Normalising and importing a raw file, known format | medium |
+| Normalising a raw file, new bank, new format or first import of an account | strong; a wrong column mapping silently spoils thousands of rows |
+| Creating rules for open transactions (research with web search) | medium, with web search |
 | Reading documents and transferring values | medium; not the smallest model, misreadings go unnoticed here |
 
-For Claude Code the first two are ready in `.claude/agents/` (`import-normalisierung`, `regel-recherche`); they need the MCP server. Give other sub-agents the matching instructions from `app/docs/skills/` and exactly the files they need. Check their results before you continue.
+Handle small runs (one file, up to about 30 transactions) without a sub-agent: it starts without context and first reads its instructions. For Claude Code the import sub-agents are ready in `.claude/agents/` (`import-normalisierung`, `regel-recherche`, both on Sonnet); they need the MCP server. For a new format, call `import-normalisierung` with `model: "opus"`. Give other sub-agents the matching instructions from `app/docs/skills/` and exactly the files they need. Check their results before you continue.
 
 ## Working on the code
 - `npm test` must pass. Tools are a pure function plus a CLI, tested with `node --test`.

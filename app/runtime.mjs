@@ -98,7 +98,7 @@ export const navItems = [
   // Administration buendelt Stammdaten, Checks und Export (Bereiche der Seite).
   ["masterdata", "nav.masterdata", "masterdata"],
   // Logs: Sicherheitsprotokoll des Mandanten, unter der Administration.
-  ...(modus.dataMode === "live" ? [["zugaenge", "zugang.logs", "masterdata"]] : []),
+  ...(modus.dataMode === "live" ? [["zugaenge", "zugang.logs", "logs"]] : []),
 ];
 
 // Mobile Bottom-Tab-Bar: die vier Kernsichten als Tabs in dieser Reihenfolge,

@@ -124,7 +124,7 @@ export function planIstText(data, stichtag, { zeitraum = "", darstellung = "je_m
   const zeilen = [
     `Plan & Ist ${zeitraum || "gesamt"}: ${r.von} bis ${r.bis}, ${r.anzahl_monate} volle Monate. Betraege in EUR ${jeMonat ? "als Ø je Monat" : "als Summe"}.`,
     ...umfangZeilen(abdeckung, r.ausschluesse),
-    "Ist: Buchungen ohne Umbuchungen, Startzustaende und Investitionen, Steuererstattungen als Sondereffekt daneben. Plan: Termine der bestaetigten Regelzahlungen, die im Zeitraum galten (ab erster zugeordneter Buchung, Konsumplaene immer, bis aktiv_bis). Einzelposten = Ausgaben ab 400 Euro ohne Regelzahlung, bewusst nicht im Plan.",
+    "Ist: Buchungen ohne Umbuchungen, Startzustaende und Investitionen, Steuererstattungen als Sondereffekt daneben. Plan: Termine der bestaetigten Regelzahlungen, die im Zeitraum galten (ab erster zugeordneter Buchung, kuenftige erst ab dem Anker, Konsumplaene immer, bis aktiv_bis). Einzelposten = Ausgaben ab 400 Euro ohne Regelzahlung, bewusst nicht im Plan.",
     "",
     `Einnahmen: Ist ${centsToDecimal(w(r.einnahmen.ist_cents))}, Plan ${centsToDecimal(w(r.einnahmen.plan_cents))}, Abweichung ${abw(w(r.einnahmen.ist_cents), w(r.einnahmen.plan_cents))}`,
     ...r.einnahmen.kategorien.flatMap((k) => [zeile(k), ...details(k)]),

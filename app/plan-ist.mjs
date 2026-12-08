@@ -5,9 +5,10 @@
 // Vorzeichen geteilt, netto je Kategorie auf die Einnahmen- oder Ausgabenseite.
 // Der Plan sind die Termine der bestaetigten Regelzahlungen, die im Zeitraum
 // galten: ab der ersten zugeordneten Buchung (sonst ab der ersten Buchung ihres
-// Kontos, Konsumplaene ohne Konto immer) bis aktiv_bis. Beide laufen durch
-// dieselbe Zuordnung je Kategorie. Alle Werte sind Summen ueber den Zeitraum in
-// Cent; das Monatsmittel teilt die Ansicht durch anzahl_monate.
+// Kontos, noch nicht begonnene erst ab dem Anker, Konsumplaene ohne Konto
+// immer) bis aktiv_bis. Beide laufen durch dieselbe Zuordnung je Kategorie.
+// Alle Werte sind Summen ueber den Zeitraum in Cent; das Monatsmittel teilt die
+// Ansicht durch anzahl_monate.
 // Rein, ohne DOM: Uebersicht, Seite Plan & Ist und MCP rechnen hiermit.
 import { addInterval, periodenSchluessel } from "./liquiditaet.mjs";
 import { betragAm, letzterBankarbeitstag, termine } from "./rhythmus.mjs";
@@ -35,18 +36,24 @@ export function termineImZeitraum(rz, von, bis) {
 
 // Ab wann eine Regelzahlung zaehlt: ihre erste zugeordnete Buchung (abzueglich
 // Fenster), sonst die erste Buchung ihres Kontos; ohne Konto ("" = immer).
+// Ohne zugeordnete Buchung und mit einem Anker nach der letzten Buchung ihres
+// Kontos hat sie noch nicht begonnen (etwa eine kuenftige Mieteinnahme): dann
+// ab dem Anker, sonst stuende sie rueckwaerts im Plan vergangener Monate.
 export function regelzahlungBeginn(data) {
   const ersteRz = new Map();
   const ersteKonto = new Map();
+  const letzteKonto = new Map();
   for (const tx of data.transaktionen ?? []) {
     const d = tx.buchungsdatum;
     if (!d) continue;
     if (tx.regelzahlung_id && !(ersteRz.get(tx.regelzahlung_id) <= d)) ersteRz.set(tx.regelzahlung_id, d);
     if (!(ersteKonto.get(tx.konto_id) <= d)) ersteKonto.set(tx.konto_id, d);
+    if (!(letzteKonto.get(tx.konto_id) >= d)) letzteKonto.set(tx.konto_id, d);
   }
   return new Map((data.regelzahlungen ?? []).map((rz) => {
     const erste = ersteRz.get(rz.regelzahlung_id);
     if (erste) return [rz.regelzahlung_id, addInterval(erste, "tag", -fensterTage(rz))];
+    if (rz.konto_id && rz.anker_datum > (letzteKonto.get(rz.konto_id) ?? "")) return [rz.regelzahlung_id, rz.anker_datum];
     return [rz.regelzahlung_id, rz.konto_id ? ersteKonto.get(rz.konto_id) ?? "" : ""];
   }));
 }

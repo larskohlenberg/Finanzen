@@ -39,6 +39,17 @@ test("regelzahlungBeginn: erste zugeordnete Buchung minus Fenster, sonst erste B
   assert.equal(b.get("RZ-3"), "");
 });
 
+test("regelzahlungBeginn: ohne zugeordnete Buchung und mit Anker nach der letzten Kontobuchung beginnt sie erst am Anker", () => {
+  const data = {
+    kategorien: KATEGORIEN,
+    transaktionen: [tx("2025-01-03", "-5.00", "KAT-003"), tx("2025-12-04", "-5.00", "KAT-003")],
+    regelzahlungen: [rz("RZ-4", "1500.00", "2026-01-28", "KAT-001", { konto_id: "KTO-901" })],
+  };
+  assert.equal(regelzahlungBeginn(data).get("RZ-4"), "2026-01-28");
+  // Die Monate davor haben keinen Plan-Termin.
+  assert.equal(planIst(data, ["2025-10", "2025-11"]).einnahmen.plan_cents, 0);
+});
+
 test("bestandsMonate: ab dem letzten Startzustand, bis zum letzten vollen Monat", () => {
   const data = {
     transaktionen: [
